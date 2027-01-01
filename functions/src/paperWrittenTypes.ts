@@ -145,7 +145,12 @@ export interface PaperRubricPayload {
 
 export interface PaperWrittenImportResult {
   keptWritten: { seat: number; questionId: string }[];
-  keptScores?: { seat: number; questionId: string; score: number }[];
+  keptScores?: {
+    seat: number;
+    questionId: string;
+    score: number;
+    reason?: 'scaled';
+  }[];
   keptRubrics?: { seat: number; questionId: string }[];
   skippedRubrics?: { seat: number; questionId: string; criterionId: string }[];
   jobsCreated: number;

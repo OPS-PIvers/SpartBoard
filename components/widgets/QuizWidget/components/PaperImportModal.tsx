@@ -47,6 +47,8 @@ import {
 } from '@/utils/paperCropStore';
 import {
   assemblePaperScan,
+  printedScoreTotal,
+  recheckScore,
   sheetPageCount,
   sheetRowOf,
   skipSheetPage,
@@ -133,7 +135,12 @@ export interface PaperImportRequestExtra extends PaperKeptPagesRequestField {
 
 export interface PaperImportWrittenResult {
   keptWritten?: { seat: number; questionId: string }[];
-  keptScores?: { seat: number; questionId: string; score: number }[];
+  keptScores?: {
+    seat: number;
+    questionId: string;
+    score: number;
+    reason?: 'scaled';
+  }[];
   keptRubrics?: { seat: number; questionId: string }[];
   skippedRubrics?: {
     seat: number;
@@ -888,18 +895,24 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
           ...s,
           written: pw.boxes
             .filter((b) => b.seat === s.seat)
-            .map((b) => ({
-              questionId: b.questionId,
-              label: writtenLabels.get(b.questionId) ?? '',
-              page: b.page,
-              state: b.state,
-              inkMm2: 0,
-              scanIndex: -1,
-              ...(b.scoreRow ? { scoreRow: true as const } : {}),
-              ...(b.score !== undefined ? { score: b.score } : {}),
-              ...(b.scoreDoubt ? { scoreDoubt: b.scoreDoubt } : {}),
-              ...(b.scoreReviewed ? { scoreReviewed: true as const } : {}),
-            })),
+            .map((b) =>
+              recheckScore(
+                {
+                  questionId: b.questionId,
+                  label: writtenLabels.get(b.questionId) ?? '',
+                  page: b.page,
+                  state: b.state,
+                  inkMm2: 0,
+                  scanIndex: -1,
+                  ...(b.scoreRow ? { scoreRow: true as const } : {}),
+                  ...(b.score !== undefined ? { score: b.score } : {}),
+                  ...(b.scoreDoubt ? { scoreDoubt: b.scoreDoubt } : {}),
+                  ...(b.scoreReviewed ? { scoreReviewed: true as const } : {}),
+                },
+                printedScoreTotal(batch, b.seat, b.questionId) ??
+                  pointsOf(b.questionId)
+              )
+            ),
           ...rubricsFor(s.seat),
         })),
       };
@@ -1015,7 +1028,8 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
           for (const box of read.written) {
             if (!box.score) continue;
             const id = seatQuestionId(batch, read.marker.seat, box.questionId);
-            const points = pointsOf(id);
+            const points =
+              printedScoreTotal(batch, read.marker.seat, id) ?? pointsOf(id);
             const value = box.score.value;
             if (
               box.score.doubt ||
@@ -2186,7 +2200,11 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                 seat={sheet.seat}
                 written={w}
                 label={writtenLabelOf(w.questionId, w.label)}
-                points={pointsOf(w.questionId)}
+                points={
+                  (batch &&
+                    printedScoreTotal(batch, sheet.seat, w.questionId)) ??
+                  pointsOf(w.questionId)
+                }
                 crop={crops.get(scoreCropKey(sheet.seat, w.questionId))}
                 onScore={(score) => setScore(sheet.seat, w.questionId, score)}
               />
@@ -2531,6 +2549,8 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
       keptRubrics,
       skippedRubrics: skipped,
     } = keptListsOf(done);
+    const scaledScores = keptScores.filter((k) => k.reason === 'scaled');
+    const manualScores = keptScores.filter((k) => k.reason !== 'scaled');
     const skippedByAnswer = new Map<
       string,
       {
@@ -2565,10 +2585,14 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
           'Already graded or edited, so the new scan did not replace them.'
         )}
         {renderKeptList(
-          keptScores.length === 1
+          manualScores.length === 1
             ? 'Manually graded score is kept'
             : 'Manually graded scores are kept',
-          keptScores.map((k) => ({ ...k, detail: `paper score ${k.score}` }))
+          manualScores.map((k) => ({ ...k, detail: `paper score ${k.score}` }))
+        )}
+        {renderKeptList(
+          scaledScores.length === 1 ? 'Score is kept' : 'Scores are kept',
+          scaledScores
         )}
         {renderKeptList(
           keptRubrics.length === 1
