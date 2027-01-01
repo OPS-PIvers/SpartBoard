@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import type { Plc, PlcGoal } from '@/types';
 import { GoalEditorModal } from '@/components/plc/goals/GoalEditorModal';
