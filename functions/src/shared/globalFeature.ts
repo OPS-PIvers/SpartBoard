@@ -256,4 +256,5 @@ export type GlobalFeature =
   | 'schoology-unopened-scores'
   | 'quiz-skip-students'
   | 'flashcard-matching'
+  | 'library-copy-links'
   | 'starter-board';

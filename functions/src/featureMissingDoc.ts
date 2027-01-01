@@ -128,6 +128,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'prompt-live-italic',
   'schoology-unopened-scores',
   'flashcard-matching',
+  'library-copy-links',
   'starter-board',
 ];
 

@@ -10,7 +10,13 @@ const readFolderLink = vi.fn();
 const importFolderLink = vi.fn();
 const importSharedQuiz = vi.fn();
 
-let pendingLibraryShare: { kind: 'folder'; shareId: string } | null = {
+const importSharedVideoActivity = vi.fn();
+const importSharedFlashcardSet = vi.fn();
+
+let pendingLibraryShare: {
+  kind: 'folder' | 'flashcards' | 'videoActivityCopy';
+  shareId: string;
+} | null = {
   kind: 'folder',
   shareId: 'folder-abc',
 };
@@ -43,6 +49,14 @@ vi.mock('@/utils/miniAppShare', () => ({
   SHARED_MINI_APPS_COLLECTION: 'shared_mini_apps',
   importSharedMiniApp: (...args: unknown[]): unknown =>
     importSharedMiniApp(...args) as unknown,
+}));
+
+vi.mock('@/utils/libraryItemShare', () => ({
+  SHARED_LIBRARY_ITEMS_COLLECTION: 'shared_library_items',
+  importSharedVideoActivity: (...args: unknown[]): unknown =>
+    importSharedVideoActivity(...args) as unknown,
+  importSharedFlashcardSet: (...args: unknown[]): unknown =>
+    importSharedFlashcardSet(...args) as unknown,
 }));
 
 vi.mock('@/hooks/useQuiz', () => ({
@@ -107,7 +121,9 @@ vi.mock('@/components/common/library/folderLink', () => ({
 
 import { DeepLinkShareImporter } from '@/components/layout/DeepLinkShareImporter';
 
-const shared = (library: 'quiz' | 'miniApp') => ({
+const shared = (
+  library: 'quiz' | 'miniApp' | 'videoActivity' | 'flashcards'
+) => ({
   library,
   title: 'Unit 3',
   folders: [{ id: 'f1', name: 'Unit 3', parentId: null }],
@@ -125,6 +141,8 @@ describe('DeepLinkShareImporter: folder link', () => {
     importFolderLink.mockReset();
     importSharedQuiz.mockReset();
     importSharedMiniApp.mockReset();
+    importSharedVideoActivity.mockReset();
+    importSharedFlashcardSet.mockReset();
     pendingLibraryShare = { kind: 'folder', shareId: 'folder-abc' };
   });
 
@@ -185,6 +203,59 @@ describe('DeepLinkShareImporter: folder link', () => {
     );
     expect(importSharedMiniApp).toHaveBeenCalledWith('uid-1', 's1');
     expect(addWidget).toHaveBeenCalledWith('miniApp');
+  });
+
+  it.each([
+    ['videoActivity' as const, importSharedVideoActivity, 'video-activity'],
+    ['flashcards' as const, importSharedFlashcardSet, 'flashcards'],
+  ])('imports a %s folder', async (library, importer, widget) => {
+    readFolderLink.mockResolvedValue(shared(library));
+    importer.mockResolvedValue({ id: 'copy-1', title: 'Cells' });
+    importFolderLink.mockImplementation(
+      async (
+        _uid: string,
+        _shared: unknown,
+        importOne: (id: string) => Promise<string>
+      ) => {
+        expect(await importOne('s1')).toBe('copy-1');
+        return { added: 1, failed: [] };
+      }
+    );
+    render(<DeepLinkShareImporter />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Import' }));
+    await waitFor(() => expect(addWidget).toHaveBeenCalled());
+    expect(addWidget.mock.calls[0][0]).toBe(widget);
+  });
+
+  it.each([
+    [
+      'videoActivityCopy' as const,
+      importSharedVideoActivity,
+      'video activity',
+      'video-activity',
+    ],
+    [
+      'flashcards' as const,
+      importSharedFlashcardSet,
+      'flashcard set',
+      'flashcards',
+    ],
+  ])('imports one %s link', async (kind, importer, noun, widget) => {
+    pendingLibraryShare = { kind, shareId: 's1' };
+    importer.mockResolvedValue({ id: 'copy-1', title: 'Cells' });
+    render(<DeepLinkShareImporter />);
+
+    await screen.findByText(`Import shared ${noun}?`);
+    expect(importer).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+    await waitFor(() =>
+      expect(addToast).toHaveBeenCalledWith(
+        '"Cells" added to your library',
+        'success'
+      )
+    );
+    expect(addWidget.mock.calls[0][0]).toBe(widget);
   });
 
   it('toasts a failure when the link cannot be read', async () => {

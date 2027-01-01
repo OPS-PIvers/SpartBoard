@@ -119,6 +119,8 @@ describe('tour anchor registry', () => {
       'activity-wall.assign-student-view',
       'quiz-library.archive-share-menu',
       'quiz-library.card-share-menu',
+      'video-activity.card-share-menu',
+      'flashcards.card-share-menu',
       'quiz-library.archive-published-menu',
       'library-shell.assigned-classes',
       'library-shell.assigned-open-page',

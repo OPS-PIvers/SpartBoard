@@ -16,6 +16,10 @@ export const PREVIEW_USE_ANCHORS: Partial<
   'google-tasks-sync': ['connected-apps.google-tasks-sync'],
   gradebook: ['sidebar.gradebook'],
   'group-reminders': ['group-wizard.add-alert'],
+  'library-copy-links': [
+    'video-activity.card-share',
+    'flashcards.card-share-copy',
+  ],
   'library-page': ['sidebar.library'],
   'need-do-put-then-redesign': ['need-do-put-then.*'],
   'noise-meter-pro': ['sound.restart-goal', 'sound.summary'],

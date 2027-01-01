@@ -64,11 +64,17 @@ describe('shared_folders create', () => {
   it('lets a staff author create a folder link', async () => {
     await assertSucceeds(setDoc(doc(author(), 'shared_folders/a'), share()));
   });
-  it('lets a staff author create a mini app folder link', async () => {
-    await assertSucceeds(
-      setDoc(doc(author(), 'shared_folders/b'), share({ library: 'miniApp' }))
-    );
-  });
+  it.each(['miniApp', 'videoActivity', 'flashcards'])(
+    'lets a staff author create a %s folder link',
+    async (library) => {
+      await assertSucceeds(
+        setDoc(
+          doc(author(), `shared_folders/ok-${library}`),
+          share({ library })
+        )
+      );
+    }
+  );
   it('refuses a link written under another author', async () => {
     await assertFails(setDoc(doc(colleague(), 'shared_folders/c'), share()));
   });

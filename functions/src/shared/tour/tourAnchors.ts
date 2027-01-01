@@ -16072,6 +16072,19 @@ export const TOUR_ANCHORS = {
     persists: true,
     sandboxed: true,
   },
+  'video-activity.card-share': {
+    label:
+      'Share item in a video activity card menu, with no PLC sharing there',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
+  'video-activity.card-share-menu': {
+    label: 'Share row in a video activity card menu; opens the share side menu',
+    perWidgetType: true,
+    panel: true,
+    sideMenu: true,
+  },
   'video-activity.empty-create': {
     label: 'Create Activity button in the empty video activity library',
   },
@@ -21552,6 +21565,18 @@ export const TOUR_ANCHORS = {
     panel: true,
     rows: true,
     rowList: 'gl-folder-picker-folder',
+  },
+  'flashcards.card-share-menu': {
+    label: 'Share row in a flashcard set menu; opens the share side menu',
+    perWidgetType: true,
+    panel: true,
+    sideMenu: true,
+  },
+  'flashcards.card-share-copy': {
+    label: 'Share a copy item in the Share submenu of a flashcard set menu',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
   },
   'flashcards.folder-new': {
     label: 'New folder button in the Flashcards library',
