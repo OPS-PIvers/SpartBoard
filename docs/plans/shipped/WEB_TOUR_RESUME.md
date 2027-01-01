@@ -2,16 +2,23 @@
 
 Goal: a teacher who closes a web tour's tab at step 9 of 14, or restarts Chrome, can pick it back up from the extension's side panel or from the tour's link, and the `/tour/{setId}` page shows where the tour stands instead of a title and one "Start again" button.
 
-Drafted from plan 032 on 2026-11-28; approved by Paul 2026-12-24 (answers at the end of the file). It builds on [WEB_TOURS_HELP_PANEL.md](shipped/WEB_TOURS_HELP_PANEL.md) and [WEB_TOURS_CROSS_SITE.md](shipped/WEB_TOURS_CROSS_SITE.md), and keeps their binding rules: no Firebase in the extension, no clicks or typing on other sites, additive protocol changes, nothing stored on the visited site.
+Drafted from plan 032 on 2026-11-28; approved by Paul 2026-12-24 (answers at the end of the file). It builds on [WEB_TOURS_HELP_PANEL.md](WEB_TOURS_HELP_PANEL.md) and [WEB_TOURS_CROSS_SITE.md](WEB_TOURS_CROSS_SITE.md), and keeps their binding rules: no Firebase in the extension, no clicks or typing on other sites, additive protocol changes, nothing stored on the visited site.
 
 **Code references** were taken at `dev-paul` `83c92a6bb`. Symbol names are authoritative; line numbers are hints.
 
-**Progress (2026-12-31):** slices 1 and 2 are built. By then the protocol had reached 24 and `RESUME_PROTOCOL` (22) already meant the editor's check resume, so this plan's "protocol 17" shipped as **25**, `SAVED_STEP_PROTOCOL`. Read every "17" below as 25. What slice 2 settled:
+**Built (2027-01-01):** all three slices. By slice 2 the protocol had reached 24 and `RESUME_PROTOCOL` (22) already meant the editor's check resume, so this plan's "protocol 17" shipped as **25**, `SAVED_STEP_PROTOCOL`. Read every "17" below as 25. What slice 2 settled:
 
 - `web-tour/saved` answers `saved: { stepIndex, steps, resumeAt } | null`. `resumeAt` is where R3 lands for a page, which has no tab on the tour's site, so the button label uses it ("Resume at step {resumeAt + 1}"). The page sends `stepIndex` back on `web-tour/open` unchanged.
 - A `stepIndex` counts only while the saved position's version is the version the extension loads. Otherwise the tour starts at step 1.
 - Step 1 is never kept as a position. `web-tour/open` with no `stepIndex`, which is all a page below 25 sends, starts at step 1 and drops the position.
 - The panel offers Resume only once the tour has stopped. `web-tour/saved` also answers while it plays.
+
+What slice 3 settled:
+
+- A `web-tour/saved` reply that is missing or malformed counts as no position, so the page opens the tour as it does today.
+- With a position and no tour open yet, the page's heading is "Step 9 of 14". `web-tour/saved` carries no title.
+- After a close or a stop the page asks `web-tour/saved` again, so its Resume button uses the extension's own `resumeAt`.
+- If the tour is still playing when the page reloads, the port's replay hides Resume and the page follows the tour.
 
 ## Starting facts
 

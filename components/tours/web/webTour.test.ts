@@ -13,6 +13,7 @@ import {
   parseWebTourCheckEvent,
   parseWebTourPortEvent as parsePortEvent,
   openWebTour,
+  savedWebTourStep,
   watchWebTour,
   watchWebTourCheck,
 } from './extensionClient';
@@ -498,26 +499,48 @@ describe('hub', () => {
       },
     };
     try {
-      for (const ok of [
+      for (const known of [
         { ok: true, tabId: 12 },
         { ok: true, tabId: 12, title: 'Grades', steps: 14 },
-      ]) {
-        answer = ok;
-        expect(await openWebTour('s')).toEqual({ ok: true, tabId: 12 });
-      }
-      for (const failed of [
         { ok: false, error: 'unavailable' },
         { ok: false, error: 'unavailable', why: 'no-access' },
       ]) {
-        answer = failed;
-        expect(await openWebTour('s')).toEqual({
-          ok: false,
-          error: 'unavailable',
-        });
+        answer = known;
+        expect(await openWebTour('s')).toEqual(known);
       }
+      answer = { ok: true, tabId: 12, title: ' ', steps: 'many' };
+      expect(await openWebTour('s')).toEqual({ ok: true, tabId: 12 });
+      answer = { ok: false, error: 'unavailable', why: 'new-reason' };
+      expect(await openWebTour('s')).toEqual({
+        ok: false,
+        error: 'unavailable',
+      });
       expect(new Set(sent.map((m) => JSON.stringify(m)))).toEqual(
         new Set(['{"type":"web-tour/open","setId":"s"}'])
       );
+      sent.length = 0;
+      await openWebTour('s', 8);
+      expect(sent).toEqual([
+        { type: 'web-tour/open', setId: 's', stepIndex: 8 },
+      ]);
+
+      sent.length = 0;
+      const saved = { stepIndex: 8, steps: 14, resumeAt: 6 };
+      answer = { ok: true, saved };
+      expect(await savedWebTourStep('s', 24)).toBeNull();
+      expect(sent).toEqual([]);
+      expect(await savedWebTourStep('s', 25)).toEqual(saved);
+      expect(sent).toEqual([{ type: 'web-tour/saved', setId: 's' }]);
+      for (const none of [
+        { ok: true, saved: null },
+        { ok: false, error: 'refused' },
+        { ok: true, saved: { ...saved, resumeAt: 9 } },
+        { ok: true, saved: { ...saved, steps: 8 } },
+        null,
+      ]) {
+        answer = none;
+        expect(await savedWebTourStep('s', 25)).toBeNull();
+      }
     } finally {
       delete (globalThis as { chrome?: unknown }).chrome;
       vi.unstubAllEnvs();
