@@ -180,7 +180,11 @@ describe('createRunRecorder', () => {
     const from = first.kept.get('set1')?.run;
     vi.advanceTimersByTime(86_400_000);
     const second = recorder(new Map(), first.kept);
-    await second.r.begin('set1', 1700, locators, pages, from);
+    if (!from) throw new Error('nothing kept');
+    await second.r.begin('set1', 1700, locators, pages, {
+      run: from,
+      landing: 1,
+    });
     expect(second.sent[0]).toMatchObject({
       startedAt: first.sent[0].startedAt,
       furthest: 3,
@@ -203,6 +207,39 @@ describe('createRunRecorder', () => {
     expect(kept.get('set1')?.run.fixes).toHaveProperty('s2');
     expect(sent).toHaveLength(1);
   });
+
+  it.each([
+    ['in the middle of the tour', 1, pages],
+    ['at step 1', 0, ['p2', 'p2', 'p2', 'p2']],
+  ])(
+    'leaves the position alone until a Resume that lands %s shows a step',
+    async (_, landing, stepsOn) => {
+      const missed = { ...stepPost(landing), match: 'none' as const };
+      for (const type of ['web-tour/closed', 'web-tour/exit'] as const)
+        for (const before of [[], [missed]]) {
+          const first = recorder();
+          await first.r.begin('set1', 1700, locators, stepsOn);
+          await first.r.onPost(stepPost(3));
+          const was = first.kept.get('set1');
+          if (!was) throw new Error('nothing kept');
+          const resumed = { run: was.run, landing };
+          const second = recorder(first.store, first.kept);
+          await second.r.begin('set1', 1700, locators, stepsOn, resumed);
+          for (const post of before) await second.r.onPost(post);
+          const third = recorder(first.store, first.kept);
+          await third.r.onPost({ type, setId: 'set1', stepIndex: landing });
+          expect(first.kept.get('set1')).toEqual(was);
+        }
+      const { r, kept } = recorder();
+      await r.begin('set1', 1700, locators, stepsOn);
+      await r.onPost(stepPost(3));
+      const run = kept.get('set1')?.run;
+      if (!run) throw new Error('nothing kept');
+      await r.begin('set1', 1700, locators, stepsOn, { run, landing });
+      await r.onPost(stepPost(landing));
+      expect(kept.get('set1')?.at.index).toBe(landing || undefined);
+    }
+  );
 
   it('drops the position when the tour starts over', async () => {
     const { r, kept, sent } = recorder();

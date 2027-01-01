@@ -210,7 +210,7 @@ async function openPublished(
     version,
     opened.locators,
     stepPages(tour.steps),
-    from
+    from && { run: from, landing: start.stepIndex }
   );
   return { ok: true, tabId, title: tour.title, steps: tour.steps.length };
 }

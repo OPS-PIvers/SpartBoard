@@ -13,6 +13,12 @@ interface SavedRun {
   run: TourRun;
   locators: StepLocators;
   pages: string[];
+  landing?: number;
+}
+
+export interface ResumedRun {
+  run: TourRun;
+  landing: number;
 }
 
 type OpenRun = Omit<SavedRun, 'run'> & { log: TourRunLog };
@@ -44,8 +50,10 @@ export function createRunRecorder(deps: RunRecorderDeps) {
     locators: StepLocators,
     pages: string[],
     v: number,
-    from?: TourRun
+    from?: TourRun,
+    landing?: number
   ) => {
+    const entry: Omit<OpenRun, 'log'> = { locators, pages, landing };
     const log = startTourRunLog(
       setId,
       '',
@@ -54,15 +62,20 @@ export function createRunRecorder(deps: RunRecorderDeps) {
         if (run.done || run.exit !== undefined) {
           await deps.remove([runKey(setId)]);
         } else {
-          const saved: SavedRun = { run, locators, pages };
+          const saved: SavedRun = {
+            run,
+            locators,
+            pages,
+            landing: entry.landing,
+          };
           await deps.save({ [runKey(setId)]: saved });
         }
         await deps.send(setId, run);
       }
     );
-    const entry = { log, locators, pages };
-    logs.set(setId, entry);
-    return entry;
+    const opened: OpenRun = Object.assign(entry, { log });
+    logs.set(setId, opened);
+    return opened;
   };
 
   const entryFor = async (setId: string) => {
@@ -70,15 +83,23 @@ export function createRunRecorder(deps: RunRecorderDeps) {
     if (live) return live;
     const saved = await deps.load<SavedRun>(runKey(setId));
     return saved
-      ? open(setId, saved.locators, saved.pages, saved.run.v, saved.run)
+      ? open(
+          setId,
+          saved.locators,
+          saved.pages,
+          saved.run.v,
+          saved.run,
+          saved.landing
+        )
       : null;
   };
 
   const keepPosition = async (
     setId: string,
-    { pages, log }: OpenRun,
+    { pages, log, landing }: OpenRun,
     index: number
   ) => {
+    if (landing !== undefined) return;
     const at = index > 0 ? positionAt(pages, index) : null;
     if (!at) return deps.positions.drop(setId);
     return deps.positions.save(setId, at, log.current());
@@ -90,12 +111,12 @@ export function createRunRecorder(deps: RunRecorderDeps) {
       version: number,
       locators: StepLocators,
       pages: string[],
-      from?: TourRun
+      resumed?: ResumedRun
     ) =>
       serial(setId, async () => {
         await deps.remove([runKey(setId)]);
-        if (!from) await deps.positions.drop(setId);
-        open(setId, locators, pages, version, from);
+        if (!resumed) await deps.positions.drop(setId);
+        open(setId, locators, pages, version, resumed?.run, resumed?.landing);
       }),
 
     forget: (setId: string) =>
@@ -116,6 +137,8 @@ export function createRunRecorder(deps: RunRecorderDeps) {
           case 'web-tour/step':
             log.update({ furthest: post.stepIndex });
             log.match(post.stepId, post.match);
+            if (post.match !== 'none' || post.stepIndex !== entry.landing)
+              entry.landing = undefined;
             await keepPosition(post.setId, entry, post.stepIndex);
             break;
           case 'web-tour/suggest': {
