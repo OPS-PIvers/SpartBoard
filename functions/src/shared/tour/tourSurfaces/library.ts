@@ -229,6 +229,8 @@ export const SURFACES: TourSurfaceMap = {
         'library-shell.card-menu:video-activity#row-1',
       'video-activity.card-share-menu':
         'library-shell.card-menu:video-activity#row-1',
+      'video-activity.card-share-link':
+        'video-activity.card-share-menu:video-activity',
     },
   },
   'library.video-activity.in-progress': {

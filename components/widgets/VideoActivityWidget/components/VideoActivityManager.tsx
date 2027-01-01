@@ -887,6 +887,10 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
                 label: 'Get link',
                 icon: Link2,
                 onClick: getLink,
+                anchor: tourTypeAttr(
+                  'video-activity.card-share-link',
+                  'video-activity'
+                ),
               },
               ...withPlc,
             ],

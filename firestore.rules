@@ -2148,7 +2148,7 @@ service cloud.firestore {
                     && myDistrictDoc(incoming())
                     && incoming().library in ['videoActivity', 'flashcards']
                     && isStr('title')
-                    && incoming().content is map
+                    && isMap('content')
                     && isInt('sharedAt');
     }
 

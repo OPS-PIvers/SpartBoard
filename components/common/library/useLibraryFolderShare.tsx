@@ -201,17 +201,17 @@ export function useLibraryFolderShare({
           addToast?.(`Creating a link to "${folder.name}".`, 'info');
           void publishFolderLink(uid, link, folder, folders)
             .then(async ({ url, failed, skipped }) => {
-              const copied = await copyLinkWithToast(
+              await copyLinkWithToast(
                 url,
                 (msg, type) => addToast?.(msg, type),
                 {
                   success: `Link copied. It adds a copy of "${folder.name}" to their library.`,
-                  failure: 'Could not copy the link.',
-                  failureType: 'error',
+                  failure: `Share link: ${url}`,
+                  failureType: 'info',
                 }
               );
               const leftOut = [...failed, ...skipped];
-              if (copied && leftOut.length > 0) {
+              if (leftOut.length > 0) {
                 addToast?.(
                   `The link leaves out ${leftOut.join(', ')}.`,
                   'warning'

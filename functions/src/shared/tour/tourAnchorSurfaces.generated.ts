@@ -3594,6 +3594,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'video-activity.editor-note-delete': ['library.video-activity.editor'],
     'video-activity.card-share': ['library.video-activity'],
     'video-activity.card-share-menu': ['library.video-activity'],
+    'video-activity.card-share-link': ['library.video-activity'],
     'video-activity.empty-create': ['library.video-activity'],
     'video-activity.selection-toggle': ['library.video-activity'],
     'video-activity.archive-settings': ['library.video-activity'],

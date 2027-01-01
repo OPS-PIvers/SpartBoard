@@ -16085,6 +16085,12 @@ export const TOUR_ANCHORS = {
     panel: true,
     sideMenu: true,
   },
+  'video-activity.card-share-link': {
+    label: 'Get link item in the Share submenu of a video activity card menu',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
   'video-activity.empty-create': {
     label: 'Create Activity button in the empty video activity library',
   },

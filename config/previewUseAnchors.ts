@@ -18,6 +18,7 @@ export const PREVIEW_USE_ANCHORS: Partial<
   'group-reminders': ['group-wizard.add-alert'],
   'library-copy-links': [
     'video-activity.card-share',
+    'video-activity.card-share-link',
     'flashcards.card-share-copy',
   ],
   'library-page': ['sidebar.library'],

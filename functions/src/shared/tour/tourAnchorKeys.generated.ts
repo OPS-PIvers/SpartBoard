@@ -703,6 +703,7 @@ export const TOUR_ANCHOR_KEYS: Readonly<Record<string, readonly string[]>> = {
   'video-activity.results-more-item': ['video-activity#item-1'],
   'video-activity.card-share': ['video-activity'],
   'video-activity.card-share-menu': ['video-activity'],
+  'video-activity.card-share-link': ['video-activity'],
   'video-activity.admin-tab': [
     'video-activity#list',
     'video-activity#settings',
