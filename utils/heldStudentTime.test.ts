@@ -291,3 +291,62 @@ describe('a session that hides student times', () => {
     });
   });
 });
+
+describe('a teacher who is offline with no saved copy of the session', () => {
+  const docs = quizPassDocs('t1', 'a1');
+  const time = { from: 10, until: 20 };
+  const save = async (code: string, write: () => Promise<void>) => {
+    const update = vi.fn();
+    const set = vi.fn();
+    const commit = vi.fn(() => Promise.resolve());
+    getDocMock.mockRejectedValue(Object.assign(new Error(code), { code }));
+    writeBatchMock.mockReturnValue({ update, set, commit });
+    const failed = await write().then(
+      () => false,
+      () => true
+    );
+    const wrote = (field: string) =>
+      ((update.mock.calls as unknown[][])[0] ?? []).some(
+        (a) => a instanceof FieldPath && a.isEqual(new FieldPath(field, 'u'))
+      );
+    return {
+      failed,
+      commits: commit.mock.calls.length,
+      onSession: wrote('studentAccess'),
+      dropsOwnTimes: wrote('studentOwnTimes'),
+      docs: set.mock.calls.length,
+    };
+  };
+  const queued = {
+    failed: false,
+    commits: 1,
+    onSession: true,
+    dropsOwnTimes: false,
+    docs: 1,
+  };
+
+  it.each([
+    ['a held time', () => setHeldStudentTime(docs, null, 'u', time)],
+    [
+      'a Schedule',
+      () => scheduleStudents(docs, { u: time }, { current: null }),
+    ],
+    ['an undo', () => restorePasses(docs, { u: null })],
+  ])('still queues %s', async (_name, write) => {
+    expect(await save('unavailable', write)).toEqual(queued);
+  });
+
+  it('saves nothing when the read is refused', async () => {
+    expect(
+      await save('permission-denied', () =>
+        scheduleStudents(docs, { u: time }, { current: null })
+      )
+    ).toMatchObject({ failed: true, commits: 0 });
+  });
+
+  it('does not guess about own times when it removes a held time', async () => {
+    expect(
+      await save('unavailable', () => setHeldStudentTime(docs, null, 'u', null))
+    ).toMatchObject({ failed: true, commits: 0 });
+  });
+});

@@ -3,6 +3,7 @@ import {
   doc,
   FieldPath,
   deleteDoc,
+  getDoc,
   getDocs,
   updateDoc,
   writeBatch,
@@ -23,8 +24,8 @@ import {
   type StudentTimePatch,
   type StudentTimePatches,
 } from '@/functions/src/shared/studentTimeDocs';
-
 import { logError } from '@/utils/logError';
+import { isOfflineError } from '@/utils/offlineError';
 
 type Writer = Pick<WriteBatch, 'set'> | Pick<Transaction, 'set'>;
 
@@ -105,6 +106,17 @@ export async function deleteStudentTimes(
 ): Promise<void> {
   const snap = await getDocs(studentTimesCollection(sessionRef));
   await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
+}
+
+export async function readSessionUnlessOffline(
+  sessionRef: DocumentReference
+): Promise<Record<string, unknown> | undefined> {
+  try {
+    return (await getDoc(sessionRef)).data();
+  } catch (err) {
+    if (!isOfflineError(err)) throw err;
+    return undefined;
+  }
 }
 
 export async function withAllStudentTimes<T extends object | undefined>(

@@ -12,6 +12,7 @@ import {
 } from '@/functions/src/shared/studentTimeDocs';
 import { isLetInPass } from '@/utils/periodAccess';
 import {
+  readSessionUnlessOffline,
   setStudentTimeDocs,
   withAllStudentTimes,
 } from '@/utils/studentTimeDocs';
@@ -130,8 +131,12 @@ export async function setHeldStudentTime(
   }
   const { session, assignment } = refsOf(docs);
   const next = nextHold(hold, uid, time, Date.now());
-  const stored = isQuiz(docs) ? await readSession(docs) : {};
-  const prior = passesIn(stored, [uid], isQuiz(docs))[uid];
+  const stored = !isQuiz(docs)
+    ? {}
+    : time
+      ? await readSessionUnlessOffline(session)
+      : await readSession(docs);
+  const prior = passesIn(stored ?? {}, [uid], isQuiz(docs))[uid];
   const dropsOwnTimes =
     !time && isQuiz(docs) && !isLetInPass(prior?.until, prior?.from);
   const batch = writeBatch(db);
@@ -249,7 +254,9 @@ async function writePasses(
   if (hold && next) pairs.push(new FieldPath('passHold'), next);
   const [field, value, ...rest] = pairs as [FieldPath, unknown, ...unknown[]];
   const { session, assignment } = refsOf(docs);
-  const stored = isQuiz(docs) ? (await getDoc(session)).data() : undefined;
+  const stored = isQuiz(docs)
+    ? await readSessionUnlessOffline(session)
+    : undefined;
   const batch = writeBatch(db);
   if (!readsStudentTimeDocs(stored))
     batch.update(session, field, value, ...rest);

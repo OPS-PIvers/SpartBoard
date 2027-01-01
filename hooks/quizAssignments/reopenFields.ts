@@ -1,10 +1,4 @@
-import {
-  deleteField,
-  doc,
-  FieldPath,
-  getDoc,
-  writeBatch,
-} from 'firebase/firestore';
+import { deleteField, doc, FieldPath, writeBatch } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { letInRecord } from '@/functions/src/shared/passWindows';
 import {
@@ -18,6 +12,7 @@ import type { PassHold, QuizAssignment, QuizSession } from '@/types';
 import { closedRow } from '@/utils/periodAccess';
 import { heldStudents } from '@/utils/assignedStatus';
 import {
+  readSessionUnlessOffline,
   setStudentTimeDocs,
   withAllStudentTimes,
 } from '@/utils/studentTimeDocs';
@@ -112,7 +107,7 @@ export async function commitReopen(
   const sessionRef = doc(db, QUIZ_SESSIONS_COLLECTION, assignmentId);
   const stored = await withAllStudentTimes(
     sessionRef,
-    (await getDoc(sessionRef)).data() as QuizSession | undefined
+    (await readSessionUnlessOffline(sessionRef)) as QuizSession | undefined
   );
   const fields = reopenFields(live, periodAccess, picks, stored);
   const batch = writeBatch(db);

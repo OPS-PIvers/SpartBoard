@@ -62,10 +62,14 @@ const UNTIL = Date.now() + 3_600_000;
 async function reopenFor(
   uids: string[],
   saved: Record<string, unknown> = {},
-  session: Record<string, unknown> = {}
+  session: Record<string, unknown> | Error = {}
 ): Promise<Record<string, Written>> {
   const written: Record<string, Written> = {};
-  (getDoc as Mock).mockResolvedValue({ data: () => session });
+  (getDoc as Mock).mockImplementation(() =>
+    session instanceof Error
+      ? Promise.reject(session)
+      : Promise.resolve({ data: () => session })
+  );
   (writeBatch as Mock).mockReturnValue({
     update: (ref: string, ...pairs: unknown[]) => {
       const out: Written = {};
@@ -167,6 +171,15 @@ describe('reopenForStudents', () => {
     );
     expect(pauseSpans).toEqual([{ from: closedAt, to: letIn.at }]);
     expect(letIn.at).toBeGreaterThanOrEqual(now);
+  });
+
+  it('still saves when the session cannot be read offline', async () => {
+    const offline = Object.assign(new Error('offline'), {
+      code: 'unavailable',
+    });
+    const written = await reopenFor(['u1'], {}, offline);
+    expect(written['quiz_sessions/a-1']['studentAccess.u1']).toBe(UNTIL);
+    expect(written['quiz_sessions/a-1/student_times/u1']).toBeDefined();
   });
 
   it('keeps student times off a session that hides them', async () => {
