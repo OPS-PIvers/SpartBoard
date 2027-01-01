@@ -8,20 +8,20 @@ import {
 
 describe('newNoteUsesAutoText', () => {
   it('starts a plain new note on Auto', () => {
-    expect(newNoteUsesAutoText([undefined, {}], { content: 'Hi' })).toBe(true);
+    expect(newNoteUsesAutoText({}, { content: 'Hi' })).toBe(true);
   });
 
   it('ignores a saved default of 18, the size every note starts at', () => {
-    expect(newNoteUsesAutoText([{ fontSize: 18 }], undefined)).toBe(true);
+    expect(newNoteUsesAutoText({ fontSize: 18 }, undefined)).toBe(true);
   });
 
   it.each([
-    ['a building size', [{ fontSize: 32 }], undefined],
-    ['a saved size', [undefined, { textSizePreset: 'large' }], undefined],
-    ['a size set for this note', [], { fontSize: 18 }],
-    ['a preset set for this note', [], { textSizePreset: 'small' }],
-  ])('keeps %s', (_name, defaults, overrides) => {
-    expect(newNoteUsesAutoText(defaults, overrides)).toBe(false);
+    ['a saved font size', { fontSize: 32 }, undefined],
+    ['a saved preset', { textSizePreset: 'large' }, undefined],
+    ['a size set for this note', undefined, { fontSize: 18 }],
+    ['a preset set for this note', undefined, { textSizePreset: 'small' }],
+  ])('keeps %s', (_name, saved, overrides) => {
+    expect(newNoteUsesAutoText(saved, overrides)).toBe(false);
   });
 });
 

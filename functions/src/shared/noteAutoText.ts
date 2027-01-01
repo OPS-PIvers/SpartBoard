@@ -20,12 +20,12 @@ const picksSize = (settings: Settings): boolean => {
 };
 
 export const newNoteUsesAutoText = (
-  defaults: readonly Settings[],
+  savedByTeacher: Settings,
   overrides: Settings
 ): boolean =>
   read(overrides, 'fontSize') === undefined &&
   read(overrides, 'textSizePreset') === undefined &&
-  !defaults.some(picksSize);
+  !picksSize(savedByTeacher);
 
 export const maxAutoTextSize = (boxW: number, boxH: number): number =>
   Math.max(
