@@ -1,7 +1,15 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
-import { detectWidgetType } from './smartPaste';
+import { createDefaultTextWidget, detectWidgetType } from './smartPaste';
 import { EmbedConfig, ChecklistConfig, StickerConfig } from '@/types';
+
+describe('createDefaultTextWidget', () => {
+  it('leaves the text size to the new note', () => {
+    const result = createDefaultTextWidget('Hi');
+    expect(result).toMatchObject({ type: 'text' });
+    expect(result).not.toHaveProperty('config.fontSize');
+  });
+});
 
 describe('detectWidgetType (Smart Paste)', () => {
   it('returns null for empty or whitespace-only input', () => {
