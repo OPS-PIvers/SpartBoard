@@ -1512,6 +1512,7 @@ describe('playback controller, suggested fixes (C14)', () => {
       url: '',
       fix,
     });
+    await flush();
     expect(shots).toEqual([{ tabId: 7, box: fix.box }]);
     await c.overlayAction(7, 0, 'exit');
     await flush();
@@ -1550,6 +1551,139 @@ describe('playback controller, suggested fixes (C14)', () => {
     expect(
       h.posts.find((p) => p.type === 'web-tour/suggest')
     ).not.toHaveProperty('picture');
+  });
+
+  it("sends an admin's own run its clues at once, then the picture (AB-699)", async () => {
+    const h = fakeHost();
+    let reads = true;
+    let shots = 0;
+    h.host.readsFixPictures = () => reads;
+    h.host.shootFix = () => {
+      shots++;
+      return Promise.resolve(shotPicture);
+    };
+    const c = createPlaybackController(h.host);
+    const play = async () => {
+      h.posts.length = 0;
+      await c.start({ ...parsed(), adminRun: true });
+      await c.committed(7, 0, 'https://a.example/home');
+      await c.frameReport(7, 0, {
+        type: 'wt:found',
+        token: h.lastSeek().msg.token as string,
+        weak: true,
+        url: '',
+        fix,
+      });
+      await flush();
+      return h.posts.filter((p) => p.type === 'web-tour/suggest');
+    };
+    const [clues, shot, ...rest] = await play();
+    expect(clues).not.toHaveProperty('picture');
+    expect(shot).toEqual({ ...clues, picture: shotPicture });
+    expect(shot).not.toHaveProperty('runId');
+    expect(rest).toEqual([]);
+    reads = false;
+    expect(await play()).toEqual([clues]);
+    expect(shots).toBe(1);
+  });
+
+  describe("a queued picture on an admin's own run (AB-699)", () => {
+    const HOME = 'https://a.example/home';
+    const setup = async () => {
+      const h = fakeHost();
+      const shoots: (() => void)[] = [];
+      h.host.shootFix = () =>
+        new Promise((resolve) => shoots.push(() => resolve(shotPicture)));
+      const c = createPlaybackController(h.host);
+      await c.start({ ...parsed(), adminRun: true });
+      await c.committed(7, 0, HOME);
+      const find = (css: string) =>
+        c.frameReport(7, 0, {
+          type: 'wt:found',
+          token: h.lastSeek().msg.token as string,
+          weak: true,
+          url: '',
+          fix: { ...fix, css },
+        });
+      const pictures = () =>
+        h.posts.filter((p) => p.type === 'web-tour/suggest' && p.picture);
+      return { h, c, shoots, find, pictures };
+    };
+    const leave = {
+      'the run ended': (c: ReturnType<typeof createPlaybackController>) =>
+        c.overlayAction(7, 0, 'exit'),
+      'the step moved': (c: ReturnType<typeof createPlaybackController>) =>
+        c.overlayAction(7, 0, 'next'),
+      'the page changed': (c: ReturnType<typeof createPlaybackController>) =>
+        c.historyChanged(7, 0, `${HOME}?tab=2`),
+    };
+
+    it('keeps the picture while the admin stays on the step', async () => {
+      const { shoots, find, pictures } = await setup();
+      await find('button.a');
+      await flush();
+      shoots[0]();
+      await flush();
+      expect(pictures()).toHaveLength(1);
+    });
+
+    it.each(Object.entries(leave))(
+      'drops a picture taken before %s',
+      async (_why, go) => {
+        const { c, shoots, find, pictures } = await setup();
+        await find('button.a');
+        await flush();
+        expect(shoots).toHaveLength(1);
+        await go(c);
+        shoots[0]();
+        await flush();
+        expect(pictures()).toEqual([]);
+      }
+    );
+
+    it.each(Object.entries(leave))(
+      'takes no waiting picture once %s',
+      async (_why, go) => {
+        const { c, shoots, find, pictures } = await setup();
+        await find('button.a');
+        await flush();
+        await find('button.b');
+        await flush();
+        await go(c);
+        shoots[0]();
+        await flush();
+        expect(shoots).toHaveLength(1);
+        expect(pictures()).toEqual([]);
+      }
+    );
+  });
+
+  it("sends a check's clues alone when the page changed before its picture", async () => {
+    const h = fakeHost();
+    const shoots: (() => void)[] = [];
+    h.host.shootFix = () =>
+      new Promise((resolve) => shoots.push(() => resolve(shotPicture)));
+    const c = createPlaybackController(h.host);
+    await c.start({ ...parsed(), check: true, runId: 'r1' });
+    await c.committed(7, 0, 'https://a.example/home');
+    for (const css of ['button.a', 'button.b']) {
+      await c.frameReport(7, 0, {
+        type: 'wt:found',
+        token: h.lastSeek().msg.token as string,
+        weak: true,
+        url: '',
+        fix: { ...fix, css },
+      });
+      await flush();
+    }
+    await c.historyChanged(7, 0, 'https://a.example/home?tab=2');
+    shoots[0]();
+    await flush();
+    expect(shoots).toHaveLength(1);
+    const suggests = h.posts.filter((p) => p.type === 'web-tour/suggest');
+    expect(suggests).toHaveLength(2);
+    expect(suggests[0]).toHaveProperty('picture');
+    expect(suggests[1]).not.toHaveProperty('picture');
   });
 
   it('posts the clues alone when the picture runs past its deadline, so the check still ends', async () => {

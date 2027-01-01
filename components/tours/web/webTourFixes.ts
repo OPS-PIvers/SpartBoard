@@ -21,11 +21,26 @@ interface FixGroup {
   count: number;
   admin: boolean;
   at: number;
+  shot?: { picture: WebTourPicture; at: number };
 }
+
+const pictureOf = ({ shot }: FixGroup): Pick<WebTourSuggestion, 'picture'> =>
+  shot ? { picture: shot.picture } : {};
 
 const struggled = (run: TourRun, stepId: string) =>
   run.misses.includes(stepId) ||
   (run.weak ?? []).some((w) => parseWeak(w)?.stepId === stepId);
+
+function newestShot(
+  had: FixGroup['shot'],
+  run: TourRun,
+  stepId: string
+): FixGroup['shot'] {
+  const picture = run.pictures?.[stepId];
+  return picture && run.startedAt >= (had?.at ?? 0)
+    ? { picture, at: run.startedAt }
+    : had;
+}
 
 export function runSuggestions(
   runs: readonly TourRun[],
@@ -48,7 +63,10 @@ export function runSuggestions(
       const key = fixKey(locator);
       const g = byKey.get(key) ?? { locator, count: 0, admin: false, at: 0 };
       g.count++;
-      if (run.admin === true) g.admin = true;
+      if (run.admin === true) {
+        g.admin = true;
+        g.shot = newestShot(g.shot, run, stepId);
+      }
       g.at = Math.max(g.at, run.startedAt);
       byKey.set(key, g);
     }
@@ -68,6 +86,7 @@ export function runSuggestions(
       count: best.count,
       at: best.at,
       base: fixKey(step.web.locator),
+      ...pictureOf(best),
     });
   }
   return out;
