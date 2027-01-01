@@ -119,10 +119,11 @@ export function createRunRecorder(deps: RunRecorderDeps) {
         open(setId, locators, pages, version, resumed?.run, resumed?.landing);
       }),
 
-    forget: (setId: string) =>
+    forget: (setId: string, position: 'keep' | 'drop') =>
       serial(setId, async () => {
         logs.delete(setId);
         await deps.remove([runKey(setId)]);
+        if (position === 'drop') await deps.positions.drop(setId);
       }),
 
     onPost: (post: WebTourPortPost) =>
