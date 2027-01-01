@@ -23,7 +23,7 @@ import {
   paintStrokes,
   toPageStroke,
 } from './pdfStrokes';
-import { Spinner } from '@/components/common/Spinner';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 
 const PDF_ZOOM_STEPS = [1, 1.25, 1.5, 2, 3] as const;
 const PAGE_GAP_PX = 8;
@@ -591,15 +591,8 @@ export const PdfPageViewer: React.FC<PdfPageViewerProps> = ({
         }}
       >
         {!doc ? (
-          <div className="w-full h-full flex items-center justify-center text-slate-400">
-            <Spinner
-              size="ml"
-              label="Loading PDF"
-              style={{
-                width: 'min(28px, 7cqmin)',
-                height: 'min(28px, 7cqmin)',
-              }}
-            />
+          <div className="flex h-full w-full justify-center bg-white">
+            <WidgetSkeleton label="Loading PDF" />
           </div>
         ) : (
           <div

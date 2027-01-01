@@ -41,21 +41,26 @@ import {
 } from './recorder/worker';
 import { isTrustedSender } from './sender';
 import { chromeHost, PLAYBACK_ALARM } from './playback/chromeHost';
-import { createPlaybackController } from './playback/controller';
+import { createPlaybackController, openingUrl } from './playback/controller';
 import {
   isFrameReport,
   isOverlayActionMessage,
 } from './playback/internalMessages';
 import { toPlayback } from './playback/startMessage';
 import { matchesUrlPattern } from './playback/urlPattern';
-import { openedTour } from './playback/openTour';
+import { openedTour, resumedStart } from './playback/openTour';
+import {
+  createSavedPositions,
+  RUN_PREFIX,
+  stepPages,
+} from './playback/savedPosition';
 import { patternHost } from './playback/progress';
 import { createRunRecorder } from './playback/runRecorder';
 import {
   callSpartBoard,
   chromeTokens,
   type ApiDeps,
-  type TourFailure,
+  type ApiFailure,
 } from './spartboardApi';
 import type { TourRun } from '@/components/tours/tourRunLog';
 import {
@@ -66,6 +71,7 @@ import {
   TOUR_LIST_REFRESH_MINUTES,
   type TourListCache,
   type TourListReply,
+  type TourSavedReply,
   type TourStartReply,
 } from './tourList';
 import { createTourListWorker } from './tourListWorker';
@@ -105,7 +111,25 @@ const api: ApiDeps = {
   online: () => navigator.onLine,
 };
 
+const loadList = async () =>
+  (await chrome.storage.local.get(TOUR_LIST_KEY))[TOUR_LIST_KEY] as
+    TourListCache | undefined;
+
+const positions = createSavedPositions({
+  load: async (key) => (await chrome.storage.local.get(key))[key],
+  loadAll: () => chrome.storage.local.get(null),
+  save: (entries) => chrome.storage.local.set(entries),
+  remove: (keys) => chrome.storage.local.remove(keys),
+  list: loadList,
+  isRunning: async (setId) => {
+    const key = `${RUN_PREFIX}${setId}`;
+    return key in (await chrome.storage.session.get(key));
+  },
+  now: () => Date.now(),
+});
+
 const runs = createRunRecorder({
+  positions,
   load: async <T>(key: string) =>
     (await chrome.storage.session.get(key))[key] as T | undefined,
   save: (entries) => chrome.storage.session.set(entries),
@@ -149,8 +173,12 @@ const tourLoads = createTourLoadCache(() => Date.now());
 
 async function openPublished(
   setId: string,
-  tab?: chrome.tabs.Tab | null
-): Promise<{ ok: true; tabId: number } | { ok: false; why: TourFailure }> {
+  tab?: chrome.tabs.Tab | null,
+  stepIndex?: number
+): Promise<
+  | { ok: true; tabId: number; title: string; steps: number }
+  | { ok: false; why: ApiFailure }
+> {
   const kept = tourLoads.get(setId);
   const loaded =
     kept !== undefined
@@ -164,17 +192,28 @@ async function openPublished(
   if (!loaded.ok) return loaded;
   const opened = openedTour(setId, loaded.value);
   if (!opened) return { ok: false, why: 'not-found' };
+  const { tour, version } = opened.start;
+  const saved = stepIndex === undefined ? null : await positions.read(setId);
+  const from = saved?.v === version ? saved.run : undefined;
+  const { start, inPlace } =
+    from && stepIndex !== undefined
+      ? resumedStart(opened.start, stepIndex, tab?.url)
+      : { start: opened.start, inPlace: false };
   const here =
-    tab?.id !== undefined &&
-    pageHost(tab.url) === pageHost(opened.start.tour.startUrl);
-  const tabId = await playback.start(opened.start, here ? tab.id : undefined);
-  await runs.begin(setId, opened.start.version, opened.locators);
-  return { ok: true, tabId };
+    tab?.id !== undefined && pageHost(tab.url) === pageHost(openingUrl(start));
+  const tabId =
+    inPlace && tab?.id !== undefined && tab.url
+      ? await playback.resume(start, tab.id, tab.url)
+      : await playback.start(start, here ? tab.id : undefined);
+  await runs.begin(
+    setId,
+    version,
+    opened.locators,
+    stepPages(tour.steps),
+    from && { run: from, landing: start.stepIndex }
+  );
+  return { ok: true, tabId, title: tour.title, steps: tour.steps.length };
 }
-
-const loadList = async () =>
-  (await chrome.storage.local.get(TOUR_LIST_KEY))[TOUR_LIST_KEY] as
-    TourListCache | undefined;
 
 const tourList = createTourListWorker({
   list: async (interactive) =>
@@ -503,12 +542,15 @@ const handle = createExternalHandler({
             .catch(() => undefined);
       }
     }
-    await runs.forget(message.tour.setId);
+    await runs.forget(message.tour.setId, parsed.check ? 'keep' : 'drop');
     return tabId;
   },
-  openWebTour: async (setId) => {
-    const opened = await openPublished(setId);
-    return opened.ok ? opened.tabId : null;
+  openWebTour: (setId, stepIndex) => openPublished(setId, null, stepIndex),
+  savedStep: async (setId) => {
+    const saved = await positions.read(setId);
+    return saved
+      ? { stepIndex: saved.index, steps: saved.steps, resumeAt: saved.first }
+      : null;
   },
   signIn: async (ask) => {
     const signedIn = !!(await chromeTokens.getToken(ask));
@@ -648,6 +690,7 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, reply) => {
   if (!msg) return false;
   const answer = async (): Promise<
     | TourListReply
+    | TourSavedReply
     | TourStartReply
     | TourStepsReply
     | { status: ExtensionUpdateStatus }
@@ -657,6 +700,8 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, reply) => {
     const profile = await getChromeProfile();
     if (profile === 'other') return { ok: false, why: 'wrong-profile' };
     if (profile !== 'staff') return { ok: false, why: 'signed-out' };
+    if (msg.type === 'tours/saved')
+      return { ok: true, saved: await positions.stopped() };
     if (msg.type === 'tours/steps') {
       const kept = tourLoads.get(msg.setId);
       const loaded =
@@ -685,7 +730,7 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, reply) => {
       msg.tabId === null
         ? null
         : await chrome.tabs.get(msg.tabId).catch(() => null);
-    const opened = await openPublished(msg.setId, tab);
+    const opened = await openPublished(msg.setId, tab, msg.stepIndex);
     return opened.ok ? { ok: true } : opened;
   };
   answer().then(reply, () => reply({ ok: false, why: 'offline' }));

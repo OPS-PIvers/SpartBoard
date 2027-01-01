@@ -15,6 +15,8 @@ import {
 } from '@/components/tours/web/handoff';
 import type { WebTourLocator } from '@/types';
 import { toPlayback, type ParsedStart } from './startMessage';
+import { targetedFrom } from './progress';
+import { isOnPage, positionAt, stepPages } from './savedPosition';
 
 const isObj = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === 'object' && !Array.isArray(v);
@@ -187,5 +189,34 @@ export function openedTour(
   return {
     start: toPlayback({ type: 'web-tour/start', startUrl, stepIndex: 0, tour }),
     locators,
+  };
+}
+
+export function resumedStart(
+  start: ParsedStart,
+  stepIndex: number,
+  tabUrl: string | undefined
+): { start: ParsedStart; inPlace: boolean } {
+  const { steps } = start.tour;
+  const at = positionAt(
+    stepPages(steps),
+    Math.min(stepIndex, steps.length - 1)
+  );
+  if (!at) return { start, inPlace: false };
+  if (isOnPage(at, tabUrl))
+    return {
+      start: { ...start, stepIndex: at.index, openAt: tabUrl },
+      inPlace: true,
+    };
+  const landing = targetedFrom(steps, at.first);
+  const openUrl =
+    landing > targetedFrom(steps, 0) ? steps[landing].openUrl : undefined;
+  return {
+    start: {
+      ...start,
+      stepIndex: at.first,
+      ...(openUrl ? { openAt: openUrl } : {}),
+    },
+    inPlace: false,
   };
 }

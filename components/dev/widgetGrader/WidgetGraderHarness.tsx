@@ -38,7 +38,7 @@ const QUIET_MS = 250;
 const SETTLE_TIMEOUT_MS = 4000;
 const STALLED_SELECTOR =
   ':is([data-draggable-window], [data-widget-portal]) .animate-spin.border-b-2.border-blue-600, [data-testid="settings-drawer-skeleton"]';
-const PENDING_SELECTOR = `${STALLED_SELECTOR}, :is([data-draggable-window], [data-widget-portal]) .animate-spin`;
+const PENDING_SELECTOR = `${STALLED_SELECTOR}, :is([data-draggable-window], [data-widget-portal]) :is(.animate-spin, .animate-pl-sweep)`;
 
 const ALT_GLOBAL_STYLE: GlobalStyle = {
   ...DEFAULT_GLOBAL_STYLE,

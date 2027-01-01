@@ -6,6 +6,13 @@ Drafted from plan 032 on 2026-11-28; approved by Paul 2026-12-24 (answers at the
 
 **Code references** were taken at `dev-paul` `83c92a6bb`. Symbol names are authoritative; line numbers are hints.
 
+**Progress (2026-12-31):** slices 1 and 2 are built. By then the protocol had reached 24 and `RESUME_PROTOCOL` (22) already meant the editor's check resume, so this plan's "protocol 17" shipped as **25**, `SAVED_STEP_PROTOCOL`. Read every "17" below as 25. What slice 2 settled:
+
+- `web-tour/saved` answers `saved: { stepIndex, steps, resumeAt } | null`. `resumeAt` is where R3 lands for a page, which has no tab on the tour's site, so the button label uses it ("Resume at step {resumeAt + 1}"). The page sends `stepIndex` back on `web-tour/open` unchanged.
+- A `stepIndex` counts only while the saved position's version is the version the extension loads. Otherwise the tour starts at step 1.
+- Step 1 is never kept as a position. `web-tour/open` with no `stepIndex`, which is all a page below 25 sends, starts at step 1 and drops the position.
+- The panel offers Resume only once the tour has stopped. `web-tour/saved` also answers while it plays.
+
 ## Starting facts
 
 - **The panel only starts at step 1.** `TourPanelMessage` `tours/start` carries `setId` and `tabId` (`extension/src/tourList.ts`). The worker's `openPublished` (`extension/src/serviceWorker.ts`) calls `openedTour`, which always builds `stepIndex: 0` (`extension/src/playback/openTour.ts`).

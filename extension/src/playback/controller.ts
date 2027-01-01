@@ -214,6 +214,19 @@ export function framesForStep(
     .map(({ f }) => f.frameId);
 }
 
+export function openingUrl({ tour, stepIndex, openAt }: ParsedStart): string {
+  if (openAt) return openAt;
+  const firstIndex = targetedFrom(tour.steps, stepIndex);
+  const first = tour.steps[firstIndex];
+  const later =
+    first &&
+    firstIndex !== targetedFrom(tour.steps, 0) &&
+    patternHost(first.urlPattern) !== hostOf(tour.startUrl)
+      ? goUrlOf(first)
+      : null;
+  return later ?? tour.startUrl;
+}
+
 export function createPlaybackController(host: PlaybackHost) {
   const queues = new Map<number, Promise<unknown>>();
   const shots = new Map<string, Promise<void>>();
@@ -1166,15 +1179,7 @@ export function createPlaybackController(host: PlaybackHost) {
       });
     }
     const tabId = inTab ?? (await host.openTab('about:blank'));
-    const firstIndex = targetedFrom(parsed.tour.steps, parsed.stepIndex);
-    const first = parsed.tour.steps[firstIndex];
-    const later =
-      first &&
-      firstIndex !== targetedFrom(parsed.tour.steps, 0) &&
-      patternHost(first.urlPattern) !== hostOf(parsed.tour.startUrl)
-        ? goUrlOf(first)
-        : null;
-    const armUrl = later ?? parsed.tour.startUrl;
+    const armUrl = openingUrl(parsed);
     return serial(tabId, async () => {
       const state = startPlayback(
         parsed.tour,
@@ -1203,7 +1208,7 @@ export function createPlaybackController(host: PlaybackHost) {
           leftHost: false,
           navigated: false,
           goStart: false,
-          ...(later ? { url: later } : {}),
+          ...(armUrl !== parsed.tour.startUrl ? { url: armUrl } : {}),
         },
         ...(parsed.check
           ? {
