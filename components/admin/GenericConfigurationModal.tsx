@@ -1,7 +1,7 @@
 import { Button } from '@/components/common/Button';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import React from 'react';
-import { X, Save } from 'lucide-react';
+import { Save } from 'lucide-react';
 import {
   FeaturePermission,
   WidgetType,
@@ -10,8 +10,8 @@ import {
 } from '@/types';
 import { FeatureConfigurationPanel } from './FeatureConfigurationPanel';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
 interface GenericConfigurationModalProps {
@@ -45,40 +45,29 @@ export const GenericConfigurationModal: React.FC<
   features,
 }) => {
   const header = (
-    <div className="px-6 py-3.5 flex items-center justify-between gap-3 bg-brand-blue-primary text-white rounded-t-2xl shrink-0">
-      <div className="flex items-center gap-3">
-        <div className={`bg-white/15 p-2 rounded-xl text-white`}>
-          <tool.icon className="w-6 h-6" />
+    <ModalHeader
+      leading={
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15">
+          <tool.icon className="h-5 w-5" />
         </div>
-        <div>
-          <h2 className="text-lg font-black text-white tracking-tight">
-            {tool.label} Administration
-          </h2>
-          <p className="text-xs text-white/80 font-medium uppercase tracking-wider">
-            Global Settings & Building Defaults
-          </p>
-        </div>
-      </div>
-      <IconButton
-        icon={<X className="w-6 h-6" />}
-        label="Close"
-        variant="on-dark"
-        onClick={onClose}
-        {...tourTypeAttr('admin.widget-config.close', tool.type)}
-      />
-    </div>
+      }
+      title={`${tool.label} Administration`}
+      subtitle="Global Settings & Building Defaults"
+      onClose={onClose}
+      closeAttrs={tourTypeAttr('admin.widget-config.close', tool.type)}
+    />
   );
 
   const footer = (
-    <div className="flex items-center justify-between w-full">
+    <div className="flex w-full flex-wrap items-center justify-between gap-3">
       <SectionLabel as="p" tone="faint" space="none">
         {hasUnsavedChanges ? 'Unsaved changes' : 'All changes saved'}
       </SectionLabel>
-      <div className="flex gap-3">
+      <div className="ml-auto flex flex-wrap justify-end gap-3">
         <button
           onClick={onClose}
           {...tourTypeAttr('admin.widget-config.close', tool.type)}
-          className="px-6 py-2.5 rounded-2xl text-sm font-black text-slate-500 hover:bg-white transition-all border border-transparent hover:border-slate-200"
+          className="px-4 sm:px-6 py-2.5 rounded-2xl text-sm font-black text-slate-500 hover:bg-white transition-all border border-transparent hover:border-slate-200"
         >
           Cancel
         </button>

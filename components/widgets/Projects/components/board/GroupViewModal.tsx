@@ -2,7 +2,7 @@ import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { WidgetAccentScope } from '@/components/common/WidgetAccentScope';
-import { ScrollText, X } from 'lucide-react';
+import { ScrollText } from 'lucide-react';
 import type {
   ProjectGroup,
   ProjectRun,
@@ -10,6 +10,7 @@ import type {
   ProjectStepState,
 } from '@/types';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { useAuth } from '@/context/useAuth';
 import { useProjectGroupWork } from '@/hooks/useProjectGroupWork';
 import { useProjectUploads } from '@/hooks/useProjectUploads';
@@ -22,7 +23,6 @@ import { ProjectScoreCard } from '@/components/student/project/ProjectScoreCard'
 import { stepStateOf } from '../../projectSteps';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
-import { IconButton } from '@/components/common/IconButton';
 
 interface GroupViewModalProps {
   run: ProjectRun;
@@ -79,22 +79,18 @@ export const GroupViewModal: React.FC<GroupViewModalProps> = ({
         className="bg-slate-50!"
         ariaLabel={`${group.name}: ${run.title}`}
         customHeader={
-          <div
-            className="mb-5 flex shrink-0 flex-wrap items-start justify-between gap-3 rounded-t-2xl px-6 py-3.5 text-white"
-            style={{ backgroundColor: LIBRARY_HEADER_ACCENTS.projects }}
-          >
-            <div className="min-w-0">
-              <h2 className="truncate text-2xl font-black tracking-tight text-white">
-                {run.title}
-              </h2>
-              {run.dueAt && (
-                <p className="text-sm font-medium text-white/80">
-                  Due {new Date(run.dueAt).toLocaleDateString()}
-                </p>
-              )}
-            </div>
-            <div className="flex items-center gap-2">
-              {run.rubric && (
+          <ModalHeader
+            square
+            className="mb-5 rounded-t-2xl"
+            accent={LIBRARY_HEADER_ACCENTS.projects}
+            title={run.title}
+            subtitle={
+              run.dueAt
+                ? `Due ${new Date(run.dueAt).toLocaleDateString()}`
+                : undefined
+            }
+            actions={
+              run.rubric && (
                 <Button
                   type="button"
                   onClick={() => setRubricOpen(true)}
@@ -106,17 +102,11 @@ export const GroupViewModal: React.FC<GroupViewModalProps> = ({
                   <ScrollText className="h-4 w-4" strokeWidth={2.25} />
                   How this is scored
                 </Button>
-              )}
-              <IconButton
-                icon={<X size={20} />}
-                label="Close"
-                variant="on-dark"
-                size="xs"
-                onClick={onClose}
-                {...tourTypeAttr('projects.view-close', 'projects')}
-              />
-            </div>
-          </div>
+              )
+            }
+            onClose={onClose}
+            closeAttrs={tourTypeAttr('projects.view-close', 'projects')}
+          />
         }
       >
         <div className="space-y-6">
