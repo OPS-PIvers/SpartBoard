@@ -57,18 +57,20 @@ export const PinnedToolbar: FC<ToolbarProps> = ({
 function useHeldOpen() {
   const rootRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const [held, setHeld] = useState(false);
+  const [hold, setHold] = useState<'mouse' | 'timed' | null>(null);
+  const held = hold !== null;
 
-  const hold = () => {
+  const holdForMouse = () => {
     clearTimeout(timerRef.current);
-    setHeld(true);
+    setHold('mouse');
   };
   const holdFor = (ms: number) => {
-    hold();
+    clearTimeout(timerRef.current);
+    setHold('timed');
     const releaseUnlessFocused = () => {
       if (rootRef.current?.querySelector(':focus-visible'))
         timerRef.current = setTimeout(releaseUnlessFocused, ms);
-      else setHeld(false);
+      else setHold(null);
     };
     timerRef.current = setTimeout(releaseUnlessFocused, ms);
   };
@@ -81,14 +83,14 @@ function useHeldOpen() {
       if (e.target instanceof Node && rootRef.current?.contains(e.target))
         return;
       clearTimeout(timerRef.current);
-      setHeld(false);
+      setHold(null);
     };
     document.addEventListener('pointerdown', onPointerDown, true);
     return () =>
       document.removeEventListener('pointerdown', onPointerDown, true);
   }, [held]);
 
-  return { rootRef, held, hold, holdFor };
+  return { rootRef, hold, holdForMouse, holdFor };
 }
 
 export const FadingToolbar: FC<ToolbarProps> = ({
@@ -97,15 +99,21 @@ export const FadingToolbar: FC<ToolbarProps> = ({
   children,
 }) => {
   const { t } = useTranslation();
-  const { rootRef, held, hold, holdFor } = useHeldOpen();
+  const { rootRef, hold, holdForMouse, holdFor } = useHeldOpen();
   const covered = useWidgetsUnder(rootRef);
   const tourRunning = useTourRunning();
   const tourEditing = useTourEditTarget() !== null;
   const away =
-    covered && !held && !annotationActive && !tourRunning && !tourEditing;
+    covered &&
+    hold === null &&
+    !annotationActive &&
+    !tourRunning &&
+    !tourEditing;
+
+  const tabTakesPointer = away || (covered && hold === 'mouse');
 
   const onPointerEnter = (e: ReactPointerEvent) => {
-    if (e.pointerType === 'mouse') hold();
+    if (e.pointerType === 'mouse') holdForMouse();
   };
   const onPointerLeave = (e: ReactPointerEvent) => {
     if (e.pointerType === 'mouse') holdFor(MOUSE_LEAVE_MS);
@@ -120,7 +128,7 @@ export const FadingToolbar: FC<ToolbarProps> = ({
     const byMouse =
       nativeEvent instanceof PointerEvent &&
       nativeEvent.pointerType === 'mouse';
-    if (byMouse) hold();
+    if (byMouse) holdForMouse();
     else holdFor(TAP_SHOW_MS);
   };
 
@@ -142,7 +150,7 @@ export const FadingToolbar: FC<ToolbarProps> = ({
         onClick={onTabClick}
         className={`fixed left-0 flex items-center justify-start outline-hidden [-webkit-tap-highlight-color:transparent] transition-opacity duration-200 motion-reduce:transition-none ${
           away ? 'opacity-100 delay-150' : 'opacity-0'
-        } ${covered ? 'pointer-events-auto' : ''}`}
+        } ${tabTakesPointer ? 'pointer-events-auto' : 'pointer-events-none'}`}
         style={{
           top: TOOLBAR_POSITION.top,
           width: TAB_TOUCH_WIDTH,

@@ -152,6 +152,19 @@ describe('FadingToolbar', () => {
     expect(isAway()).toBe(true);
   });
 
+  it('leaves no invisible tap blocker once the toolbar is back', () => {
+    render(ui());
+    cover('a');
+    const edgeTab = tab();
+    expect(edgeTab).toHaveClass('pointer-events-auto');
+    tapTab();
+    expect(edgeTab).toHaveClass('pointer-events-none');
+    wait(8100);
+    fireEvent.pointerEnter(edgeTab, mouse);
+    expect(isAway()).toBe(false);
+    expect(edgeTab).toHaveClass('pointer-events-auto');
+  });
+
   it('shows itself when a faded button takes keyboard focus', () => {
     render(ui());
     cover('a');
