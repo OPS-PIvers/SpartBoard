@@ -42,6 +42,8 @@ Add it to the `ExtensionMessage` union and `MESSAGE_SPECS` in `extensionProtocol
 
 ## Playback performance
 
+`scripts/bench/savedStepCheck.ts` stops a tour part way, restarts Chrome on the same profile and resumes it from the side panel and from a page, with the server stubbed. `--crash` quits without closing the tour's tab, and `SB_BENCH_EXT` runs an older build.
+
 `scripts/bench/resumeCheck.ts` fixes step 2 after playing up to it, then asks for step 3 and shows the run carrying on in the same page without a reload.
 
 `scripts/bench/playOnCheck.ts` plays a tour up to its third step with a broken second one, picks the right control there, and shows the run carrying on to the third step's Page bar.

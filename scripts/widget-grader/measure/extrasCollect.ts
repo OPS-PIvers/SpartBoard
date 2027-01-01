@@ -404,7 +404,9 @@ export function collectFaceState(opts: {
     media: Array.from(
       root.querySelectorAll('img, svg, canvas, video, iframe')
     ).filter(big).length,
-    spinner: Array.from(root.querySelectorAll('.animate-spin')).some(big),
+    spinner: Array.from(
+      root.querySelectorAll('.animate-spin, .animate-pl-sweep')
+    ).some(big),
   };
 }
 

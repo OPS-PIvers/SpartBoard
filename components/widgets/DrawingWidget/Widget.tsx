@@ -98,6 +98,7 @@ import {
   exportPdf,
 } from './exportCanvas';
 import { countOf } from '@/utils/countOf';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 
 const PRO_TOOLS: ReadonlySet<ShapeTool> = new Set([
   'highlighter',
@@ -1826,8 +1827,8 @@ export const DrawingWidget: React.FC<{
           />
         )}
         {drawingLoading && (
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none text-slate-400">
-            <div className="w-6 h-6 border-2 border-slate-400 border-t-transparent rounded-full motion-safe:animate-spin opacity-50" />
+          <div className="absolute inset-0 pointer-events-none">
+            <WidgetSkeleton />
           </div>
         )}
         {objects.length === 0 && !isDrawing && !drawingLoading && (

@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   assertSucceeds,
   assertFails,
@@ -8,6 +8,7 @@ import {
   deleteField,
   doc,
   getDoc,
+  increment,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -154,6 +155,58 @@ describe('quiz retake cap with dropped blank retakes', () => {
     await assertSucceeds(
       updateDoc(doc(asTeacher(), RESPONSE), { discardedAttempts: 0 })
     );
+  });
+});
+
+describe('the list of deleted attempts', () => {
+  const listed = { completedAttempts: 2, deletedAttempts: [1] };
+  const open = { status: 'in-progress', submittedAt: null };
+
+  beforeEach(() =>
+    seed(QUIZ, {
+      teacherUid: TEACHER_UID,
+      status: 'active',
+      code: 'DISC01',
+      sessionMode: 'student',
+      classId: CLASS_ID,
+      classIds: [CLASS_ID],
+      attemptLimit: 3,
+    })
+  );
+
+  it('rides along with a retake, an answer and a submission', async () => {
+    await seed(RESPONSE, response(listed));
+    await assertSucceeds(updateDoc(doc(asStudent(), RESPONSE), retake));
+    await assertSucceeds(
+      updateDoc(doc(asStudent(), RESPONSE), {
+        status: 'in-progress',
+        answers: response().answers,
+        lastWriteAt: serverTimestamp(),
+      })
+    );
+    await assertSucceeds(
+      updateDoc(doc(asStudent(), RESPONSE), {
+        status: 'completed',
+        submittedAt: Date.now(),
+        completedAttempts: increment(1),
+      })
+    );
+    const saved = await getDoc(doc(asStudent(), RESPONSE));
+    expect(saved.data()).toMatchObject({
+      completedAttempts: 3,
+      deletedAttempts: [1],
+    });
+  });
+
+  it('refuses a student changing it', async () => {
+    await seed(RESPONSE, response({ ...listed, ...open }));
+    for (const deletedAttempts of [[], [1, 2], deleteField()])
+      await assertFails(
+        updateDoc(doc(asStudent(), RESPONSE), {
+          deletedAttempts,
+          lastWriteAt: serverTimestamp(),
+        })
+      );
   });
 });
 
