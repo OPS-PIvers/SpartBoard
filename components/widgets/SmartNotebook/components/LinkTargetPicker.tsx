@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { ArrowRight, Link2, Unlink2, X } from 'lucide-react';
+import { ArrowRight, Link2, Unlink2 } from 'lucide-react';
 import { NotebookSection } from '@/types';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
-import { SectionLabel } from '@/components/common/SectionLabel';
+import { ModalHeader } from '@/components/common/ModalHeader';
 
 interface LinkTargetPickerProps {
   pageUrls: string[];
@@ -68,117 +68,110 @@ export const LinkTargetPicker: React.FC<LinkTargetPickerProps> = ({
     >
       <div
         ref={panelRef}
-        className="bg-white border border-slate-200 rounded-2xl shadow-2xl flex flex-col"
+        className="bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden"
         style={{
           width: 'min(440px, 92cqmin)',
           maxHeight: 'min(520px, 80cqmin)',
         }}
       >
-        <div
-          className="flex items-center justify-between border-b border-slate-200"
-          style={{ padding: 'min(16px, 3cqmin)' }}
-        >
-          <div
-            className="flex items-center"
-            style={{ gap: 'min(8px, 2cqmin)' }}
-          >
-            <Link2
-              className="text-indigo-600"
+        <ModalHeader
+          className="rounded-none! gap-[min(8px,2cqmin)]! px-[min(16px,3cqmin)]! py-[min(10px,2.5cqmin)]!"
+          leading={
+            <div
+              className="flex shrink-0 items-center justify-center rounded-lg bg-white/15"
               style={{
-                width: 'min(16px, 4cqmin)',
-                height: 'min(16px, 4cqmin)',
+                width: 'min(32px, 8cqmin)',
+                height: 'min(32px, 8cqmin)',
               }}
-            />
-            <SectionLabel
-              as="span"
-              size="inherit"
-              weight="black"
-              tone="strong"
-              block={false}
+            >
+              <Link2
+                style={{
+                  width: 'min(16px, 4cqmin)',
+                  height: 'min(16px, 4cqmin)',
+                }}
+              />
+            </div>
+          }
+          title={
+            <h3
+              className="font-black leading-snug text-white break-words"
               style={{
                 fontSize:
-                  'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
+                  'calc(min(16px, 4cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               Link to page
-            </SectionLabel>
-          </div>
-          <div
-            className="flex items-center"
-            style={{ gap: 'min(6px, 1.5cqmin)' }}
-          >
-            {currentTarget !== null && onJumpToTarget && (
-              <button
-                onClick={onJumpToTarget}
-                {...tourTypeAttr('smart-notebook.link-go', 'smartNotebook')}
-                className="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg transition-colors flex items-center"
-                style={{
-                  padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
-                  gap: 'min(4px, 1cqmin)',
-                }}
-                title={`Go to page ${currentTarget + 1}`}
-              >
-                <ArrowRight
+            </h3>
+          }
+          actions={
+            <>
+              {currentTarget !== null && onJumpToTarget && (
+                <button
+                  onClick={onJumpToTarget}
+                  {...tourTypeAttr('smart-notebook.link-go', 'smartNotebook')}
+                  className="bg-white/15 hover:bg-white/25 text-white rounded-lg transition-colors flex items-center"
                   style={{
-                    width: 'min(13px, 3.2cqmin)',
-                    height: 'min(13px, 3.2cqmin)',
+                    padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
+                    gap: 'min(4px, 1cqmin)',
                   }}
-                />
-                <span
-                  className="font-bold uppercase tracking-tight"
-                  style={{
-                    fontSize:
-                      'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
-                  }}
+                  title={`Go to page ${currentTarget + 1}`}
                 >
-                  Go to page {currentTarget + 1}
-                </span>
-              </button>
-            )}
-            {currentTarget !== null && onRemove && (
-              <button
-                onClick={onRemove}
-                {...tourTypeAttr('smart-notebook.link-remove', 'smartNotebook')}
-                className="bg-red-50 hover:bg-red-100 text-red-600 rounded-lg transition-colors flex items-center"
-                style={{
-                  padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
-                  gap: 'min(4px, 1cqmin)',
-                }}
-                title="Remove link"
-              >
-                <Unlink2
+                  <ArrowRight
+                    style={{
+                      width: 'min(13px, 3.2cqmin)',
+                      height: 'min(13px, 3.2cqmin)',
+                    }}
+                  />
+                  <span
+                    className="font-bold uppercase tracking-tight"
+                    style={{
+                      fontSize:
+                        'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
+                    }}
+                  >
+                    Go to page {currentTarget + 1}
+                  </span>
+                </button>
+              )}
+              {currentTarget !== null && onRemove && (
+                <button
+                  onClick={onRemove}
+                  {...tourTypeAttr(
+                    'smart-notebook.link-remove',
+                    'smartNotebook'
+                  )}
+                  className="bg-white hover:bg-red-50 text-red-600 rounded-lg transition-colors flex items-center"
                   style={{
-                    width: 'min(13px, 3.2cqmin)',
-                    height: 'min(13px, 3.2cqmin)',
+                    padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
+                    gap: 'min(4px, 1cqmin)',
                   }}
-                />
-                <span
-                  className="font-bold uppercase tracking-tight"
-                  style={{
-                    fontSize:
-                      'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
-                  }}
+                  title="Remove link"
                 >
-                  Remove
-                </span>
-              </button>
-            )}
-            <button
-              onClick={onClose}
-              {...tourTypeAttr('smart-notebook.link-close', 'smartNotebook')}
-              className="bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors"
-              style={{ padding: 'min(6px, 1.5cqmin)' }}
-              aria-label="Close"
-            >
-              <X
-                style={{
-                  width: 'min(14px, 3.5cqmin)',
-                  height: 'min(14px, 3.5cqmin)',
-                }}
-              />
-            </button>
-          </div>
-        </div>
+                  <Unlink2
+                    style={{
+                      width: 'min(13px, 3.2cqmin)',
+                      height: 'min(13px, 3.2cqmin)',
+                    }}
+                  />
+                  <span
+                    className="font-bold uppercase tracking-tight"
+                    style={{
+                      fontSize:
+                        'calc(min(10px, 2.5cqmin) * var(--widget-text-scale, 1))',
+                    }}
+                  >
+                    Remove
+                  </span>
+                </button>
+              )}
+            </>
+          }
+          closeAttrs={tourTypeAttr(
+            'smart-notebook.link-close',
+            'smartNotebook'
+          )}
+          onClose={onClose}
+        />
 
         <div
           className="overflow-y-auto custom-scrollbar"

@@ -16,71 +16,59 @@ import {
   CheckCircle2,
   HelpCircle,
   Info,
-  X,
 } from 'lucide-react';
 import { useDialogFocus } from './useDialogFocus';
 import { useDialog } from '@/context/useDialog';
 import { useBackdropDismiss } from '@/hooks/useBackdropDismiss';
 import { DialogVariant } from '@/context/DialogContextValue';
 import { tourAttr } from '@/config/tourAttrs';
-import { IconButton } from './IconButton';
+import { ModalHeader } from './ModalHeader';
+import { Button } from './Button';
 
 interface VariantConfig {
   icon: React.ReactNode;
-  iconBg: string;
   confirmBg: string;
   confirmHover: string;
   confirmText: string;
-  borderAccent: string;
 }
 
 const getVariantConfig = (variant: DialogVariant = 'info'): VariantConfig => {
   switch (variant) {
     case 'error':
       return {
-        icon: <AlertCircle className="w-6 h-6 text-red-400" />,
-        iconBg: 'bg-red-500/15',
+        icon: <AlertCircle className="h-5 w-5" />,
         confirmBg: 'bg-red-600',
         confirmHover: 'hover:bg-red-500',
         confirmText: 'text-white',
-        borderAccent: 'border-red-500/30',
       };
     case 'danger':
       return {
-        icon: <AlertTriangle className="w-6 h-6 text-orange-400" />,
-        iconBg: 'bg-orange-500/15',
+        icon: <AlertTriangle className="h-5 w-5" />,
         confirmBg: 'bg-red-600',
         confirmHover: 'hover:bg-red-500',
         confirmText: 'text-white',
-        borderAccent: 'border-orange-500/30',
       };
     case 'warning':
       return {
-        icon: <AlertTriangle className="w-6 h-6 text-yellow-400" />,
-        iconBg: 'bg-yellow-500/15',
+        icon: <AlertTriangle className="h-5 w-5" />,
         confirmBg: 'bg-yellow-600',
         confirmHover: 'hover:bg-yellow-500',
         confirmText: 'text-white',
-        borderAccent: 'border-yellow-500/30',
       };
     case 'success':
       return {
-        icon: <CheckCircle2 className="w-6 h-6 text-emerald-400" />,
-        iconBg: 'bg-emerald-500/15',
+        icon: <CheckCircle2 className="h-5 w-5" />,
         confirmBg: 'bg-emerald-600',
         confirmHover: 'hover:bg-emerald-500',
         confirmText: 'text-white',
-        borderAccent: 'border-emerald-500/30',
       };
     case 'info':
     default:
       return {
-        icon: <Info className="w-6 h-6 text-blue-400" />,
-        iconBg: 'bg-blue-500/15',
+        icon: <Info className="h-5 w-5" />,
         confirmBg: 'bg-brand-blue-primary',
         confirmHover: 'hover:bg-brand-blue-light',
         confirmText: 'text-white',
-        borderAccent: 'border-blue-500/30',
       };
   }
 };
@@ -92,12 +80,14 @@ const getConfirmVariantConfig = (
   if (variant === 'info') {
     return {
       ...base,
-      icon: <HelpCircle className="w-6 h-6 text-blue-400" />,
+      icon: <HelpCircle className="h-5 w-5" />,
     };
   }
   return base;
 };
 
+const FOOTER_CLASS =
+  'shrink-0 flex gap-2 bg-slate-50 border-t border-slate-200 px-6 py-4';
 const isEnterOnButton = (e: KeyboardEvent): boolean =>
   e.key === 'Enter' && isElementNode(e.target) && !!e.target.closest('button');
 
@@ -128,31 +118,27 @@ const DialogShell: React.FC<DialogShellProps> = ({
       aria-modal="true"
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
-      className={`bg-slate-800 border ${cfg.borderAccent} rounded-2xl shadow-2xl w-fit max-w-sm p-5 animate-in zoom-in-95 duration-200`}
+      className="bg-white rounded-2xl shadow-2xl w-fit min-w-72 max-w-sm max-h-full flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
       onClick={(e) => e.stopPropagation()}
     >
-      <div className="flex gap-3">
-        <div
-          className={`shrink-0 w-10 h-10 rounded-xl flex items-center justify-center ${cfg.iconBg}`}
+      <ModalHeader
+        title={title}
+        titleId={titleId}
+        leading={
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15">
+            {cfg.icon}
+          </div>
+        }
+      />
+      <div className="min-h-0 overflow-y-auto px-6 py-4">
+        <p
+          id={descriptionId}
+          className="text-sm text-slate-600 leading-relaxed break-words"
         >
-          {cfg.icon}
-        </div>
-        <div className="min-w-0">
-          <h3
-            id={titleId}
-            className="min-h-10 flex items-center font-bold text-base text-white leading-snug"
-          >
-            {title}
-          </h3>
-          <p
-            id={descriptionId}
-            className="text-sm text-slate-300 leading-relaxed"
-          >
-            {message}
-          </p>
-        </div>
+          {message}
+        </p>
       </div>
-      <div className="mt-5 flex gap-2 justify-center">{children}</div>
+      <div className={`${FOOTER_CLASS} justify-center`}>{children}</div>
     </div>
   );
 };
@@ -235,14 +221,16 @@ const ConfirmDialog: React.FC<{
 
   return (
     <DialogShell variant={variant} title={title} message={message} isConfirm>
-      <button
+      <Button
         {...tourAttr('confirm-dialog.cancel')}
         autoFocus={isDestructive}
         onClick={onCancel}
-        className="px-5 py-2 rounded-xl text-sm font-semibold transition-colors bg-slate-700 hover:bg-slate-600 text-slate-200"
+        variant="secondary"
+        textCase="sentence"
+        shape="xl"
       >
         {cancelLabel}
-      </button>
+      </Button>
       <button
         {...tourAttr('confirm-dialog.confirm')}
         autoFocus={!isDestructive}
@@ -317,7 +305,7 @@ const PromptDialog: React.FC<{
   };
 
   const inputClass =
-    'w-full bg-slate-700 border border-slate-600 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-400 outline-hidden focus:border-blue-500 focus:ring-1 focus:ring-blue-500/40 transition-colors resize-none';
+    'w-full shrink-0 bg-white border border-slate-300 rounded-xl px-3 py-2.5 text-sm text-slate-800 placeholder-slate-400 outline-hidden focus:border-brand-blue-primary focus:ring-1 focus:ring-brand-blue-primary/40 transition-colors resize-none';
 
   return (
     <div
@@ -325,31 +313,23 @@ const PromptDialog: React.FC<{
       aria-modal="true"
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
-      className="bg-slate-800 border border-white/10 rounded-2xl shadow-2xl w-full max-w-sm flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
+      className="bg-white rounded-2xl shadow-2xl w-full max-w-sm max-h-full flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
       onClick={(e) => e.stopPropagation()}
     >
-      {/* Header */}
-      <div className="flex items-center justify-between px-5 pt-5 pb-3">
-        <h3 id={titleId} className="font-bold text-base text-white">
-          {title}
-        </h3>
-        <IconButton
-          icon={<X size={16} />}
-          label="Cancel"
-          variant="on-dark"
-          size="xs"
-          shape="square"
-          onClick={onCancel}
-          {...tourAttr('prompt-dialog.cancel')}
-        />
-      </div>
+      <ModalHeader
+        title={title}
+        titleId={titleId}
+        closeLabel="Cancel"
+        closeAttrs={tourAttr('prompt-dialog.cancel')}
+        onClose={onCancel}
+      />
 
       {/* Message + input */}
-      <div className="px-5 pb-5 flex flex-col gap-3">
+      <div className="min-h-0 overflow-y-auto px-6 py-4 flex flex-col gap-3">
         {message && (
           <p
             id={descriptionId}
-            className="text-sm text-slate-300 leading-relaxed"
+            className="text-sm text-slate-600 leading-relaxed break-words"
           >
             {message}
           </p>
@@ -378,14 +358,16 @@ const PromptDialog: React.FC<{
       </div>
 
       {/* Buttons */}
-      <div className="flex gap-2 px-5 pb-5 justify-end">
-        <button
+      <div className={`${FOOTER_CLASS} justify-end`}>
+        <Button
           {...tourAttr('prompt-dialog.cancel-button')}
           onClick={onCancel}
-          className="px-5 py-2 rounded-xl text-sm font-semibold transition-colors bg-slate-700 hover:bg-slate-600 text-slate-200"
+          variant="secondary"
+          textCase="sentence"
+          shape="xl"
         >
           {cancelLabel}
-        </button>
+        </Button>
         <button
           onClick={handleSubmit}
           {...tourAttr('prompt-dialog.confirm')}
