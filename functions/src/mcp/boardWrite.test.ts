@@ -1506,6 +1506,21 @@ describe('edit_board', () => {
     expect(widgets[3]).toMatchObject(placeInZone(main, DEFAULT_SCREEN));
   });
 
+  it("lists a template's zones when one is wrong", async () => {
+    const call = await connect(fakeDb(seed()).db);
+    const out = await call('edit_board', {
+      board_id: 'b1',
+      changes: [
+        {
+          op: 'apply_template',
+          template_id: 'launch',
+          widgets: [{ widget_id: 'w1', zone_id: 'nowhere' }],
+        },
+      ],
+    });
+    expect(out.error).toContain('its zones are main, ');
+  });
+
   it('stops at the daily board allowance', async () => {
     const s = seed();
     s[`users/u1/claude_usage/${new Date().toISOString().slice(0, 10)}`] = {

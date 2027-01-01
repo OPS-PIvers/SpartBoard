@@ -94,7 +94,7 @@ export const settle = (input: SettleInput): Settled => {
 export const tidyArranged = (
   widgets: readonly LayoutWidget[],
   screen: ScreenShape
-): TidyResult<LayoutWidget> & { small: string[] } => {
+): TidyResult<LayoutWidget> & { small: string[]; arranged: boolean } => {
   const arranged =
     widgets.length <= MOST_ARRANGED &&
     settle({
@@ -114,12 +114,14 @@ export const tidyArranged = (
     );
     return {
       ...plain,
+      arranged: false,
       small: [],
       widgets: widgets.map((w) => ({ ...w, ...moved[w.id] })),
     };
   }
   const { rects, small } = arranged;
   return {
+    arranged: true,
     layoutId: null,
     zones: {},
     unplaced: [],

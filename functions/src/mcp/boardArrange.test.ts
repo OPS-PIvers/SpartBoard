@@ -179,7 +179,9 @@ describe('a board with many widgets', () => {
       })
     );
     const started = Date.now();
-    expect(tidyArranged(many, screen).widgets).toHaveLength(count);
+    const result = tidyArranged(many, screen);
+    expect(result.widgets).toHaveLength(count);
+    expect(result.arranged).toBe(count <= MOST_ARRANGED);
     expect(Date.now() - started).toBeLessThan(4000);
   });
 });

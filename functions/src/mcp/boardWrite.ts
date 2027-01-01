@@ -945,7 +945,7 @@ async function applyOps(
               result.issues
                 .map((issue) =>
                   issue.problem === 'unknown-zone'
-                    ? `"${issue.zoneId}" is not a zone of ${template.id}`
+                    ? `"${issue.zoneId}" is not a zone of ${template.id}; its zones are ${template.zones.map((z) => z.id).join(', ')}`
                     : `zone "${issue.zoneId}" is used twice`
                 )
                 .join('; ')
@@ -1337,7 +1337,7 @@ export async function tidyBoard(
       const layout = widgets.map(layoutWidget);
       const result = arranging
         ? tidyArranged(layout, screen)
-        : tidy(layout, screen);
+        : { ...tidy(layout, screen), arranged: false };
       let moved = 0;
       const next = widgets.map((widget, i) => {
         const placed = result.widgets[i];
@@ -1376,7 +1376,7 @@ export async function tidyBoard(
       return Promise.resolve({
         board: { ...before, widgets: withoutUndefined(next) },
         changes: [
-          `Moved ${moved} widget${moved === 1 ? '' : 's'} ${tidiedTo(arranging, result.layoutId)}.`,
+          `Moved ${moved} widget${moved === 1 ? '' : 's'} ${tidiedTo(result.arranged, result.layoutId)}.`,
         ],
         notes,
       });

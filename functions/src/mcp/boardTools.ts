@@ -141,6 +141,7 @@ const ARRANGED_STEPS = [
   'If a call says widgets would be too small to read, tell the teacher which ones before you build, and offer a second board or leaving one out. Send crowded_ok: true only if they want the crowded board.',
   'After every change look at the returned picture, where notes show their real text, and fix each layout_check line you can before you answer. If a line comes from something the teacher asked for, leave it and say so in one line.',
   'Read get_board before changing an existing board. A widget you add goes in open space, or the others shrink to make room and keep their relative places. Locked and pinned widgets never move.',
+  'To lay a whole board out again, use arrange with most_important_widget_id, not apply_template.',
   'To straighten a board the teacher arranged by hand, use tidy_board: it keeps who is left, right, above and below, lines up the edges and gives each widget a good size.',
 ];
 
