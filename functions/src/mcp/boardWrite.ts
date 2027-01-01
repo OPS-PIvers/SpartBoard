@@ -310,7 +310,9 @@ function arrangeWidgets(
   });
   if (result.noRoom)
     throw new OpProblem(
-      'locked and pinned widgets leave no room for the others. Ask the teacher to unlock or unpin one in Spartboard'
+      widgets.some((w, i) => isFixed(layoutWidget(w, i)))
+        ? 'locked and pinned widgets leave no room for the others. Ask the teacher to unlock or unpin one in Spartboard'
+        : 'the widgets placed on zones leave no room for the others. Leave out zone_id, or use a smaller zone'
     );
   const labels = (ids: readonly string[]) =>
     widgets

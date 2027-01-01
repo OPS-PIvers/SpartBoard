@@ -1864,6 +1864,22 @@ describe('boards Spartboard arranges', () => {
     expect(after[2]).toEqual(before);
   });
 
+  it('blames the zone when a widget placed by hand fills the board', async () => {
+    const call = await connect(fakeDb(seed()).db);
+    const out = await call('create_board', {
+      boards: [
+        {
+          name: 'Full',
+          widgets: [
+            { type: 'clock', layout_id: 'full', zone_id: 'full' },
+            { type: 'time-tool' },
+          ],
+        },
+      ],
+    });
+    expect(out.error).toContain('Leave out zone_id');
+  });
+
   it('never covers locked widgets, even on a crowded board', async () => {
     const s = seed();
     const one = (s[BOARD].widgets as Data[])[0];
