@@ -2248,7 +2248,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: ALargeSmall,
     description:
       'New Text notes size their words to fit the box. Picking a size in settings turns it off. Notes already on boards keep their size.',
-    previewWidgets: ['text'],
+    previewWidgets: ['text', 'blooms-taxonomy', 'instructionalRoutines'],
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
