@@ -301,7 +301,7 @@ Required Professional Learning past its due date that the staff member can still
 _Avoid_: late, missing (that is the student word for the same idea)
 
 **Position**:
-A staff member's job group, such as Teacher or Para, set by admins on their member record and used to target Required work and Routes.
+A staff member's job group, such as Teacher or Para, set by admins on their member record and used to target Required work and Routes. It also picks the boards a staff member starts with (planned, `docs/plans/STAFF_BOARDS.md`). It never grants access.
 _Avoid_: role (that is the admin role), job title, staff type
 
 **Author** / **Manager**:
