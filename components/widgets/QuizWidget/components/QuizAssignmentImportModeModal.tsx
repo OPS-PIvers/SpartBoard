@@ -74,7 +74,7 @@ export const QuizAssignmentImportModeModal: React.FC<
           }
           title="Import shared assignment"
           subtitle={
-            <span className="block truncate">
+            <span className="block break-words">
               {quizTitle}
               {originatorName ? ` · from ${originatorName}` : ''}
             </span>
