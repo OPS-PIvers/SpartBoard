@@ -2,7 +2,6 @@ import { PageSkeleton } from '@/components/common/PageSkeleton';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   tourAliasAttr,
-  tourAttr,
   tourFieldAttr,
   tourTypeAttr,
 } from '@/config/tourAnchors';
@@ -15,7 +14,7 @@ import {
   query,
   orderBy,
 } from 'firebase/firestore';
-import { X, Trash2, Building2, Settings, Library, Video } from 'lucide-react';
+import { Trash2, Building2, Settings, Library, Video } from 'lucide-react';
 import { db, isAuthBypass } from '@/config/firebase';
 import {
   GlobalVideoActivity,
@@ -28,8 +27,8 @@ import { useDashboard } from '@/context/useDashboard';
 import { useDialog } from '@/context/useDialog';
 import { DockDefaultsPanel } from './DockDefaultsPanel';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { IconButton } from '@/components/common/IconButton';
 
 interface VideoActivityConfigurationModalProps {
   onClose: () => void;
@@ -168,29 +167,17 @@ export const VideoActivityConfigurationModal: React.FC<
       dismissible={false}
       className="overflow-hidden rounded-2xl border border-slate-200 bg-white font-sans shadow-2xl [&>div]:flex [&>div]:flex-col [&>div]:overflow-hidden"
     >
-      {/* Header */}
-      <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-white shrink-0">
-        <div className="flex items-center gap-3">
-          <div className="p-2 bg-brand-red-light rounded-xl">
-            <Video className="w-5 h-5 text-brand-red-primary" />
+      <ModalHeader
+        leading={
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15">
+            <Video className="h-5 w-5" />
           </div>
-          <div>
-            <h2 className="text-xl font-bold text-slate-800">
-              Video Activity Library
-            </h2>
-            <p className="text-sm text-slate-500 font-medium">
-              Manage globally available video activities
-            </p>
-          </div>
-        </div>
-        <IconButton
-          icon={<X size={20} />}
-          label="Close"
-          {...tourAttr('modal.close')}
-          onClick={onClose}
-          {...tourTypeAttr('admin.widget-config.close', 'video-activity')}
-        />
-      </div>
+        }
+        title="Video Activity Library"
+        subtitle="Manage globally available video activities"
+        onClose={onClose}
+        closeAttrs={tourTypeAttr('admin.widget-config.close', 'video-activity')}
+      />
 
       {/* View Tabs */}
       <div className="flex px-6 border-b border-slate-100 bg-slate-50 shrink-0">

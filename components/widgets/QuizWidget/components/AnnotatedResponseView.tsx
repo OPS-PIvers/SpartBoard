@@ -231,7 +231,7 @@ const ReadOnlyView: React.FC<ReadProps> = ({
       <div className="flex flex-col gap-3">
         <article
           ref={articleRef}
-          className={`rich-text-content rounded-xl border p-4 text-sm leading-relaxed max-w-none min-w-0 wrap-break-word [&_mark]:transition-colors ${articleCls}`}
+          className={`rich-text-content student-writing rounded-xl border p-4 text-sm leading-relaxed max-w-none min-w-0 wrap-break-word [&_mark]:transition-colors ${articleCls}`}
           onMouseOver={(e) => {
             const t = (e.target as HTMLElement).closest('mark');
             if (t) setHoveredId(t.getAttribute('data-annotation-id'));
@@ -274,7 +274,7 @@ const ReadOnlyView: React.FC<ReadProps> = ({
     >
       <article
         ref={articleRef}
-        className={`rich-text-content rounded-xl border p-4 text-sm leading-relaxed max-w-none [&_mark]:transition-colors ${articleCls}`}
+        className={`rich-text-content student-writing rounded-xl border p-4 text-sm leading-relaxed max-w-none [&_mark]:transition-colors ${articleCls}`}
         onMouseOver={(e) => {
           const t = (e.target as HTMLElement).closest('mark');
           if (t) setHoveredId(t.getAttribute('data-annotation-id'));
@@ -622,7 +622,7 @@ const EditView: React.FC<EditProps> = ({
       <article
         ref={articleRef}
         {...tourTypeAttr('quiz-grading.annotate-text', 'quiz')}
-        className="rich-text-content rounded-xl border border-slate-200 bg-white p-6 text-base leading-relaxed text-slate-800 max-w-none min-w-0 wrap-break-word cursor-text select-text"
+        className="rich-text-content student-writing rounded-xl border border-slate-200 bg-white p-6 text-base leading-relaxed text-slate-800 max-w-none min-w-0 wrap-break-word cursor-text select-text"
         contentEditable={false}
         onBeforeInput={preventEdit}
         onPaste={preventEdit}
