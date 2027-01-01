@@ -1245,7 +1245,7 @@ export function keptTimes(
   return out;
 }
 
-async function writeKeptTimes(
+async function writeMergedSession(
   deps: MergeDeps,
   target: Loaded,
   from: ReadonlyMap<string, Loaded>,
@@ -1271,8 +1271,8 @@ async function writeKeptTimes(
   for (const field of ['studentOwnTimes', 'ownTimesTaken'] as const)
     for (const [uid, value] of Object.entries(rec(merged[field])))
       (docs[uid] ??= {})[field] = value;
-  if (Object.keys(docs).length === 0) return;
   const batch = deps.db.batch();
+  batch.set(target.sessionRef, merged, { merge: true });
   if (fields.length > 0)
     batch.set(
       target.sessionRef,
@@ -1372,8 +1372,7 @@ async function runMerge(
       ? (target.assignment.mergedFrom as unknown[])
       : []
   ).filter((m) => !sources.some((s) => s.id === str(rec(m).id)));
-  await target.sessionRef.set(session, { merge: true });
-  await writeKeptTimes(deps, target, from, keepTargetFor, session);
+  await writeMergedSession(deps, target, from, keepTargetFor, session);
   await target.assignmentRef.set(
     {
       ...assignment,
