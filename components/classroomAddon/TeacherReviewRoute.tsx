@@ -750,14 +750,10 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
                       </span>
                       <span className="flex shrink-0 items-center gap-2">
                         {paper && (
-                          <StatusBadge
-                            tone="neutral"
-                            size="xs"
-                            uppercase={false}
-                          >
+                          <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
                             <FileScan aria-hidden className="h-3 w-3" />
                             Paper
-                          </StatusBadge>
+                          </span>
                         )}
                         <span className="font-semibold text-slate-900">
                           {quizData &&
@@ -778,10 +774,8 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
                           </StatusBadge>
                         )}
                         <span
-                          className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                            done
-                              ? 'bg-emerald-50 text-emerald-700'
-                              : 'bg-slate-100 text-slate-500'
+                          className={`text-xs font-medium ${
+                            done ? 'text-emerald-700' : 'text-slate-500'
                           }`}
                         >
                           {done ? 'Done' : 'In progress'}

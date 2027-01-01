@@ -19,7 +19,6 @@ import {
 import { helpCenterSetIdsOf } from '@/components/widgets/GuidedLearning/utils/helpCenterSets';
 import { SearchField } from '@/components/common/SearchField';
 import { Select } from '@/components/common/Select';
-import { Spinner } from '@/components/common/Spinner';
 
 type Owner = 'mine' | 'building';
 type TypeFilter = 'all' | HelpItemKind;
@@ -169,7 +168,7 @@ export const MoveFromLibraryDialog: React.FC<MoveFromLibraryDialogProps> = ({
             onClick={() => void handleMove()}
             disabled={pickedRows.length === 0 || moving}
             {...tourAttr('admin.help-center.move-confirm')}
-            icon={moving ? <Spinner size="sm" /> : undefined}
+            isLoading={moving}
           >
             {pickedRows.length > 0 ? `Move ${pickedRows.length}` : 'Move'}
           </Btn>

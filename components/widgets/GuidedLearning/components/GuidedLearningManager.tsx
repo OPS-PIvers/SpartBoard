@@ -757,7 +757,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
       { label: MODE_LABELS[entry.mode], tone: 'info' },
     ];
     if (entry.source === 'building') {
-      badges.push({ label: 'Building', tone: 'warn' });
+      badges.push({ label: 'Building', tone: 'neutral' });
     }
     if (entry.movedToHelpCenter) {
       badges.push({ label: 'Moved to Help Center', tone: 'neutral' });
@@ -1104,7 +1104,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
           ];
 
     if (a.source === 'building') {
-      badges.push({ label: 'Building', tone: 'warn' });
+      badges.push({ label: 'Building', tone: 'neutral' });
     }
     if (a.targetSkippedCount) {
       badges.push({
@@ -1470,9 +1470,17 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
       visibleTabs={visibleTabs}
       assignedLayout={assignedOn}
       counts={{
-        library: allEntries.length,
-        active: assignedOn ? undefined : activeAssignments.length,
-        archive: assignedOn ? undefined : archivedAssignments.length,
+        library: loading || buildingLoading ? null : allEntries.length,
+        active: assignedOn
+          ? undefined
+          : assignmentsLoading
+            ? null
+            : activeAssignments.length,
+        archive: assignedOn
+          ? undefined
+          : assignmentsLoading
+            ? null
+            : archivedAssignments.length,
       }}
       tabLabels={isViewOnly ? { active: 'Shared' } : undefined}
       primaryAction={tab === 'library' ? primaryAction : undefined}

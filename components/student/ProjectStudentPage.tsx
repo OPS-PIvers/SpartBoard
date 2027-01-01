@@ -243,13 +243,13 @@ export const ProjectStudentPage: React.FC = () => {
             <div className="flex justify-end">
               {/* no-tour-anchor: student screen; live tours walk teachers. */}
               <Button
+                isLoading={submitting}
                 type="button"
                 onClick={() => void submit()}
                 disabled={submitting}
                 textCase="sentence"
                 shape="xl"
               >
-                {submitting && <Spinner size="sm" />}
                 Submit project
               </Button>
             </div>

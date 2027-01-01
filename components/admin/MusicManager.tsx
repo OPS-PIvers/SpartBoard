@@ -33,7 +33,6 @@ import { useDialog } from '@/context/useDialog';
 import { useDashboard } from '@/context/useDashboard';
 import { extractYouTubeId } from '@/utils/youtube';
 import { useImageCompression } from '@/hooks/useImageCompression';
-import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
 
@@ -540,14 +539,9 @@ export const MusicManager: React.FC = () => {
                         {station.title}
                       </p>
                       {station.genre && (
-                        <StatusBadge
-                          tone="neutral"
-                          size="xs"
-                          uppercase={false}
-                          className="shrink-0"
-                        >
+                        <span className="shrink-0 text-xs text-slate-500">
                           {station.genre}
-                        </StatusBadge>
+                        </span>
                       )}
                       {(() => {
                         const bids = station.buildingIds;
@@ -558,14 +552,9 @@ export const MusicManager: React.FC = () => {
                               '1 building')
                             : `${bids.length} buildings`;
                         return (
-                          <StatusBadge
-                            tone="info"
-                            size="xs"
-                            uppercase={false}
-                            className="shrink-0"
-                          >
+                          <span className="shrink-0 text-xs text-slate-500">
                             {label}
-                          </StatusBadge>
+                          </span>
                         );
                       })()}
                     </div>

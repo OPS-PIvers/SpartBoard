@@ -1015,6 +1015,7 @@ const GameQuestion: React.FC<{
 
       {question.type !== 'MC' && (
         <Button
+          isLoading={submitting}
           {...tourAttr('student.quiz.game-submit')}
           type="button"
           onClick={() => onSubmit(answer || draft)}
@@ -1024,7 +1025,7 @@ const GameQuestion: React.FC<{
           shape="xl"
           fullWidth
         >
-          {submitting ? <Spinner size="md" /> : t('quizGame.submit', 'Submit')}
+          {t('quizGame.submit', 'Submit')}
         </Button>
       )}
       {question.type === 'MC' && submitting && (

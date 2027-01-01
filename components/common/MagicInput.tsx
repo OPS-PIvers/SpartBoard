@@ -3,7 +3,6 @@ import { isImeComposing } from '@/utils/imeComposing';
 import React, { useState } from 'react';
 import { Wand2, AlertCircle } from 'lucide-react';
 import { useViewAsOutward } from '@/hooks/useViewAsOutward';
-import { Spinner } from '@/components/common/Spinner';
 
 interface MagicInputProps<T> {
   onGenerate: (prompt: string) => Promise<T>;
@@ -70,6 +69,7 @@ export const MagicInput = <T,>({
           className="w-full pl-9 pr-24 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/20 focus:border-brand-blue-primary transition-[border-color,box-shadow] placeholder:text-slate-400 text-slate-700"
         />
         <Button
+          isLoading={isLoading}
           onClick={handleGenerate}
           disabled={isLoading || !prompt.trim() || outward.locked}
           title={outward.lockedTitle}
@@ -78,7 +78,7 @@ export const MagicInput = <T,>({
           size="sm"
           className="absolute right-1.5 top-1.5 bottom-1.5"
         >
-          {isLoading ? <Spinner size="xxs" /> : <span>{buttonLabel}</span>}
+          <span>{buttonLabel}</span>
         </Button>
       </div>
       {error && (

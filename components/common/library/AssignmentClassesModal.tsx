@@ -10,7 +10,6 @@ import {
   type AssignmentClassEdit,
 } from '@/utils/assignmentClassEdit';
 import { tourAttr } from '@/config/tourAnchors';
-import { Spinner } from '@/components/common/Spinner';
 
 export const EDIT_CLASSES_LABEL = 'Edit classes';
 
@@ -79,6 +78,7 @@ export const AssignmentClassesModal: React.FC<AssignmentClassesModalProps> = ({
         Cancel
       </Button>
       <Button
+        isLoading={saving}
         type="button"
         onClick={() => void save()}
         disabled={saving || unchanged || blocked}
@@ -86,7 +86,6 @@ export const AssignmentClassesModal: React.FC<AssignmentClassesModalProps> = ({
         shape="xl"
         {...tourAttr('assignment-classes.save')}
       >
-        {saving && <Spinner size="sm" />}
         Save
       </Button>
     </div>

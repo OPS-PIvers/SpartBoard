@@ -658,13 +658,11 @@ const ReadAloudTextRow: React.FC<{
               onClick={() => void extract()}
               {...READ_ALOUD_EXTRACT[tourType]}
               disabled={busy}
+              isLoading={busy}
               textCase="sentence"
               size="sm"
             >
-              {busy && <Spinner size="xs" />}
-              {busy
-                ? t('quizReadAloud.extracting', 'Extracting…')
-                : t('quizReadAloud.extract', 'Extract text')}
+              {t('quizReadAloud.extract', 'Extract text')}
             </Button>
             <button
               type="button"

@@ -5,7 +5,7 @@ import { Modal } from '@/components/common/Modal';
 import { ModalHeader } from '@/components/common/ModalHeader';
 import type { LibraryFolder } from '@/types';
 import { tourAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
-import { Spinner } from '@/components/common/Spinner';
+import { BusyLabel } from '@/components/common/BusyLabel';
 
 export type DeleteFolderChoice = 'keep' | 'delete-everything';
 
@@ -146,10 +146,11 @@ export const DeleteFolderDialog: React.FC<DeleteFolderDialogProps> = ({
             : 'bg-brand-blue-primary hover:bg-brand-blue-dark'
         }`}
       >
-        {busy && <Spinner size="sm" />}
-        {deleting && deletableCount > 0
-          ? `Delete ${countOf(deletableCount, noun)}`
-          : 'Delete folder'}
+        <BusyLabel busy={busy}>
+          {deleting && deletableCount > 0
+            ? `Delete ${countOf(deletableCount, noun)}`
+            : 'Delete folder'}
+        </BusyLabel>
       </button>
     </div>
   );

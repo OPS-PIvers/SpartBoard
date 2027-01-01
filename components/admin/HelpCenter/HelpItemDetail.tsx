@@ -155,9 +155,6 @@ export const HelpItemDetail: React.FC<HelpItemDetailProps> = ({
           ? tourStepsOf(set).length
           : set.steps.length;
 
-  const spinner = (name: string) =>
-    busy === name ? <Spinner size="sm" /> : undefined;
-
   const publishControl = info.published ? (
     <Btn
       size="lg"
@@ -165,7 +162,7 @@ export const HelpItemDetail: React.FC<HelpItemDetailProps> = ({
       disabled={busy !== null}
       onClick={() => void run('toggle', onHide)}
       {...tourFieldAttr('admin.help-center.item-toggle', 'help', item.id)}
-      icon={spinner('toggle')}
+      isLoading={busy === 'toggle'}
     >
       Hide
     </Btn>
@@ -184,7 +181,7 @@ export const HelpItemDetail: React.FC<HelpItemDetailProps> = ({
       disabled={busy !== null || refusal === undefined}
       onClick={() => void run('toggle', onPublish)}
       {...tourFieldAttr('admin.help-center.item-toggle', 'help', item.id)}
-      icon={spinner('toggle')}
+      isLoading={busy === 'toggle'}
     >
       Publish
     </Btn>
@@ -262,13 +259,10 @@ export const HelpItemDetail: React.FC<HelpItemDetailProps> = ({
               disabled={busy !== null}
               onClick={() => void generate()}
               {...tourAttr('admin.help-center.generate-details')}
-              icon={
-                spinner('generate') ?? (
-                  <Sparkles className="w-4 h-4" aria-hidden="true" />
-                )
-              }
+              isLoading={busy === 'generate'}
+              icon={<Sparkles className="w-4 h-4" aria-hidden="true" />}
             >
-              {busy === 'generate' ? 'Generating' : 'Generate with AI'}
+              Generate with AI
             </Btn>
           )}
         </div>
@@ -503,7 +497,7 @@ export const HelpItemDetail: React.FC<HelpItemDetailProps> = ({
             disabled={!set || busy !== null}
             onClick={() => void run('copy', onCopyToLibrary)}
             {...tourAttr('admin.help-center.copy-to-library')}
-            icon={spinner('copy')}
+            isLoading={busy === 'copy'}
           >
             Copy to my library
           </Btn>

@@ -598,9 +598,17 @@ export const WritingManager: React.FC<
       tab={tab}
       onTabChange={setTab}
       counts={{
-        library: libraryItems.length,
-        active: assignedOn ? undefined : activeRecords.length,
-        archive: assignedOn ? undefined : endedRecords.length,
+        library: loading ? null : libraryItems.length,
+        active: assignedOn
+          ? undefined
+          : sessions.loading
+            ? null
+            : activeRecords.length,
+        archive: assignedOn
+          ? undefined
+          : sessions.loading
+            ? null
+            : endedRecords.length,
       }}
       tabLabels={TAB_LABELS}
       assignedLayout={assignedOn}

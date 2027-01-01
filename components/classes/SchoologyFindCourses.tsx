@@ -222,13 +222,13 @@ export const SchoologyFindCourses: React.FC<SchoologyFindCoursesProps> = ({
           </ul>
           <div className="flex justify-end">
             <Button
+              isLoading={linking}
               type="button"
               onClick={() => void handleLinkSelected()}
               disabled={checked.size === 0 || linking}
               {...tourAttr('schoology-link.link-selected')}
               textCase="sentence"
             >
-              {linking && <Spinner size="xs" />}
               Link selected ({checked.size})
             </Button>
           </div>

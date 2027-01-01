@@ -1118,6 +1118,7 @@ export function ImportWizard<TData>({
         )}
         {step === 'confirm' && (
           <Button
+            isLoading={saving}
             type="button"
             onClick={() => void handleConfirmSave()}
             {...tourAttr('import-wizard.save')}
@@ -1125,17 +1126,8 @@ export function ImportWizard<TData>({
             textCase="sentence"
             shape="xl"
           >
-            {saving ? (
-              <>
-                <Spinner size="sm" />
-                Saving…
-              </>
-            ) : (
-              <>
-                <CheckCircle2 className="w-4 h-4" />
-                Save to library
-              </>
-            )}
+            <CheckCircle2 className="w-4 h-4" />
+            Save to library
           </Button>
         )}
       </div>
@@ -1265,6 +1257,7 @@ const AiAssistOverlay: React.FC<AiAssistOverlayProps> = ({
         />
         <div className="flex justify-center">
           <Button
+            isLoading={isGenerating}
             type="button"
             onClick={onGenerate}
             {...tourAttr('import-wizard.ai-generate')}
@@ -1272,13 +1265,7 @@ const AiAssistOverlay: React.FC<AiAssistOverlayProps> = ({
             textCase="sentence"
             shape="xl"
           >
-            {isGenerating ? (
-              <>
-                <Spinner size="sm" /> Generating…
-              </>
-            ) : (
-              'Generate'
-            )}
+            Generate
           </Button>
         </div>
       </div>

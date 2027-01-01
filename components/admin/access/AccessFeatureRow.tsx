@@ -9,6 +9,7 @@ import type {
 } from '@/types';
 import { FEATURE_DEFAULTS } from '@/config/featureDefaults';
 import { Toggle } from '@/components/common/Toggle';
+import { StatusBadge } from '@/components/common/StatusBadge';
 import { handleRadioGroupKeyDown } from '@/components/common/radioGroupKeyNav';
 import { BetaUsersPanel } from '@/components/admin/BetaUsersPanel';
 import {
@@ -63,19 +64,8 @@ const LEVEL_ACTIVE: Record<AccessLevel, string> = {
   public: 'bg-green-100 text-green-700 border-green-300',
 };
 
-export const Chip: React.FC<{
-  tone?: 'slate' | 'amber' | 'green';
-  children: React.ReactNode;
-}> = ({ tone = 'slate', children }) => (
-  <span
-    className={`shrink-0 px-1.5 py-0.5 rounded text-xxs font-bold border ${
-      tone === 'amber'
-        ? 'bg-amber-50 border-amber-200 text-amber-800'
-        : tone === 'green'
-          ? 'bg-green-50 border-green-200 text-green-800'
-          : 'bg-slate-50 border-slate-200 text-slate-600'
-    }`}
-  >
+export const Fact: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <span className="shrink-0 mr-1 text-xs font-medium text-slate-500">
     {children}
   </span>
 );
@@ -88,39 +78,39 @@ const permissionChips = (
   const chips: React.ReactNode[] = [];
   if (!isSaved)
     chips.push(
-      <Chip key="unsaved" tone="amber">
+      <StatusBadge key="unsaved" tone="warn" size="xs" uppercase={false}>
         Not saved
-      </Chip>
+      </StatusBadge>
     );
   const buildings = permission.buildings?.length ?? 0;
   if (buildings > 0)
     chips.push(
-      <Chip key="b">
+      <Fact key="b">
         {buildings} building{buildings === 1 ? '' : 's'}
-      </Chip>
+      </Fact>
     );
   if (permission.minTier)
-    chips.push(<Chip key="t">{TIER_CHIP[permission.minTier]}</Chip>);
+    chips.push(<Fact key="t">{TIER_CHIP[permission.minTier]}</Fact>);
   if (permission.accessLevel === 'beta')
     chips.push(
-      <Chip key="beta">
+      <Fact key="beta">
         {permission.betaUsers.length} tester
         {permission.betaUsers.length === 1 ? '' : 's'}
-      </Chip>
+      </Fact>
     );
   const rollout = rolloutLimit(permission.rolloutPercent);
   if (permission.accessLevel === 'public' && rollout !== null)
-    chips.push(<Chip key="rollout">{rollout}% of teachers</Chip>);
+    chips.push(<Fact key="rollout">{rollout}% of teachers</Fact>);
   if (permission.accessLevel === 'beta' && permission.userOptIn)
-    chips.push(<Chip key="opt-in">Opt-in</Chip>);
+    chips.push(<Fact key="opt-in">Opt-in</Fact>);
   const excluded = permission.excludedUsers?.length ?? 0;
-  if (excluded > 0) chips.push(<Chip key="excluded">{excluded} excluded</Chip>);
+  if (excluded > 0) chips.push(<Fact key="excluded">{excluded} excluded</Fact>);
   if (GEMINI_FEATURES.includes(featureId)) {
     const on = (permission.config?.dailyLimitEnabled as boolean) ?? true;
     const limit =
       (permission.config?.dailyLimit as number) ?? defaultDailyLimit(featureId);
     chips.push(
-      <Chip key="limit">{on ? `Limit ${limit}/day` : 'No limit'}</Chip>
+      <Fact key="limit">{on ? `Limit ${limit}/day` : 'No limit'}</Fact>
     );
   }
   return chips;

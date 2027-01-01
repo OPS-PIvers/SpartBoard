@@ -58,6 +58,7 @@ export const StaffSignInScreen: React.FC = () => {
         {STAFF_EMAIL_DOMAIN} account.
       </p>
       <Button
+        isLoading={busy}
         type="button"
         onClick={() => void signIn()}
         disabled={busy}
@@ -65,7 +66,6 @@ export const StaffSignInScreen: React.FC = () => {
         textCase="sentence"
         className="mt-8"
       >
-        {busy && <Spinner size="sm" />}
         Sign in with Google
       </Button>
       {error && (

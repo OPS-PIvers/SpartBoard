@@ -730,10 +730,10 @@ export const Sidebar: React.FC = () => {
                       })}
                       badge={
                         noteCounts.caseload > 0 ? (
-                          <>
+                          <StatusBadge tone="info" count>
                             {noteCounts.caseload}
                             <span className="sr-only"> new notes</span>
-                          </>
+                          </StatusBadge>
                         ) : undefined
                       }
                     />
@@ -751,10 +751,10 @@ export const Sidebar: React.FC = () => {
                       })}
                       badge={
                         noteCounts.supports > 0 ? (
-                          <>
+                          <StatusBadge tone="info" count>
                             {noteCounts.supports}
                             <span className="sr-only"> new notes</span>
-                          </>
+                          </StatusBadge>
                         ) : undefined
                       }
                     />

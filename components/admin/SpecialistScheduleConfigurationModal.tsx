@@ -48,8 +48,8 @@ import {
   countPreStartSchoolDays,
 } from '@/components/widgets/SpecialistSchedule/utils';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { Spinner } from '@/components/common/Spinner';
 import { toDateStr } from '@/components/widgets/SpecialistSchedule/toDateStr';
+import { BusyLabel } from '@/components/common/BusyLabel';
 
 interface SpecialistScheduleConfigurationModalProps {
   onClose: () => void;
@@ -384,15 +384,9 @@ export const SpecialistScheduleConfigurationModal: React.FC<
           disabled={saving || loadFailed || loading}
           className="px-5 sm:px-8 py-2.5 bg-teal-700 text-white rounded-2xl text-sm font-black shadow-lg shadow-teal-500/20 hover:bg-teal-800 transition-all flex items-center gap-2 disabled:opacity-50"
         >
-          {saving ? (
-            <>
-              <Spinner size="sm" /> Saving...
-            </>
-          ) : (
-            <>
-              <Save className="w-4 h-4" /> Save Configuration
-            </>
-          )}
+          <BusyLabel busy={saving}>
+            <Save className="w-4 h-4" /> Save Configuration
+          </BusyLabel>
         </button>
       </div>
     </div>

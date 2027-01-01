@@ -15,7 +15,7 @@ import {
   watchTourAuthors,
   type TourAuthor,
 } from './tourAuthors';
-import { Spinner } from '@/components/common/Spinner';
+import { BusyLabel } from '@/components/common/BusyLabel';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 export const TourAuthorsDialog: React.FC<{
@@ -121,8 +121,7 @@ export const TourAuthorsDialog: React.FC<{
             disabled={busy || !email.trim()}
             className={`${primaryBtn} inline-flex min-h-10 items-center gap-1.5 disabled:opacity-60`}
           >
-            {busy && <Spinner size="sm" />}
-            Add
+            <BusyLabel busy={busy}>Add</BusyLabel>
           </button>
         </form>
         {error && (

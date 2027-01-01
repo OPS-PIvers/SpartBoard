@@ -28,8 +28,9 @@ export const resolveFolderPanelMode = (
     : autoFolderPanelMode(widthPx);
 
 const CHAR_PX = 8;
-const tabWidth = (label: string, count: number | undefined): number => {
-  const badge = count != null && count > 0 ? String(count).length : 0;
+const tabWidth = (label: string, count: number | null | undefined): number => {
+  const shown = count === null || (count !== undefined && count > 0);
+  const badge = shown ? String(count ?? 0).length : 0;
   return 56 + CHAR_PX * (label.length + badge);
 };
 const actionWidth = (label: string): number => 52 + CHAR_PX * label.length;
@@ -43,7 +44,7 @@ export interface HeaderLabelState {
 
 export const resolveHeaderLabels = (
   widthPx: number | null,
-  tabs: { label: string; count?: number }[],
+  tabs: { label: string; count?: number | null }[],
   actionLabels: string[]
 ): HeaderLabelState => {
   if (widthPx == null) {
