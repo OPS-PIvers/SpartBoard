@@ -56,7 +56,8 @@ export const TargetHeroView: React.FC<TargetHeroViewProps> = ({
             {heading}
             {pinned && (
               <>
-                {' '}·
+                {' '}
+                ·
                 <Pin className="h-3 w-3" aria-hidden="true" />
                 {pinnedBy
                   ? t('plcDataOverview.pinnedBy', {

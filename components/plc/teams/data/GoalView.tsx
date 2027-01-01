@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pin, Wand2 } from 'lucide-react';
@@ -194,9 +193,7 @@ export const GoalView: React.FC<GoalViewProps> = ({
                 {...tourAttr('teams.goal.check')}
                 onClick={() => void check()}
               >
-                {checking && (
-                  <Spinner size="xs" />
-                )}
+                {checking && <Spinner size="xs" />}
                 {t('plcDataOverview.checkGoal', {
                   defaultValue: 'Check this goal',
                 })}
