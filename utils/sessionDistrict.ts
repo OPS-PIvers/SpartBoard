@@ -1,7 +1,7 @@
 import { auth } from '@/config/firebase';
 import { OPERATOR_ORG_ID } from '@/functions/src/shared/organization';
 
-async function readSessionClaims(): Promise<{ orgId?: unknown } | null> {
+async function readSessionClaims(): Promise<Record<string, unknown> | null> {
   try {
     const user = auth.currentUser;
     if (typeof user?.getIdTokenResult !== 'function') return null;
