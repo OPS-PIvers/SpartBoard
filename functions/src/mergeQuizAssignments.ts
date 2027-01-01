@@ -1276,8 +1276,12 @@ async function writeMergedSession(
       (docs[uid] ??= {})[field] = value;
   const batch = deps.db.batch();
   const hidden = readsStudentTimeDocs(target.session);
-  const { studentOwnTimes: _own, ownTimesTaken: _taken, ...shared } = merged;
-  batch.set(target.sessionRef, hidden ? shared : merged, { merge: true });
+  const shared = { ...merged };
+  if (hidden) {
+    delete shared.studentOwnTimes;
+    delete shared.ownTimesTaken;
+  }
+  batch.set(target.sessionRef, shared, { merge: true });
   if (!hidden && fields.length > 0)
     batch.set(
       target.sessionRef,
