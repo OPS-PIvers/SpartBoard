@@ -52,15 +52,62 @@ describe('countRun', () => {
       finished: 1,
     });
   });
-  it('takes a run saved before this record existed as counted', () => {
-    expect(countRun(null, run(1), run(1), NOW)).toBeNull();
-    expect(countRun(null, run(1), run(1, true), NOW)).toMatchObject({
+  it('takes a run that started well before the first record as counted', () => {
+    const old = NOW - HOUR;
+    expect(countRun(null, run(old), run(old), NOW)).toBeNull();
+    expect(countRun(null, run(old), run(old, true), NOW)).toEqual({
       plays: 0,
       finished: 1,
+      counted: [counted(old, true, 0)],
     });
-    expect(countRun(null, run(1, true), run(2), NOW)).toMatchObject({
+    expect(countRun(null, run(old, true), run(NOW), NOW)).toEqual({
       plays: 1,
       finished: 0,
+      counted: [counted(old, true, 0), counted(NOW)],
+    });
+  });
+  it('leaves all ten plays of the day after a run from before the record', () => {
+    const withOld = [
+      counted(1, true, 0),
+      ...Array.from({ length: 9 }, (_, i) => counted(i + 2)),
+    ];
+    expect(countRun(withOld, run(10), run(11), NOW)?.plays).toBe(1);
+  });
+  describe.each([
+    ['in order', false],
+    ['out of order', true],
+  ])('a new person whose events land %s', (_name, reversed) => {
+    const total = (
+      events: [Parameters<typeof countRun>[1], ReturnType<typeof run>][]
+    ) => {
+      let stored: CountedRun[] | null = null;
+      let plays = 0;
+      let finished = 0;
+      for (const [before, after] of reversed ? events.reverse() : events) {
+        const count = countRun(stored, before, after, NOW);
+        if (!count) continue;
+        stored = count.counted;
+        plays += count.plays;
+        finished += count.finished;
+      }
+      return { plays, finished };
+    };
+    const first = NOW - 5000;
+    it('counts one play and one finish for start, then finish', () => {
+      expect(
+        total([
+          [undefined, run(first)],
+          [run(first), run(first, true)],
+        ])
+      ).toEqual({ plays: 1, finished: 1 });
+    });
+    it('counts two plays for start, then start again', () => {
+      expect(
+        total([
+          [undefined, run(first)],
+          [run(first), run(NOW)],
+        ])
+      ).toEqual({ plays: 2, finished: 0 });
     });
   });
   it('counts ten plays a day from one person, and more the next day', () => {

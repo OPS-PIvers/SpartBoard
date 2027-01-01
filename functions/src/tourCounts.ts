@@ -15,6 +15,7 @@ export const COUNTED_RUNS_PATH = (setId: string, uid: string) =>
 
 export const MAX_COUNTED_PLAYS_PER_DAY = 10;
 const DAY_MS = 24 * 60 * 60 * 1000;
+const OUT_OF_ORDER_MS = 10 * 60 * 1000;
 
 type RunLike = { startedAt?: unknown; done?: unknown } | undefined;
 
@@ -44,9 +45,9 @@ export function countRun(
   const done = after?.done === true;
   const earlier = startOf(before);
   const alreadyCounted =
-    earlier === null
+    earlier === null || earlier > now - OUT_OF_ORDER_MS
       ? []
-      : [{ startedAt: earlier, done: before?.done === true, at: now }];
+      : [{ startedAt: earlier, done: before?.done === true, at: 0 }];
   const counted = stored ?? alreadyCounted;
   const known = counted.find((run) => run.startedAt === startedAt);
   if (known) {
@@ -80,14 +81,15 @@ async function saveRunCount(
   setId: string,
   uid: string,
   before: RunLike,
-  after: RunLike
+  after: RunLike,
+  now: number
 ): Promise<void> {
   const countedRef = db.doc(COUNTED_RUNS_PATH(setId, uid));
   const countsRef = db.doc(pickCountsPath(setId));
   await db.runTransaction(async (tx) => {
     const stored = (await tx.get(countedRef)).data() as
       { runs: CountedRun[] } | undefined;
-    const count = countRun(stored?.runs ?? null, before, after, Date.now());
+    const count = countRun(stored?.runs ?? null, before, after, now);
     if (!count) return;
     tx.set(countedRef, { runs: count.counted });
     tx.set(
@@ -116,7 +118,14 @@ export const tourRunCounter = onDocumentWritten(
     const after = event.data?.after.data();
     const { setId, uid } = event.params;
     if (mayCount(before, after))
-      await saveRunCount(admin.firestore(), setId, uid, before, after);
+      await saveRunCount(
+        admin.firestore(),
+        setId,
+        uid,
+        before,
+        after,
+        Date.parse(event.time)
+      );
     if (!healthChanged(before, after)) return;
     try {
       await refreshTourHealth(admin.firestore(), setId);

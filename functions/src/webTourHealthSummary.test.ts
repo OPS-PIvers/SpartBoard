@@ -108,6 +108,7 @@ const run = (over: Run = {}): Run => ({
 
 const fire = (uid: string, before: Run | undefined, after: Run | undefined) =>
   handler({
+    time: '2026-12-31T12:00:00.000Z',
     params: { setId: 'set-1', uid },
     data: { before: { data: () => before }, after: { data: () => after } },
   });
