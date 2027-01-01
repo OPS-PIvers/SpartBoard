@@ -25,6 +25,15 @@ export const isOrgOnlyAdmin = (
   !!memberRoleId &&
   ORG_ADMIN_ROLE_IDS.includes(memberRoleId);
 
+export const isOtherDistrictAdmin = (
+  isAdmin: boolean | null,
+  memberRoleId: string | null | undefined,
+  memberOrgId: string | null | undefined
+): boolean =>
+  isOrgOnlyAdmin(isAdmin, memberRoleId, memberOrgId) &&
+  memberRoleId === 'domain_admin' &&
+  memberOrgId !== OPERATOR_ORG_ID;
+
 export interface AdminDocProvenance {
   source?: string;
   orgId?: string;

@@ -167,6 +167,7 @@ async function writeBankCanonical(
   now: number
 ): Promise<{ groupId: string; version: number; ownerUid: string }> {
   const groupRef = doc(db, SYNCED_BANKS, groupId);
+  const district = await sessionDistrictStamp();
   return runTransaction(db, async (tx) => {
     const snap = await tx.get(groupRef);
     if (!snap.exists()) {
@@ -181,6 +182,7 @@ async function writeBankCanonical(
           updatedAt: now,
         }),
         districtItemId: itemId,
+        ...district,
       });
       return { groupId, version: 1, ownerUid: uid };
     }

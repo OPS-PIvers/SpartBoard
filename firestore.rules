@@ -2379,7 +2379,7 @@ service cloud.firestore {
         'translations', 'bankSlots', 'order', 'sections', 'districtItemId', 'orgId'
       ]);
     }
-    // A District library canonical is written only by a site admin; `member` (participant or owner) counts only on unmarked docs (M27).
+    // A District library canonical is written only by a site admin or its district's domain admin (AB-927); `member` (participant or owner) counts only on unmarked docs (M27).
     // Synced quiz and video groups: a participant writes when they are district staff or an admin,
     // or when the group is only theirs (an outside teacher's own share), never in a staff group.
     function syncWriter(p, u) {
@@ -2396,11 +2396,12 @@ service cloud.firestore {
       return u in get(/databases/$(database)/documents/plcs/$(id)).data.memberUids && notDeactivated();
     }
     function districtOr(member) {
-      return existing().get('districtItemId', '') == '' ? member : isSiteAdmin();
+      return existing().get('districtItemId', '') == '' ? member : dlContentAdmin(resource.data);
     }
     function districtMarkOk() {
-      return !('districtItemId' in incoming()) || (isStr('districtItemId') && isSiteAdmin());
+      return !('districtItemId' in incoming()) || (isStr('districtItemId') && dlContentAdmin(request.resource.data));
     }
+    function dlContentAdmin(d) { return docSiteAdmin(d) || dlDistrictAdmin(d.get('orgId', 'orono')); }
     function districtMarkKept() {
       return incoming().get('districtItemId', '') == existing().get('districtItemId', '');
     }
@@ -2513,7 +2514,7 @@ service cloud.firestore {
       return newKeys().hasOnly([
         'id', 'ownerUid', 'plcIds', 'version', 'title', 'questions', 'stimuli', 'targets',
         'language', 'questionCount', 'targetIds', 'targetCounts', 'createdAt', 'updatedAt',
-        'districtItemId'
+        'districtItemId', 'orgId'
       ]);
     }
 
@@ -2522,10 +2523,11 @@ service cloud.firestore {
     // editor republishes on every save); the owner, its PLC, verified staff and admins
     // get by id (handed out via plcs/{plcId}/question_banks headers).
     // No participants/join function - members never co-edit.
+    // A bank's district is its orgId (none = Orono), fixed at create; staff and admins of another district never read it (AB-927).
     match /synced_question_banks/{groupId} {
-      allow get: if staffSignedIn() && (noDoc() || sbankGetOk(authUid()) || isAdmin());
+      allow get: if staffSignedIn() && (noDoc() || sbankGetOk(authUid()) || docAdmin(existing()));
       function sbankGetOk(u) {
-        return existing().get('ownerUid', '') == u || isDistrictStaff() ||
+        return existing().get('ownerUid', '') == u || docStaff(existing()) ||
                syncedBankPlcReader(existing().get('plcIds', []), u);
       }
 
@@ -2533,6 +2535,7 @@ service cloud.firestore {
       allow create: if staffSignedIn()
         && syncedBankKeysOk()
         && incoming().id == groupId
+        && myDistrictDoc(incoming())
         && sbankOwnerOk(authUid())
         && incoming().version == 1
         && isList('plcIds')
@@ -2555,6 +2558,7 @@ service cloud.firestore {
         && districtMarkKept()
         && syncedBankKeysOk()
         && sameId()
+        && orgKept(existing())
         && unchanged('ownerUid')
         && incoming().version == existing().version + 1
         && isList('plcIds')
@@ -2610,9 +2614,18 @@ service cloud.firestore {
     }
     // A site admin, or the domain admin of district o, who has no /admins doc and manages only their own district's library (AB-915).
     function dlAdmin(o) { return docSiteAdmin({'orgId': o}) || dlDistrictAdmin(o); }
+    // As isDomainAdmin(o), written out for compile time with one member read.
+    // shorthands: off
     function dlDistrictAdmin(o) {
-      return o != 'orono' && tok().get('orgId', '') == o && tok().get('unlicensed', false) != true && isDomainAdmin(o);
+      let t = request.auth.token;
+      return o != 'orono' && t.get('orgId', '') == o && t.get('unlicensed', false) != true &&
+             t.get('email_verified', false) == true && viewAsAdminOk() &&
+             dlAdminMember(get(/databases/$(database)/documents/organizations/$(o)/members/$(t.email.lower())).data);
     }
+    function dlAdminMember(m) {
+      return m.get('roleId', '') == 'domain_admin' && m.get('status', 'active') in ['active', 'invited'];
+    }
+    // shorthands: on
     // Building and grade picks are the teacher's profile; no grades picked falls back to the buildings that teach the grade.
     function dlProfileMatch(d, p) {
       let b = p.get('selectedBuildings', []);
@@ -2636,7 +2649,8 @@ service cloud.firestore {
       // No nested ternaries in these rules: the rules engine throws on one instead of denying.
       allow create, update: if dlAdmin(incoming().get('orgId', 'orono')) && dlWriteOk();
       function dlWriteOk() {
-        return (noDoc() || orgKept(existing()))
+        // Another district's item ids start with its orgId, so two districts can upload the same package (AB-927).
+        return ((noDoc() && incoming().get('orgId', 'orono') in ['orono', itemId.split('__')[0]]) || orgKept(existing()))
         && dlItemKeysOk()
         && incoming().id == itemId
         && myUpdatedBy()
