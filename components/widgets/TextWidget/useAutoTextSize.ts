@@ -8,9 +8,9 @@ const fitEditor = (editor: HTMLElement, box: HTMLElement): number | null => {
   const { clientWidth, clientHeight } = box;
   if (clientWidth === 0 || clientHeight === 0) return null;
   const { overflowWrap, wordBreak } = editor.style;
-  editor.style.overflowWrap = 'normal';
   editor.style.wordBreak = 'normal';
-  const size = fitAutoTextSize(clientWidth, clientHeight, (px) => {
+  const size = fitAutoTextSize(clientWidth, clientHeight, (px, breakWords) => {
+    editor.style.overflowWrap = breakWords ? 'break-word' : 'normal';
     editor.style.fontSize = `${px}px`;
     return {
       fitsHeight: editor.offsetHeight <= clientHeight,

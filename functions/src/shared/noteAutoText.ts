@@ -59,17 +59,17 @@ export interface AutoTextProbe {
 export const fitAutoTextSize = (
   boxW: number,
   boxH: number,
-  probe: (size: number) => AutoTextProbe
+  probe: (size: number, breakWords: boolean) => AutoTextProbe
 ): number => {
   const max = maxAutoTextSize(boxW, boxH);
   const whole = largestPassing(MIN_AUTO_TEXT_PX, max, (size) => {
-    const result = probe(size);
+    const result = probe(size, false);
     return result.fitsHeight && result.keepsWordsWhole;
   });
   if (whole >= Math.min(WHOLE_WORDS_FROM_PX, max)) return whole;
   return largestPassing(
     MIN_AUTO_TEXT_PX,
     Math.min(WHOLE_WORDS_FROM_PX, max),
-    (size) => probe(size).fitsHeight
+    (size) => probe(size, true).fitsHeight
   );
 };

@@ -68,6 +68,18 @@ describe('useAutoTextSize', () => {
     expect(screen.getByRole('status')).toHaveTextContent('30');
   });
 
+  it('counts the lines a long word breaks onto', () => {
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(5000);
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(
+      function (this: HTMLElement) {
+        const lines = this.style.overflowWrap === 'break-word' ? 10 : 1;
+        return parseFloat(this.style.fontSize) * LINE_HEIGHT * lines;
+      }
+    );
+    render(<Note />);
+    expect(screen.getByRole('status')).toHaveTextContent('20');
+  });
+
   it('leaves a note with a picked size alone', () => {
     render(<Note enabled={false} />);
     expect(screen.getByTestId('editor').style.fontSize).toBe('');

@@ -50,6 +50,14 @@ describe('fitAutoTextSize', () => {
     expect(fitAutoTextSize(1240, 910, upTo(64, 5))).toBe(24);
   });
 
+  it('measures broken words only once whole words no longer fit', () => {
+    const wrapped = (size: number, breakWords: boolean) => ({
+      fitsHeight: size <= (breakWords ? 18 : 64),
+      keepsWordsWhole: size <= 5,
+    });
+    expect(fitAutoTextSize(1240, 910, wrapped)).toBe(18);
+  });
+
   it('never goes below the smallest readable size', () => {
     expect(fitAutoTextSize(300, 100, upTo(3))).toBe(MIN_AUTO_TEXT_PX);
   });

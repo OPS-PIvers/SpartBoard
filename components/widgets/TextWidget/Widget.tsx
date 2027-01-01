@@ -399,6 +399,7 @@ export const TextWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                       ? `${autoFontSize}px`
                       : `calc(min(${resolvedFontSize}px, ${resolvedFontSize * 0.5}cqmin) * var(--widget-text-scale, 1))`,
                     lineHeight: isAutoSize ? 1.35 : 1.5,
+                    overflowWrap: isAutoSize ? 'break-word' : undefined,
                   }}
                   data-placeholder={PLACEHOLDER_TEXT}
                   contentEditable={!isActiveBoardReadOnly}
