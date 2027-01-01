@@ -1,6 +1,46 @@
 {
   "entries": [
     {
+      "version": "2026.12.31.2",
+      "date": "2026-12-31",
+      "title": "Learning target changes in PLC results",
+      "overview": [
+        {
+          "type": "fix",
+          "subtitle": "Quizzes",
+          "items": [
+            {
+              "text": "Changing or removing a learning target on a shared quiz now updates past PLC results."
+            }
+          ]
+        }
+      ],
+      "details": []
+    },
+    {
+      "version": "2026.12.31.1",
+      "date": "2026-12-31",
+      "title": "Ungraded recordings in PLC results",
+      "overview": [
+        {
+          "type": "fix",
+          "subtitle": "Quizzes",
+          "items": [
+            {
+              "text": "Recordings and drawings you haven't graded no longer count as 0 in PLC results."
+            },
+            {
+              "text": "Written answers submitted blank now count as 0 in PLC question percents."
+            },
+            {
+              "text": "Some PLC percents on past quizzes will change."
+            }
+          ]
+        }
+      ],
+      "details": []
+    },
+    {
       "version": "2026.12.30.1",
       "date": "2026-12-30",
       "title": "Fixes on student pages",
