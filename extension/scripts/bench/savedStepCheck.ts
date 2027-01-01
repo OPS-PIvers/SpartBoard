@@ -103,12 +103,12 @@ async function panel(ctx: BrowserContext, extId: string, tabUrl: string) {
   const page = await ctx.newPage();
   await page.setViewportSize({ width: 380, height: 640 });
   await page.addInitScript((url) => {
-    chrome.tabs.query = (() =>
+    chrome.tabs.query = () =>
       chrome.windows
         .getAll({ populate: true })
         .then((all) =>
           all.flatMap((w) => w.tabs ?? []).filter((t) => t.url === url)
-        ));
+        );
   }, tabUrl);
   await page.goto(`chrome-extension://${extId}/sidepanel/index.html`);
   await page.getByText('Find the attendance report').first().waitFor();
