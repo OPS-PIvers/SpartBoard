@@ -278,7 +278,7 @@ export const RubricGradingPanel: React.FC<RubricScoringPanelProps> = ({
       className="flex flex-col [container-type:inline-size]"
     >
       <header className="pb-2">
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1">
           <button
             type="button"
             onClick={toggleAll}
@@ -295,7 +295,7 @@ export const RubricGradingPanel: React.FC<RubricScoringPanelProps> = ({
               <ChevronsUpDown className="h-4 w-4" aria-hidden />
             )}
           </button>
-          <div className="flex min-w-0 flex-1 flex-wrap items-center justify-center gap-x-1 gap-y-1">
+          <div className="flex min-w-fit flex-1 flex-wrap items-center justify-center gap-x-1 gap-y-1">
             <button
               type="button"
               onClick={() => setTableOpen(true)}

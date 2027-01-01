@@ -193,25 +193,39 @@ describe('saveRubricThenRescore', () => {
 describe('updateLibraryRubrics', () => {
   const edited = { ...main, id: 'snap-1', title: 'Essay v2' };
   const libraryOf = (r: Rubric) => ({ ...r, id: 'lib-1' });
+  const from = (source: string) => ({ source, failed: 'Library failed.' });
 
   it('writes the edit when the library still matches the quiz', async () => {
     const save = vi.fn().mockResolvedValue(undefined);
-    const out = await updateLibraryRubrics(['lib-1'], edited, main, {
-      get: () => Promise.resolve(libraryOf(main)),
-      save,
-    });
+    const out = await updateLibraryRubrics(
+      ['lib-1'],
+      edited,
+      main,
+      {
+        get: () => Promise.resolve(libraryOf(main)),
+        save,
+      },
+      from('q1')
+    );
     expect(out.kept).toBe(false);
     expect(save).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'lib-1', title: 'Essay v2' })
+      expect.objectContaining({ id: 'lib-1', title: 'Essay v2' }),
+      expect.any(Function)
     );
   });
 
   it('keeps a library copy with newer edits', async () => {
     const save = vi.fn();
-    const out = await updateLibraryRubrics(['lib-1'], edited, main, {
-      get: () => Promise.resolve(libraryOf({ ...main, title: 'Mine' })),
-      save,
-    });
+    const out = await updateLibraryRubrics(
+      ['lib-1'],
+      edited,
+      main,
+      {
+        get: () => Promise.resolve(libraryOf({ ...main, title: 'Mine' })),
+        save,
+      },
+      from('q1')
+    );
     expect(out.kept).toBe(true);
     expect(save).not.toHaveBeenCalled();
   });
@@ -225,7 +239,8 @@ describe('updateLibraryRubrics', () => {
       {
         get: () => Promise.resolve(libraryOf(main)),
         save: () => Promise.reject(new Error('offline')),
-      }
+      },
+      from('q1')
     );
     await expect(failing).rejects.toBeInstanceOf(RubricLibraryError);
     await expect(
@@ -238,7 +253,8 @@ describe('updateLibraryRubrics', () => {
             {
               get: () => Promise.resolve(libraryOf(main)),
               save: () => Promise.reject(new Error('offline')),
-            }
+            },
+            from('q1')
           ).then(() => undefined),
         rescore
       )
@@ -250,28 +266,112 @@ describe('updateLibraryRubrics', () => {
     const retried = { ...edited, id: 'snap-retry' };
     const library = libraryOf(main);
     await expect(
-      updateLibraryRubrics(['lib-1'], retried, main, {
-        get: () => Promise.resolve(library),
-        save: () => Promise.reject(new Error('offline')),
-      })
+      updateLibraryRubrics(
+        ['lib-1'],
+        retried,
+        main,
+        {
+          get: () => Promise.resolve(library),
+          save: () => Promise.reject(new Error('offline')),
+        },
+        from('q1')
+      )
     ).rejects.toBeInstanceOf(RubricLibraryError);
     const save = vi.fn().mockResolvedValue(undefined);
-    const out = await updateLibraryRubrics(['lib-1'], retried, retried, {
-      get: () => Promise.resolve(library),
-      save,
-    });
+    const out = await updateLibraryRubrics(
+      ['lib-1'],
+      retried,
+      retried,
+      {
+        get: () => Promise.resolve(library),
+        save,
+      },
+      from('q1')
+    );
     expect(out.kept).toBe(false);
     expect(save).toHaveBeenCalledTimes(1);
   });
 
   it('treats a library copy that already equals the edit as up to date', async () => {
     const save = vi.fn();
-    const out = await updateLibraryRubrics(['lib-1'], edited, edited, {
-      get: () => Promise.resolve(libraryOf(edited)),
-      save,
-    });
+    const out = await updateLibraryRubrics(
+      ['lib-1'],
+      edited,
+      edited,
+      {
+        get: () => Promise.resolve(libraryOf(edited)),
+        save,
+      },
+      from('q1')
+    );
     expect(out.kept).toBe(false);
     expect(save).not.toHaveBeenCalled();
+  });
+
+  describe('two assignments with the same rubric', () => {
+    const offline = () => Promise.reject(new Error('offline'));
+    const older = { ...main, title: 'Older' };
+    const run = (
+      source: string,
+      before: Rubric,
+      save: () => Promise<void>,
+      title = 'Essay v2'
+    ) =>
+      updateLibraryRubrics(
+        ['lib-1'],
+        { ...main, id: 'snap-two', title },
+        before,
+        { get: () => Promise.resolve(libraryOf(main)), save },
+        from(source)
+      );
+
+    it('keeps a newer library rubric from an edit in another assignment', async () => {
+      await expect(run('a', main, offline)).rejects.toThrow('Library failed.');
+      const save = vi.fn().mockResolvedValue(undefined);
+      expect((await run('b', older, save)).kept).toBe(true);
+      expect(save).not.toHaveBeenCalled();
+    });
+
+    it('still finishes the first save after the other assignment saves', async () => {
+      await expect(run('c', main, offline)).rejects.toThrow('Library failed.');
+      await run('d', older, vi.fn().mockResolvedValue(undefined));
+      const save = vi.fn().mockResolvedValue(undefined);
+      const retried = { ...main, title: 'Essay v2' };
+      expect((await run('c', retried, save)).kept).toBe(false);
+      expect(save).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('remembers a failed copy without treating it as another copy', async () => {
+    const ids = ['lib-1', 'lib-2'];
+    const twice = { ...edited, id: 'snap-ids' };
+    await expect(
+      updateLibraryRubrics(
+        ids,
+        twice,
+        main,
+        {
+          get: () => Promise.resolve(main),
+          save: (next) =>
+            next.id === 'lib-1'
+              ? Promise.reject(new Error('offline'))
+              : Promise.resolve(),
+        },
+        from('q1')
+      )
+    ).rejects.toBeInstanceOf(RubricLibraryError);
+    const save = vi.fn().mockResolvedValue(undefined);
+    const out = await updateLibraryRubrics(
+      ids,
+      twice,
+      twice,
+      { get: () => Promise.resolve(main), save },
+      from('q1')
+    );
+    expect(out.kept).toBe(true);
+    expect(save.mock.calls.map(([next]) => (next as Rubric).id)).toEqual([
+      'lib-1',
+    ]);
   });
 });
 

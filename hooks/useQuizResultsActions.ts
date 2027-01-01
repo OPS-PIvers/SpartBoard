@@ -200,6 +200,10 @@ export const useQuizResultsActions = ({
       {
         get: (id) => getRubricDoc(user.uid, id),
         save: (next) => saveRubricDoc(user.uid, next),
+      },
+      {
+        source: `quiz/${meta.id}`,
+        failed: 'Saved to this quiz, but your library rubric did not update.',
       }
     );
     if (!peersOk) throw new RubricSavedError(RUBRIC_SCORES_FAILED);
