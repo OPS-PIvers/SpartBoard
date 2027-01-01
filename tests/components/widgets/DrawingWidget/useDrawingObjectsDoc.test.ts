@@ -5,7 +5,7 @@ import { SubShareContentContext } from '@/context/SubShareContentContextValue';
 import type { DrawableObject, PathObject } from '@/types';
 
 interface OnSnapshotCallback {
-  (snapshot: { docs: Array<{ data: () => DrawableObject }> }): void;
+  (snapshot: { docs: Array<{ id: string; data: () => DrawableObject }> }): void;
 }
 
 const snapshotCallbacks = new Map<string, OnSnapshotCallback>();
@@ -58,7 +58,7 @@ const pathObj = (overrides: Partial<PathObject> = {}): PathObject => ({
 const emitSnapshot = (path: string, objs: DrawableObject[]) => {
   const cb = snapshotCallbacks.get(path);
   if (!cb) throw new Error(`No onSnapshot callback registered for ${path}`);
-  cb({ docs: objs.map((o) => ({ data: () => o })) });
+  cb({ docs: objs.map((o) => ({ id: o.id, data: () => o })) });
 };
 
 const colPath = (
@@ -123,6 +123,28 @@ describe('useDrawingObjectsDoc', () => {
     expect(result.current.loading).toBe(false);
     expect(result.current.objects).toHaveLength(1);
     expect(result.current.objects[0].id).toBe('a');
+  });
+
+  it('uses the document id when the stored id differs', async () => {
+    const { result } = renderHook(() =>
+      useDrawingObjectsDoc({
+        dashboardId: 'd1',
+        widgetId: 'w-doc-id',
+        pageId: 'pA',
+      })
+    );
+    const path = colPath('u1', 'd1', 'w-doc-id', 'pA');
+    act(() =>
+      snapshotCallbacks.get(path)?.({
+        docs: [{ id: 'real', data: () => pathObj({ id: 'stored' }) }],
+      })
+    );
+    expect(result.current.objects.map((o) => o.id)).toEqual(['real']);
+    await act(() => result.current.removeObject(result.current.objects[0].id));
+    expect(deleteDocMock).toHaveBeenCalledWith({
+      kind: 'docRef',
+      path: `${path}/real`,
+    });
   });
 
   it('navigating to a new page starts loading=true then flips on the new snapshot', () => {
@@ -425,7 +447,9 @@ describe('useDrawingObjectsDoc', () => {
       })
     );
     act(() => {
-      nextCb?.({ docs: [{ data: () => pathObj({ id: 'kept' }) }] });
+      nextCb?.({
+        docs: [{ id: 'kept', data: () => pathObj({ id: 'kept' }) }],
+      });
     });
     expect(result.current.objects.map((o) => o.id)).toEqual(['kept']);
     act(() => errorCb?.(new Error('unavailable')));

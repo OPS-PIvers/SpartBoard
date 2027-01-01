@@ -4,12 +4,14 @@ export interface DrawingSource {
   ownerUid: string | null;
   ownerDashboardId: string | null;
   collaborates: boolean;
+  awaitingHost: boolean;
 }
 
 const OWN_SOURCE: DrawingSource = {
   ownerUid: null,
   ownerDashboardId: null,
   collaborates: false,
+  awaitingHost: false,
 };
 
 export const drawingSourceFor = (
@@ -30,15 +32,20 @@ export const drawingSourceFor = (
   if (
     !dashboard ||
     (dashboard.linkedShareRole !== 'viewer' && !collaborates) ||
-    dashboard.linkedShareEnded ||
-    !dashboard.linkedShareHostUid ||
-    !dashboard.linkedShareHostDashboardId
+    dashboard.linkedShareEnded
   ) {
     return OWN_SOURCE;
+  }
+  if (!dashboard.linkedShareHostUid || !dashboard.linkedShareHostDashboardId) {
+    const shareHasNoHostBoard = dashboard.linkedShareHostDashboardId === null;
+    return collaborates && !shareHasNoHostBoard
+      ? { ...OWN_SOURCE, collaborates, awaitingHost: true }
+      : OWN_SOURCE;
   }
   return {
     ownerUid: dashboard.linkedShareHostUid,
     ownerDashboardId: dashboard.linkedShareHostDashboardId,
     collaborates,
+    awaitingHost: false,
   };
 };

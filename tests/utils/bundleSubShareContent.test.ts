@@ -133,7 +133,9 @@ describe('bundleSubShareContent', () => {
       const objects = ref.__path.endsWith('p1/objects')
         ? [stroke('b', 2), stroke('a', 1)]
         : [stroke('c', 1)];
-      return Promise.resolve({ docs: objects.map((o) => ({ data: () => o })) });
+      return Promise.resolve({
+        docs: objects.map((o) => ({ id: o.id, data: () => o })),
+      });
     });
 
     const bundle = await bundleSubShareContent({

@@ -17,7 +17,6 @@ import type {
   CustomWidgetConfig,
   CustomWidgetDoc,
   Dashboard,
-  DrawableObject,
   DrawingPage,
   FlashcardSet,
   FlashcardsConfig,
@@ -62,6 +61,7 @@ import type {
 import { videoActivityPlayback } from '@/utils/videoActivityClip';
 import { jsonByteSize } from '@/utils/jsonByteSize';
 import { drawingSourceFor } from '@/utils/drawingSourceFor';
+import { readDrawingObjects } from '@/utils/readDrawingObjects';
 
 export interface SubShareBundleItem {
   id: string;
@@ -137,10 +137,7 @@ async function bundleDrawing(
         'objects'
       )
     );
-    const objects = snap.docs
-      .map((d) => d.data() as DrawableObject)
-      .sort((a, b) => a.z - b.z);
-    bundled.push({ pageId: page.id, objects });
+    bundled.push({ pageId: page.id, objects: readDrawingObjects(snap.docs) });
   }
   return { pages: bundled };
 }

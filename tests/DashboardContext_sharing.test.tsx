@@ -12,9 +12,15 @@ const mockUser = {
   email: 'test@example.com',
 };
 
-const { mockCanAccessFeature, mockCloseWallsToBoard } = vi.hoisted(() => ({
-  mockCanAccessFeature: vi.fn(() => true),
-  mockCloseWallsToBoard: vi.fn().mockResolvedValue(undefined),
+const { mockCanAccessFeature, mockCloseWallsToBoard, mockKeepOwnDrawings } =
+  vi.hoisted(() => ({
+    mockCanAccessFeature: vi.fn((_id?: string) => true),
+    mockCloseWallsToBoard: vi.fn().mockResolvedValue(undefined),
+    mockKeepOwnDrawings: vi.fn().mockResolvedValue(undefined),
+  }));
+
+vi.mock('@/utils/keepOwnDrawings', () => ({
+  keepOwnDrawings: mockKeepOwnDrawings,
 }));
 
 vi.mock('@/utils/activityWallBoardAccess', () => ({
@@ -793,6 +799,14 @@ describe('DashboardContext Sharing Logic', () => {
       });
 
       expect(mockLeaveSharedBoard).toHaveBeenCalledWith('test-share-id');
+      expect(mockKeepOwnDrawings).toHaveBeenCalledWith(
+        expect.anything(),
+        'test-user',
+        expect.objectContaining({ id: 'guest-dash' })
+      );
+      expect(mockKeepOwnDrawings.mock.invocationCallOrder[0]).toBeLessThan(
+        mockLeaveSharedBoard.mock.invocationCallOrder[0]
+      );
       expect(mockStopSharingBoard).not.toHaveBeenCalled();
       expect(mockCloseWallsToBoard).toHaveBeenCalledWith(
         'test-user',
@@ -880,7 +894,7 @@ describe('DashboardContext Sharing Logic', () => {
         </DashboardProvider>
       );
       await waitFor(() => expect(subscribeCb).not.toBeNull());
-      const seen: Array<string | undefined> = [];
+      const seen: Array<string | null | undefined> = [];
       for (const remote of remotes) {
         act(() => {
           if (subscribeCb) {
@@ -936,7 +950,7 @@ describe('DashboardContext Sharing Logic', () => {
 
     it('ignores it on a share with no intended mode', async () => {
       const seen = await run('viewer', [{ hostDashboardId: 'host-board' }]);
-      expect(seen).toEqual([undefined]);
+      expect(seen).toEqual([null]);
     });
 
     it('drops it when the share is replaced by one with no intended mode', async () => {
@@ -944,7 +958,37 @@ describe('DashboardContext Sharing Logic', () => {
         { intendedMode: 'view-only', hostDashboardId: 'host-board' },
         { hostDashboardId: 'host-board', name: 'Renamed' },
       ]);
-      expect(seen).toEqual(['host-board', undefined]);
+      expect(seen).toEqual(['host-board', null]);
+    });
+
+    const savedHostBoards = () =>
+      vi
+        .mocked(updateDoc)
+        .mock.calls.map((c) => c[1] as unknown as Record<string, unknown>)
+        .filter((patch) => 'linkedShareHostDashboardId' in patch)
+        .map((patch) => patch.linkedShareHostDashboardId);
+
+    it('records it for a collaborator who wrote to the share last', async () => {
+      const seen = await run('collaborator', [
+        {
+          intendedMode: 'synced',
+          hostDashboardId: 'host-board',
+          updatedBy: 'test-user',
+        },
+      ]);
+      expect(seen).toEqual(['host-board']);
+    });
+
+    it('saves it on the teacher’s own board, once', async () => {
+      const remote = { intendedMode: 'synced', hostDashboardId: 'host-board' };
+      await run('collaborator', [remote, remote, { ...remote, name: 'Again' }]);
+      expect(savedHostBoards()).toEqual(['host-board']);
+    });
+
+    it('saves that an older share has no host board', async () => {
+      const seen = await run('collaborator', [{ intendedMode: 'synced' }]);
+      expect(seen).toEqual([null]);
+      expect(savedHostBoards()).toEqual([null]);
     });
   });
 

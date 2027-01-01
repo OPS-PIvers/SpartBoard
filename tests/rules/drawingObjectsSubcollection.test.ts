@@ -333,16 +333,10 @@ describe('drawing pages on a shared board', () => {
       updateDoc(doc(db, pagePath(TEACHER_UID)), { background: 'grid' })
     );
     await assertFails(deleteDoc(doc(db, pagePath(TEACHER_UID))));
-    await assertFails(
-      setDoc(doc(db, objectPath(TEACHER_UID)), objectDocFields())
+    await testEnv.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), memberObjectPath), memberFields())
     );
-    await assertFails(
-      setDoc(doc(db, `${objectsPath}/new-object`), objectDocFields())
-    );
-    await assertFails(
-      updateDoc(doc(db, objectPath(TEACHER_UID)), { color: '#f00' })
-    );
-    await assertFails(deleteDoc(doc(db, objectPath(TEACHER_UID))));
+    await expectMemberWriteDenied();
   });
 
   it('a member cannot read the host board doc itself', async () => {

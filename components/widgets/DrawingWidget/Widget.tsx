@@ -201,10 +201,14 @@ export const DrawingWidget: React.FC<{
   const activePage: DrawingPage = pages[currentPage] ?? pages[0];
 
   const dashboardId = activeDashboard?.id ?? null;
-  const { ownerUid, ownerDashboardId, collaborates } = drawingSourceFor(
-    activeDashboard,
-    canAccessFeature('drawing-shared-canvas')
-  );
+  const { ownerUid, ownerDashboardId, collaborates, awaitingHost } =
+    drawingSourceFor(
+      activeDashboard,
+      canAccessFeature('drawing-shared-canvas')
+    );
+  const awaitingHostCanvas = awaitingHost && !!config.subcollectionMigrated;
+  const canvasLocked =
+    isStudentView || isMigratingSubcollection || awaitingHostCanvas;
   const collaboratorUid = collaborates ? user?.uid : undefined;
   const eraserMode: EraserMode =
     collaborates && storedEraserMode === 'stroke' ? 'object' : storedEraserMode;
@@ -216,7 +220,7 @@ export const DrawingWidget: React.FC<{
     clear: subClearObjects,
     loading: objectsLoading,
   } = useDrawingObjectsDoc({
-    dashboardId,
+    dashboardId: awaitingHostCanvas ? null : dashboardId,
     widgetId: widget.id,
     pageId: activePage.id,
     ownerUid,
@@ -227,6 +231,8 @@ export const DrawingWidget: React.FC<{
   const objects: DrawableObject[] = config.subcollectionMigrated
     ? subcollectionObjects
     : activePage.objects;
+  const drawingLoading =
+    awaitingHostCanvas || (!!config.subcollectionMigrated && objectsLoading);
   const editableObjects = useMemo(
     () =>
       collaboratorUid
@@ -324,6 +330,7 @@ export const DrawingWidget: React.FC<{
   );
   const writeObjects = useCallback(
     (changed: DrawableObject[]) => {
+      if (awaitingHostCanvas) return;
       const prevById = new Map(objects.map((o) => [o.id, o]));
       const next = collaboratorUid
         ? changed.map((o) =>
@@ -366,6 +373,7 @@ export const DrawingWidget: React.FC<{
       currentPage,
       objects,
       collaboratorUid,
+      awaitingHostCanvas,
       subAddObject,
       subUpdateObject,
       subRemoveObject,
@@ -383,8 +391,13 @@ export const DrawingWidget: React.FC<{
     [updateWidget, widget.id, config]
   );
 
+  const undoKeyFor = useCallback(
+    (pageId: string) =>
+      [ownerUid ?? '', ownerDashboardId ?? dashboardId ?? '', pageId].join('/'),
+    [ownerUid, ownerDashboardId, dashboardId]
+  );
   const commandStack = useCommandStack({
-    pageKey: activePage.id,
+    pageKey: undoKeyFor(activePage.id),
     objects,
     onObjectsChange: writeObjects,
   });
@@ -392,8 +405,8 @@ export const DrawingWidget: React.FC<{
   const { forgetPage } = commandStack;
   const handlePageRemoved = useCallback(
     (removedPageId: string) => {
-      forgetPage(removedPageId);
-      if (!config.subcollectionMigrated) return;
+      forgetPage(undoKeyFor(removedPageId));
+      if (!config.subcollectionMigrated || collaborates) return;
       const uid = user?.uid;
       if (!uid || !dashboardId) return;
       deleteDrawingPageSubcollection({
@@ -415,6 +428,8 @@ export const DrawingWidget: React.FC<{
     },
     [
       forgetPage,
+      undoKeyFor,
+      collaborates,
       config.subcollectionMigrated,
       user?.uid,
       dashboardId,
@@ -694,7 +709,7 @@ export const DrawingWidget: React.FC<{
   };
 
   const handlePointerDown = (e: React.PointerEvent) => {
-    if (isStudentView) return;
+    if (isStudentView || awaitingHostCanvas) return;
     if (activeTool === 'laser') {
       e.currentTarget.setPointerCapture?.(e.pointerId);
       laserPointerRef.current = e.pointerId;
@@ -1336,7 +1351,7 @@ export const DrawingWidget: React.FC<{
             layout="button"
             label="Insert image"
             maxBytes={INSERT_MAX_BYTES}
-            disabled={isUploadingImage}
+            disabled={isUploadingImage || awaitingHostCanvas}
             tourScope={{ type: widget.type, field: 'insert-image' }}
             tourOverrides={{
               open: tourAttr('drawing.insert-image', widget.id, widget.type),
@@ -1354,7 +1369,7 @@ export const DrawingWidget: React.FC<{
               onClick={() =>
                 isExportMenuOpen ? closeExportMenu() : openExportMenu()
               }
-              disabled={isExporting || pages.length === 0}
+              disabled={isExporting || awaitingHostCanvas || pages.length === 0}
               title="Export"
               aria-label="Export"
               aria-expanded={isExportMenuOpen}
@@ -1442,7 +1457,7 @@ export const DrawingWidget: React.FC<{
             currentPage={pageNav.currentPage}
             onSelectPage={pageNav.goToPage}
             onAddPage={pageNav.addPage}
-            onDeletePage={pageNav.removePage}
+            onDeletePage={collaborates ? undefined : pageNav.removePage}
             onRenamePage={pageNav.renamePage}
             activePageObjects={objects}
             subcollectionMigrated={config.subcollectionMigrated}
@@ -1693,29 +1708,13 @@ export const DrawingWidget: React.FC<{
         className={`flex-1 relative ${
           isStudentView ? 'bg-transparent' : 'bg-white/5'
         } overflow-hidden focus:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-inset ${cursorClass}`}
-        tabIndex={isStudentView || isMigratingSubcollection ? undefined : 0}
-        onPaste={
-          isStudentView || isMigratingSubcollection
-            ? undefined
-            : handleWrapperPaste
-        }
-        onCopy={
-          isStudentView || isMigratingSubcollection ? undefined : copySelection
-        }
-        onCut={
-          isStudentView || isMigratingSubcollection ? undefined : handleCut
-        }
-        onDrop={
-          isStudentView || isMigratingSubcollection ? undefined : handleDrop
-        }
-        onDragOver={
-          isStudentView || isMigratingSubcollection ? undefined : handleDragOver
-        }
-        onKeyDown={
-          isStudentView || isMigratingSubcollection
-            ? undefined
-            : handleWrapperKeyDown
-        }
+        tabIndex={canvasLocked ? undefined : 0}
+        onPaste={canvasLocked ? undefined : handleWrapperPaste}
+        onCopy={canvasLocked ? undefined : copySelection}
+        onCut={canvasLocked ? undefined : handleCut}
+        onDrop={canvasLocked ? undefined : handleDrop}
+        onDragOver={canvasLocked ? undefined : handleDragOver}
+        onKeyDown={canvasLocked ? undefined : handleWrapperKeyDown}
         data-selected-id={selectedId ?? ''}
         {...viewport.pointerCaptureHandlers}
       >
@@ -1818,21 +1817,25 @@ export const DrawingWidget: React.FC<{
             interactive (a teacher can switch tools and pages while waiting)
             but suppresses the empty-state hint so it doesn't briefly flash
             "draw here" before the snapshot lands. */}
-        {config.subcollectionMigrated && objectsLoading && (
+        {awaitingHostCanvas && (
+          <div
+            data-testid="drawing-waiting-for-host"
+            className="absolute inset-0"
+          />
+        )}
+        {drawingLoading && (
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none text-slate-400">
             <div className="w-6 h-6 border-2 border-slate-400 border-t-transparent rounded-full motion-safe:animate-spin opacity-50" />
           </div>
         )}
-        {objects.length === 0 &&
-          !isDrawing &&
-          !(config.subcollectionMigrated && objectsLoading) && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 pointer-events-none text-slate-500">
-              <Pencil className="w-8 h-8 opacity-20" aria-hidden />
-              <span className="text-sm font-medium opacity-60 select-none">
-                Start drawing
-              </span>
-            </div>
-          )}
+        {objects.length === 0 && !isDrawing && !drawingLoading && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 pointer-events-none text-slate-500">
+            <Pencil className="w-8 h-8 opacity-20" aria-hidden />
+            <span className="text-sm font-medium opacity-60 select-none">
+              Start drawing
+            </span>
+          </div>
+        )}
         {editingText && canvasRect && (
           <TextEditorOverlay
             object={editingText}

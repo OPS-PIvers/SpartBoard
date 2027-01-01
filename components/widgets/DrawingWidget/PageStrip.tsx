@@ -18,7 +18,7 @@ interface PageStripProps {
   currentPage: number;
   onSelectPage: (index: number) => void;
   onAddPage: () => void;
-  onDeletePage: (index: number) => void;
+  onDeletePage?: (index: number) => void;
   onRenamePage: (index: number, title: string) => void;
   activePageObjects?: DrawableObject[];
   subcollectionMigrated?: boolean;
@@ -275,21 +275,23 @@ export const PageStrip: React.FC<PageStripProps> = ({
                           String(index + 1)
                         )}
                       />
-                      <button
-                        type="button"
-                        {...tourFieldAttr(
-                          'drawing.page-remove',
-                          'drawing',
-                          String(index + 1)
-                        )}
-                        onClick={() => onDeletePage(index)}
-                        disabled={pages.length <= 1}
-                        title={`Delete page ${index + 1}`}
-                        aria-label={`Page ${index + 1} actions`}
-                        className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity p-1 rounded-sm text-red-300 hover:bg-red-500/20 hover:text-red-200 disabled:opacity-20 disabled:hover:bg-transparent"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      {onDeletePage && (
+                        <button
+                          type="button"
+                          {...tourFieldAttr(
+                            'drawing.page-remove',
+                            'drawing',
+                            String(index + 1)
+                          )}
+                          onClick={() => onDeletePage(index)}
+                          disabled={pages.length <= 1}
+                          title={`Delete page ${index + 1}`}
+                          aria-label={`Page ${index + 1} actions`}
+                          className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity p-1 rounded-sm text-red-300 hover:bg-red-500/20 hover:text-red-200 disabled:opacity-20 disabled:hover:bg-transparent"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                     </li>
                   );
                 })}

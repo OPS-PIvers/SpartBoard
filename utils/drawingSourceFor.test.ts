@@ -1,7 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { drawingSourceFor } from '@/utils/drawingSourceFor';
 
-const own = { ownerUid: null, ownerDashboardId: null, collaborates: false };
+const own = {
+  ownerUid: null,
+  ownerDashboardId: null,
+  collaborates: false,
+  awaitingHost: false,
+};
 
 describe('drawingSourceFor', () => {
   it('uses the host board for a viewer', () => {
@@ -18,6 +23,7 @@ describe('drawingSourceFor', () => {
       ownerUid: 'host',
       ownerDashboardId: 'hb',
       collaborates: false,
+      awaitingHost: false,
     });
   });
 
@@ -77,17 +83,30 @@ describe('drawingSourceFor', () => {
       ownerUid: 'host',
       ownerDashboardId: 'hb',
       collaborates: true,
+      awaitingHost: false,
     });
     expect(drawingSourceFor(board, false)).toEqual(own);
     expect(
       drawingSourceFor({ ...board, linkedShareEnded: true }, true)
     ).toEqual(own);
     expect(
-      drawingSourceFor(
-        { ...board, linkedShareHostDashboardId: undefined },
-        true
-      )
+      drawingSourceFor({ ...board, linkedShareHostDashboardId: null }, true)
     ).toEqual(own);
+  });
+
+  it('waits rather than using the own board until the host board is known', () => {
+    const waiting = { ...own, collaborates: true, awaitingHost: true };
+    const board = { linkedShareRole: 'collaborator' as const };
+    expect(
+      drawingSourceFor({ ...board, linkedShareHostUid: 'host' }, true)
+    ).toEqual(waiting);
+    expect(
+      drawingSourceFor({ ...board, linkedShareHostDashboardId: 'hb' }, true)
+    ).toEqual(waiting);
+    expect(
+      drawingSourceFor({ ...board, linkedShareEnded: true }, true)
+    ).toEqual(own);
+    expect(drawingSourceFor(board, false)).toEqual(own);
   });
 
   it('keeps the owner on their own board while the canvas is shared', () => {

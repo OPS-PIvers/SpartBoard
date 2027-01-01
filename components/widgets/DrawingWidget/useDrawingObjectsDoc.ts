@@ -11,6 +11,7 @@ import {
 import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import { logError } from '@/utils/logError';
+import { readDrawingObjects } from '@/utils/readDrawingObjects';
 import { useSubShareDrawingObjects } from './useSubShareDrawingObjects';
 import type { DrawableObject } from '@/types';
 
@@ -99,6 +100,13 @@ export const useDrawingObjectsDoc = ({
   const hasPreconditions = !!user?.uid && !!sourceDashboardId && !!pageId;
   const [objects, setObjects] = useState<DrawableObject[]>([]);
   const [loading, setLoading] = useState(hasPreconditions);
+  const canvasKey = `${uid ?? ''}/${sourceDashboardId ?? ''}`;
+  const [shownCanvas, setShownCanvas] = useState(canvasKey);
+  if (shownCanvas !== canvasKey) {
+    setShownCanvas(canvasKey);
+    setObjects([]);
+    setLoading(hasPreconditions);
+  }
 
   const subscribedKeyRef = useRef<{
     contextKey: string;
@@ -146,8 +154,7 @@ export const useDrawingObjectsDoc = ({
       const unsubscribe = onSnapshot(
         colRef,
         (snapshot) => {
-          const next = snapshot.docs.map((d) => d.data() as DrawableObject);
-          next.sort((a, b) => a.z - b.z);
+          const next = readDrawingObjects(snapshot.docs);
           newEntry.lastObjects = next;
           for (const sub of newEntry.subscribers) {
             sub.setObjects(next);

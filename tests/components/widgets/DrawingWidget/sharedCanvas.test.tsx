@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   act,
@@ -32,7 +32,10 @@ const { store, listeners, emit } = vi.hoisted(() => {
   const emit = (col: string) => {
     const docs = [...store]
       .filter(([path]) => path.slice(0, path.lastIndexOf('/')) === col)
-      .map(([, data]) => ({ data: () => data }));
+      .map(([path, data]) => ({
+        id: path.slice(path.lastIndexOf('/') + 1),
+        data: () => data,
+      }));
     listeners.get(col)?.forEach((cb) => cb({ docs }));
   };
   return { store, listeners, emit };
@@ -149,8 +152,12 @@ const widgetWith = (config: Partial<DrawingConfig> = {}): WidgetData => ({
 });
 
 const open = (actor: Actor, config?: Partial<DrawingConfig>) => {
+  let become: (next: Actor) => void = () => undefined;
   const Harness = () => {
-    const [value] = useState(actor);
+    const [value, setValue] = useState(actor);
+    useEffect(() => {
+      become = setValue;
+    }, []);
     return (
       <ActorContext.Provider value={value}>
         <DrawingWidget widget={widgetWith(config)} />
@@ -177,6 +184,10 @@ const open = (actor: Actor, config?: Partial<DrawingConfig>) => {
     within(container).getByLabelText<HTMLButtonElement>(name);
   return {
     canvas,
+    become: (next: Actor) => {
+      act(() => become(next));
+      act(() => [...listeners.keys()].forEach(emit));
+    },
     wrapper: canvas.parentElement as HTMLElement,
     drag,
     draw: () => drag([10, 10], [60, 60]),
@@ -342,6 +353,26 @@ describe('drawing on a Synced board', () => {
     ).toBe('true');
   });
 
+  it.each([
+    ['the host', HOST, true],
+    ['a collaborator on the shared canvas', MEMBER, false],
+    [
+      'a collaborator on their own copy',
+      { ...MEMBER, sharedCanvas: false },
+      true,
+    ],
+  ])('page delete for %s', (_who, actor, offered) => {
+    const pane = open(actor, {
+      pages: [
+        { id: 'p1', objects: [], background: 'blank' },
+        { id: 'p2', objects: [], background: 'blank' },
+      ],
+    });
+    pane.click('Manage pages');
+    expect(screen.queryByLabelText('Rename page 2')).not.toBeNull();
+    expect(screen.queryByLabelText('Page 2 actions') !== null).toBe(offered);
+  });
+
   it('the host and a collaborator on their own copy keep the stroke eraser', () => {
     for (const actor of [HOST, { ...MEMBER, sharedCanvas: false }]) {
       store.clear();
@@ -362,6 +393,60 @@ describe('drawing on a Synced board', () => {
     host.drag([40, 40], [40, 40]);
     host.click('Duplicate');
     expect(onCanvas().sort()).toEqual(['host', 'member']);
+  });
+
+  it.each([
+    ['has not been read yet', {}, true],
+    ['was hosted before hosts were stored', { linkedShareHostUid: '' }, true],
+    ['has none', { linkedShareHostDashboardId: null }, false],
+  ])(
+    'a collaborator whose host board %s',
+    (_what, known: Partial<Dashboard>, blocked) => {
+      const { linkedShareHostDashboardId: _id, ...unread } =
+        synced('collaborator');
+      const member = open({ ...MEMBER, board: { ...unread, ...known } });
+      member.draw();
+      expect(screen.queryByTestId('drawing-waiting-for-host') !== null).toBe(
+        blocked
+      );
+      expect(screen.queryByText('Start drawing')).toBeNull();
+      expect(member.button('Insert image').disabled).toBe(blocked);
+      expect(listeners.size).toBe(blocked ? 0 : 1);
+      const own = [...store.keys()].filter((path) =>
+        path.startsWith('users/member/dashboards/member-board/')
+      );
+      expect(own).toHaveLength(blocked ? 0 : 1);
+      if (!blocked) return;
+      member.become(MEMBER);
+      expect(screen.queryByTestId('drawing-waiting-for-host')).toBeNull();
+      expect(member.button('Undo').disabled).toBe(true);
+      member.draw();
+      expect(onCanvas()).toEqual(['member']);
+      expect([...store.keys()][0].startsWith(HOST_OBJECTS)).toBe(true);
+    }
+  );
+
+  it('Undo after moving to the host canvas leaves private strokes where they are', () => {
+    const member = open({ ...MEMBER, sharedCanvas: false });
+    member.draw();
+    member.click('Clear All');
+    member.become(MEMBER);
+    expect(member.button('Undo').disabled).toBe(true);
+    member.click('Undo');
+    expect([...store.keys()].filter((p) => p.startsWith(HOST_OBJECTS))).toEqual(
+      []
+    );
+  });
+
+  it('a crafted object neither breaks the host canvas nor sticks to it', () => {
+    store.set(`${HOST_OBJECTS}/broken`, { kind: 'path', authorUid: 'member' });
+    store.set(`${HOST_OBJECTS}/renamed`, {
+      ...stroke('elsewhere', 'member'),
+    });
+    const host = open(HOST);
+    expect(host.button('Clear All').disabled).toBe(false);
+    host.click('Clear All');
+    expect(store.has(`${HOST_OBJECTS}/renamed`)).toBe(false);
   });
 
   it('a viewer never writes', () => {
