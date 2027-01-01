@@ -5587,3 +5587,13 @@ rather than "no data") is also still open.
   - #8407 (AB-897, web tour list for another district's admin): Ready. The draft-scoping gap is filed as AB-904.
   - #8405 (AB-888, AB-896, own times after Let in or a removed time): Ready with minor notes. It is large and touches saved access data, so it gets a second-reviewer pass. Paul should confirm the one unflagged behaviour change, and it needs a try on dev. More than 100 failing own-time checks could hold up newer ones.
   - #7203 (Lunch Count release 2 of 2): no change since Dec 19. It still waits on Paul's release-order decision.
+
+## 2027-01-01
+- PRs reviewed: #8485 (AB-792: drop please from the remaining messages), #8484 (AB-307: standard headers on the last dialogs), #7203 (Lunch Count submit URL off the public mirror, release 2 of 2)
+  - #8410, #8407 and #8405 are no longer open. #8485 and #8484 are new to this log.
+- Comments processed: 2 total (0 fixed, 2 answered). On #8485, the one inline bot note (stale `UI_CONSISTENCY.md` line) was already fixed in 2215ffd61, so I replied on the thread. On #8484, the 03:46 bot review's two notes (unconverted `BackgroundPicker`, AB-307 reference in AB-791) were already handled in 094c8c4b6, so I answered in a PR comment. #7203 had no new comments.
+- Fixes pushed: none.
+- Reviews posted: 3
+  - #8485: Ready with minor notes. Copy only, no code matches on the old wording. Still a draft waiting for Paul's wording OK.
+  - #8484: Ready with minor notes. The shared alert, confirm and prompt dialogs turn from dark to white, so they need one visual check.
+  - #7203: no change since Dec 19. `lunch-count-server-send` is still preview on `dev-paul` and `main`, so it still waits on Paul's release-order decision.
