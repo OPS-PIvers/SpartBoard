@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Check, Link2, Pencil, Play } from 'lucide-react';
+import { ArrowLeft, Check, Link2, Pencil, Play, RotateCcw } from 'lucide-react';
 import {
   chromeMuted,
   focusRing,
@@ -27,10 +27,21 @@ export const TourStepsPane: React.FC<{
   tour: ListedTour;
   onBack: () => void;
   onStart: () => void;
+  onStartOver: () => void;
+  resumeAt?: number;
   starting: boolean;
   disabled: boolean;
   admin?: boolean;
-}> = ({ tour, onBack, onStart, starting, disabled, admin = false }) => {
+}> = ({
+  tour,
+  onBack,
+  onStart,
+  onStartOver,
+  resumeAt,
+  starting,
+  disabled,
+  admin = false,
+}) => {
   const [copied, setCopied] = useState<'idle' | 'done' | 'failed'>('idle');
   const [read, setRead] = useState<{
     id: string;
@@ -109,8 +120,23 @@ export const TourStepsPane: React.FC<{
             onClick={onStart}
           >
             <Play className="h-4 w-4 fill-current" aria-hidden="true" />
-            {starting ? 'Starting...' : 'Start tour'}
+            {starting
+              ? 'Starting...'
+              : resumeAt === undefined
+                ? 'Start tour'
+                : `Resume at step ${resumeAt + 1}`}
           </button>
+          {resumeAt !== undefined && (
+            <button
+              type="button"
+              className={`${secondaryBtn} inline-flex items-center gap-1.5 border border-slate-200 ${disabledLook}`}
+              disabled={disabled}
+              onClick={onStartOver}
+            >
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              Start over
+            </button>
+          )}
           {link && (
             <button
               type="button"

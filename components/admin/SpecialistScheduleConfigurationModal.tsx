@@ -2,7 +2,6 @@ import { PageSkeleton } from '@/components/common/PageSkeleton';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { TextField } from '@/components/common/TextField';
 import {
-  X,
   CalendarDays,
   Settings2,
   Save,
@@ -29,6 +28,7 @@ import {
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { Button } from '@/components/common/Button';
 import { DraftNumberField } from './DraftNumberField';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
@@ -48,7 +48,6 @@ import {
   countPreStartSchoolDays,
 } from '@/components/widgets/SpecialistSchedule/utils';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { IconButton } from '@/components/common/IconButton';
 import { toDateStr } from '@/components/widgets/SpecialistSchedule/toDateStr';
 import { BusyLabel } from '@/components/common/BusyLabel';
 
@@ -346,36 +345,28 @@ export const SpecialistScheduleConfigurationModal: React.FC<
   };
 
   const header = (
-    <div className="px-6 py-3.5 flex items-center justify-between gap-3 bg-brand-blue-primary text-white rounded-t-2xl shrink-0">
-      <div className="flex items-center gap-3">
-        <div className="p-2 bg-white/15 rounded-xl text-white">
-          <CalendarDays className="w-6 h-6" />
+    <ModalHeader
+      leading={
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15">
+          <CalendarDays className="h-5 w-5" />
         </div>
-        <div>
-          <h2 className="text-lg font-black text-white tracking-tight">
-            Specialist Schedule Administration
-          </h2>
-          <p className="text-xs text-white/80 font-medium uppercase tracking-wider">
-            Managed Rotation & Calendar Defaults
-          </p>
-        </div>
-      </div>
-      <IconButton
-        icon={<X className="w-6 h-6" />}
-        label="Close"
-        variant="on-dark"
-        onClick={onClose}
-        {...tourTypeAttr('admin.widget-config.close', 'specialist-schedule')}
-      />
-    </div>
+      }
+      title="Specialist Schedule Administration"
+      subtitle="Managed Rotation & Calendar Defaults"
+      onClose={onClose}
+      closeAttrs={tourTypeAttr(
+        'admin.widget-config.close',
+        'specialist-schedule'
+      )}
+    />
   );
 
   const footer = (
-    <div className="flex items-center justify-between w-full">
+    <div className="flex w-full flex-wrap items-center justify-between gap-3">
       <SectionLabel as="p" tone="faint" space="none">
         Building: {BUILDINGS.find((b) => b.id === selectedBuildingId)?.name}
       </SectionLabel>
-      <div className="flex gap-3">
+      <div className="ml-auto flex flex-wrap justify-end gap-3">
         <button
           onClick={onClose}
           {...tourFieldAttr(
@@ -383,7 +374,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
             'specialist-schedule',
             'cancel'
           )}
-          className="px-6 py-2.5 rounded-2xl text-sm font-black text-slate-500 hover:bg-white transition-all border border-transparent hover:border-slate-200"
+          className="px-4 sm:px-6 py-2.5 rounded-2xl text-sm font-black text-slate-500 hover:bg-white transition-all border border-transparent hover:border-slate-200"
         >
           Cancel
         </button>
@@ -391,7 +382,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
           onClick={() => void handleSave()}
           {...tourTypeAttr('admin.widget-config.save', 'specialist-schedule')}
           disabled={saving || loadFailed || loading}
-          className="px-8 py-2.5 bg-teal-700 text-white rounded-2xl text-sm font-black shadow-lg shadow-teal-500/20 hover:bg-teal-800 transition-all flex items-center gap-2 disabled:opacity-50"
+          className="px-5 sm:px-8 py-2.5 bg-teal-700 text-white rounded-2xl text-sm font-black shadow-lg shadow-teal-500/20 hover:bg-teal-800 transition-all flex items-center gap-2 disabled:opacity-50"
         >
           <BusyLabel busy={saving}>
             <Save className="w-4 h-4" /> Save Configuration

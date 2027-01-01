@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Home, RotateCcw, X } from 'lucide-react';
+import { Home, RotateCcw } from 'lucide-react';
 import type {
   PlcGroupType,
   PlcTeamLayout,
@@ -9,6 +9,7 @@ import type {
   TeamPageId,
 } from '@/types';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { Button } from '@/components/common/Button';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { OrderRow } from '@/components/plc/redesignMockup/LayoutEditorModal';
@@ -34,7 +35,6 @@ import {
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { teamTypeHubPage } from '@/config/teamTypePresets';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { IconButton } from '@/components/common/IconButton';
 import { Select } from '@/components/common/Select';
 
 export interface HeroPinGroup {
@@ -186,23 +186,16 @@ export const LayoutEditorView: React.FC<LayoutEditorViewProps> = ({
       maxWidth="max-w-2xl"
       ariaLabel={title}
       customHeader={
-        <div className="mb-4 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 bg-brand-blue-primary px-6 py-3.5 text-white rounded-t-2xl">
-          <h3 className="text-lg font-black text-white">{title}</h3>
-          <span className="text-xs text-white/80">
-            {t('teams.layout.everyoneSees', {
-              defaultValue: 'Everyone on the team sees this layout.',
-            })}
-          </span>
-          <IconButton
-            icon={<X size={20} />}
-            label={t('plcDashboard.close', { defaultValue: 'Close' })}
-            variant="on-dark"
-            size="xs"
-            className="ml-auto"
-            onClick={onClose}
-            {...tourAttr('teams.layout.close')}
-          />
-        </div>
+        <ModalHeader
+          className="mb-4"
+          title={title}
+          subtitle={t('teams.layout.everyoneSees', {
+            defaultValue: 'Everyone on the team sees this layout.',
+          })}
+          onClose={onClose}
+          closeLabel={t('plcDashboard.close', { defaultValue: 'Close' })}
+          closeAttrs={tourAttr('teams.layout.close')}
+        />
       }
       footer={footer}
     >

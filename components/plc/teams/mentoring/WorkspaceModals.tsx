@@ -1,6 +1,7 @@
 import React, { useId, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { Button } from '@/components/common/Button';
 import { INPUT } from '@/components/plc/redesignMockup/ui';
 import { convertToEmbedUrl, ensureProtocol } from '@/utils/urlHelpers';
@@ -24,29 +25,27 @@ export const DocEmbedModal: React.FC<{
       maxWidth="max-w-5xl"
       contentClassName="px-0 pb-0"
       customHeader={
-        <div className="flex items-center gap-3 px-6 py-3.5 bg-brand-blue-primary text-white rounded-t-2xl">
-          <h2 className="min-w-0 flex-1 truncate text-base font-bold text-white">
-            {title}
-          </h2>
-          <a
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
-            {...tourAttr('teams.doc-embed.open-docs')}
-            className="inline-flex items-center gap-1 rounded-sm text-xs font-semibold text-white/80 hover:text-white focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/60"
-          >
-            Open in Docs
-            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-          </a>
-          <button
-            type="button"
-            onClick={onClose}
-            {...tourAttr('teams.doc-embed.close')}
-            className="rounded-lg px-2 py-1 text-sm font-semibold text-white/80 transition-colors hover:bg-white/15 hover:text-white"
-          >
-            Close
-          </button>
-        </div>
+        <ModalHeader
+          title={
+            <h3 className="truncate text-lg font-black leading-snug text-white">
+              {title}
+            </h3>
+          }
+          actions={
+            <a
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              {...tourAttr('teams.doc-embed.open-docs')}
+              className="inline-flex items-center gap-1 rounded-sm text-xs font-semibold text-white/80 hover:text-white focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/60"
+            >
+              Open in Docs
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+          }
+          onClose={onClose}
+          closeAttrs={tourAttr('teams.doc-embed.close')}
+        />
       }
     >
       <iframe

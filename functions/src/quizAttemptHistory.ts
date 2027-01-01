@@ -234,6 +234,14 @@ export function withinCopyBudget(copy: Doc, earlier: Doc[]): Doc[] {
   return fitted;
 }
 
+function droppedFromLive(live: Doc, data: Doc, n: number): boolean {
+  if (live.unlocked === true) return false;
+  const done = Number(live.completedAttempts) || (isCompleted(live) ? 1 : 0);
+  if (done >= n) return false;
+  const at = trustedTurnInMs(data, 'submittedAt');
+  return isCompleted(live) || at === null || !unlockedSince(live, at);
+}
+
 export type SaveResult = 'written' | 'newer' | 'skipped';
 
 async function saveAttempt(
@@ -280,6 +288,7 @@ async function saveAttempt(
       toMillis(live.data()?.submittedAt) !== toMillis(data.submittedAt)
     )
       return 'newer';
+    if (!close && droppedFromLive(live.data() ?? {}, data, n)) return 'newer';
     const prev: Doc | undefined = existing.data();
     if (prev?.closed === true) return 'newer';
     if (typeof prev?.eventAt === 'number' && prev.eventAt > w.eventAt)
@@ -779,6 +788,7 @@ const keptOnRestore = (field: string, copy: Doc): boolean =>
   (field === 'modificationLevel' && savedLevel(copy) === null);
 
 export const DISCARDED_ATTEMPTS_FIELD = 'discardedAttempts';
+export const DELETED_ATTEMPTS_FIELD = 'deletedAttempts';
 
 export function restorePatch(copy: Doc, n: number): Doc {
   const del = admin.firestore.FieldValue.delete();
@@ -867,9 +877,17 @@ export async function restoreEarlierAttempt(
     const discarded =
       count(live[DISCARDED_ATTEMPTS_FIELD]) +
       Math.max(0, count(live.completedAttempts) - keep.n);
+    const deletedBefore: unknown = live[DELETED_ATTEMPTS_FIELD];
     tx.update(liveRef, {
       ...restorePatch(keep.data, keep.n),
       [DISCARDED_ATTEMPTS_FIELD]: discarded,
+      ...(Array.isArray(deletedBefore)
+        ? {
+            [DELETED_ATTEMPTS_FIELD]: deletedBefore.filter(
+              (n) => typeof n === 'number' && n < keep.n
+            ),
+          }
+        : {}),
     });
     const now = Date.now();
     tx.set(
