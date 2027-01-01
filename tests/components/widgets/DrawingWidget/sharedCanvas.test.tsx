@@ -19,6 +19,8 @@ interface Actor {
   uid: string;
   board: Partial<Dashboard>;
   sharedCanvas: boolean;
+  isAdmin?: boolean | null;
+  flagsLoading?: boolean;
 }
 
 const { ActorContext } = await vi.hoisted(async () => {
@@ -85,6 +87,8 @@ vi.mock('@/context/useAuth', async () => {
       const actor = useContext(ActorContext);
       return {
         user: { uid: actor?.uid },
+        isAdmin: actor?.isAdmin ?? (actor?.isAdmin === null ? null : false),
+        globalPermissionsLoaded: !actor?.flagsLoading,
         canAccessFeature: (id: string) =>
           id === 'drawing-shared-canvas' ? actor?.sharedCanvas : true,
       };
@@ -425,6 +429,20 @@ describe('drawing on a Synced board', () => {
       expect([...store.keys()][0].startsWith(HOST_OBJECTS)).toBe(true);
     }
   );
+
+  it.each([
+    ['their role', { isAdmin: null }],
+    ['the features', { flagsLoading: true }],
+  ])('a collaborator waits to draw while %s loads', (_what, loading) => {
+    const member = open({ ...MEMBER, sharedCanvas: false, ...loading });
+    member.draw();
+    expect(store.size).toBe(0);
+    member.become(MEMBER);
+    member.draw();
+    expect([...store.keys()].map((p) => p.startsWith(HOST_OBJECTS))).toEqual([
+      true,
+    ]);
+  });
 
   it('Undo after moving to the host canvas leaves private strokes where they are', () => {
     const member = open({ ...MEMBER, sharedCanvas: false });

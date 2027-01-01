@@ -112,6 +112,16 @@ describe('keepOwnDrawings', () => {
     expect(batchSizes).toEqual([450, 1]);
   });
 
+  it('splits a heavy page so no batch nears the 10 MiB request limit', async () => {
+    const src = 'é'.repeat(450_000);
+    for (let i = 0; i < 12; i += 1) {
+      store.set(`${HOST}/p1/objects/o${i}`, { z: i, src, authorUid: 'me' });
+    }
+    await keepOwnDrawings(db, 'me', board());
+    expect(batchSizes).toEqual([4, 4, 4]);
+    expect(onOwnBoard()).toHaveLength(12);
+  });
+
   it.each([
     ['a viewer', { linkedShareRole: 'viewer' as const }],
     ['the host', { linkedShareRole: 'owner' as const }],

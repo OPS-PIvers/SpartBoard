@@ -109,6 +109,30 @@ describe('drawingSourceFor', () => {
     expect(drawingSourceFor(board, false)).toEqual(own);
   });
 
+  it('makes only a live collaborator wait while access is loading', () => {
+    const board = {
+      linkedShareRole: 'collaborator' as const,
+      linkedShareHostUid: 'host',
+      linkedShareHostDashboardId: 'hb',
+    };
+    expect(drawingSourceFor(board, 'loading')).toEqual({
+      ...own,
+      collaborates: true,
+      awaitingHost: true,
+    });
+    for (const other of [
+      { linkedShareEnded: true },
+      { linkedShareHostDashboardId: null },
+      { linkedShareRole: 'owner' as const },
+      { linkedShareRole: undefined },
+    ]) {
+      expect(drawingSourceFor({ ...board, ...other }, 'loading')).toEqual(own);
+    }
+    expect(
+      drawingSourceFor({ ...board, linkedShareRole: 'viewer' }, 'loading')
+    ).toMatchObject({ ownerUid: 'host', awaitingHost: false });
+  });
+
   it('keeps the owner on their own board while the canvas is shared', () => {
     expect(
       drawingSourceFor(

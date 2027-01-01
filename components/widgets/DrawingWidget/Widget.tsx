@@ -165,7 +165,8 @@ export const DrawingWidget: React.FC<{
     drawingWidgetsMigrating,
   } = useDashboard();
   const isMigratingSubcollection = drawingWidgetsMigrating.has(widget.id);
-  const { user, canAccessFeature } = useAuth();
+  const { user, isAdmin, globalPermissionsLoaded, canAccessFeature } =
+    useAuth();
 
   const config = useMemo(
     () => migrateDrawingConfig(widget.config as DrawingConfig, widget.id),
@@ -201,10 +202,11 @@ export const DrawingWidget: React.FC<{
   const activePage: DrawingPage = pages[currentPage] ?? pages[0];
 
   const dashboardId = activeDashboard?.id ?? null;
+  const accessLoading = isAdmin === null || !globalPermissionsLoaded;
   const { ownerUid, ownerDashboardId, collaborates, awaitingHost } =
     drawingSourceFor(
       activeDashboard,
-      canAccessFeature('drawing-shared-canvas')
+      accessLoading ? 'loading' : canAccessFeature('drawing-shared-canvas')
     );
   const awaitingHostCanvas = awaitingHost && !!config.subcollectionMigrated;
   const canvasLocked =

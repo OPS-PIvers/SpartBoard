@@ -25,10 +25,11 @@ export const drawingSourceFor = (
       >
     | null
     | undefined,
-  collaboratorsShareCanvas: boolean
+  collaboratorsShareCanvas: boolean | 'loading'
 ): DrawingSource => {
   const collaborates =
-    collaboratorsShareCanvas && dashboard?.linkedShareRole === 'collaborator';
+    collaboratorsShareCanvas !== false &&
+    dashboard?.linkedShareRole === 'collaborator';
   if (
     !dashboard ||
     (dashboard.linkedShareRole !== 'viewer' && !collaborates) ||
@@ -36,7 +37,11 @@ export const drawingSourceFor = (
   ) {
     return OWN_SOURCE;
   }
-  if (!dashboard.linkedShareHostUid || !dashboard.linkedShareHostDashboardId) {
+  if (
+    (collaborates && collaboratorsShareCanvas === 'loading') ||
+    !dashboard.linkedShareHostUid ||
+    !dashboard.linkedShareHostDashboardId
+  ) {
     const shareHasNoHostBoard = dashboard.linkedShareHostDashboardId === null;
     return collaborates && !shareHasNoHostBoard
       ? { ...OWN_SOURCE, collaborates, awaitingHost: true }

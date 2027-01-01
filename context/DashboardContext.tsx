@@ -4309,6 +4309,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const closedShareIdsRef = useRef(new Set<string>());
   const recordedHostBoardIdsRef = useRef(new Set<string>());
+  const retryHostCheckRef = useRef(new Map<string, () => void>());
   const savingHostBoardRef = useRef(new Map<string, string | null>());
 
   const linkedShareHandlersRef = useRef<{
@@ -4581,6 +4582,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
                   retryLater();
                   return;
                 }
+                legacyTries = 0;
                 rerun();
               })
               .catch((err: unknown) => {
@@ -4744,9 +4746,23 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           }
         });
       };
+      const retryHostCheck = () => {
+        if (legacyTries === 0 || legacyChecking) return;
+        clearTimeout(legacyTimer);
+        legacyTimer = undefined;
+        legacyTries = 0;
+        rerun();
+      };
+      const retries = retryHostCheckRef.current;
+      retries.set(dashboardId, retryHostCheck);
+      window.addEventListener('online', retryHostCheck);
       listen();
       return () => {
         disposed = true;
+        window.removeEventListener('online', retryHostCheck);
+        if (retries.get(dashboardId) === retryHostCheck) {
+          retries.delete(dashboardId);
+        }
         clearTimeout(relistenTimer);
         clearTimeout(legacyTimer);
         unsubscribe();
@@ -4790,6 +4806,10 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       baselines.delete(shareId);
     };
   }, [activeTreeShareKey, user, subscribeLinkedBoard]);
+
+  useEffect(() => {
+    if (activeId) retryHostCheckRef.current.get(activeId)?.();
+  }, [activeId]);
 
   const sharedCanvasOn = !!canAccessFeature?.('drawing-shared-canvas');
   const keepDrawingsOf = useCallback(

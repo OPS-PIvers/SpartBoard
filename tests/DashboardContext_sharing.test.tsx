@@ -1151,7 +1151,10 @@ describe('DashboardContext Sharing Logic', () => {
       expect(mockCloseWallsToBoard).not.toHaveBeenCalled();
     });
 
-    const renderSubscribedBoard = async (board: Dashboard) => {
+    const renderSubscribedBoard = async (
+      board: Dashboard,
+      others: Dashboard[] = []
+    ) => {
       let subscribeCb: ((remote: Dashboard | null) => void) | null = null;
       mockSubscribeToSharedBoard.mockImplementation(
         (_id: string, cb: (remote: Dashboard | null) => void) => {
@@ -1159,13 +1162,15 @@ describe('DashboardContext Sharing Logic', () => {
           return () => undefined;
         }
       );
-      initialDashboardsSeed = [board];
+      initialDashboardsSeed = [board, ...others];
       const captured: { current: Dashboard[] } = { current: [] };
+      let loadBoard: (id: string) => void = () => undefined;
       const Probe: React.FC = () => {
-        const { dashboards } = useDashboard();
+        const { dashboards, loadDashboard } = useDashboard();
         useEffect(() => {
           captured.current = dashboards;
-        }, [dashboards]);
+          loadBoard = loadDashboard;
+        }, [dashboards, loadDashboard]);
         return <div />;
       };
       render(
@@ -1176,6 +1181,7 @@ describe('DashboardContext Sharing Logic', () => {
       await waitFor(() => expect(subscribeCb).not.toBeNull());
       return {
         captured,
+        load: (id: string) => loadBoard(id),
         emit: (remote: Dashboard) =>
           act(() => {
             subscribeCb?.(remote);
@@ -1279,20 +1285,31 @@ describe('DashboardContext Sharing Logic', () => {
       expect(board?.background).toBe('bg-slate-800');
     });
 
-    it('backs off and stops asking when the host check keeps failing', async () => {
+    it('backs off when the host check keeps failing, then asks again on reopening and on reconnecting', async () => {
       vi.useFakeTimers({ shouldAdvanceTime: true });
       try {
         mockFetchShareHost.mockReset();
         mockFetchShareHost.mockRejectedValue(new Error('not deployed'));
-        const { captured, emit } = await renderSubscribedBoard({
-          id: 'collab-board',
-          name: 'Synced Board',
-          background: 'bg-slate-800',
-          widgets: [],
-          createdAt: 1,
-          linkedShareId: 'share-sync',
-          linkedShareRole: 'collaborator',
-        });
+        const { captured, emit, load } = await renderSubscribedBoard(
+          {
+            id: 'collab-board',
+            name: 'Synced Board',
+            background: 'bg-slate-800',
+            widgets: [],
+            createdAt: 1,
+            linkedShareId: 'share-sync',
+            linkedShareRole: 'collaborator',
+          },
+          [
+            {
+              id: 'other-board',
+              name: 'Other',
+              background: 'bg-slate-800',
+              widgets: [],
+              createdAt: 2,
+            },
+          ]
+        );
         const snapshot = (n: number) => ({
           id: 'share-sync',
           name: `Synced Board ${n}`,
@@ -1317,8 +1334,34 @@ describe('DashboardContext Sharing Logic', () => {
           emit(snapshot(10 + i));
         }
         expect(mockFetchShareHost).toHaveBeenCalledTimes(4);
-        const board = captured.current.find((d) => d.id === 'collab-board');
-        expect(board?.linkedShareHostUid).toBeUndefined();
+        const hostOf = () =>
+          captured.current.find((d) => d.id === 'collab-board')
+            ?.linkedShareHostUid;
+        expect(hostOf()).toBeUndefined();
+
+        act(() => load('other-board'));
+        expect(mockFetchShareHost).toHaveBeenCalledTimes(4);
+        act(() => load('collab-board'));
+        await waitFor(() =>
+          expect(mockFetchShareHost).toHaveBeenCalledTimes(5)
+        );
+        await act(async () => {
+          await Promise.resolve();
+        });
+
+        mockFetchShareHost.mockResolvedValue({
+          hostStaff: true,
+          shareNewer: false,
+        });
+        act(() => {
+          window.dispatchEvent(new Event('online'));
+        });
+        await waitFor(() => expect(hostOf()).toBe('host-a'));
+        expect(mockFetchShareHost).toHaveBeenCalledTimes(6);
+        act(() => {
+          window.dispatchEvent(new Event('online'));
+        });
+        expect(mockFetchShareHost).toHaveBeenCalledTimes(6);
       } finally {
         mockFetchShareHost.mockReset();
         mockFetchShareHost.mockResolvedValue({
