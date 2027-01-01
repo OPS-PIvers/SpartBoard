@@ -5,8 +5,8 @@ import {
   parsePublishedTour,
   type PublishedTour,
 } from '@/components/tours/tourSnapshot';
-import { isGlobalAdminDoc, type AdminDocProvenance } from '@/utils/superAdmin';
-import { sessionDistrictStamp } from '@/utils/sessionDistrict';
+import { listenInDistrict } from '@/components/tours/districtListen';
+import type { AdminDocProvenance } from '@/utils/superAdmin';
 import { parseTourCounts, type TourCounts } from './useTourCounts';
 import { webToursDevSeed } from './webToursDevSeed';
 import type { TourHealthCounts } from '@/functions/src/shared/tour/webTourHealthRule';
@@ -54,11 +54,8 @@ export function watchPublishedWebTours(
     return () => undefined;
   }
   let confirmed = false;
-  let stopped = false;
-  let stop: (() => void) | null = null;
-  const listen = ({ orgId }: { orgId?: string }) => {
-    if (stopped) return;
-    stop = onSnapshot(
+  return listenInDistrict(adminDoc, (orgId) =>
+    onSnapshot(
       query(
         collection(db, GL_TOURS_COLLECTION),
         where('surface', '==', 'web'),
@@ -78,14 +75,8 @@ export function watchPublishedWebTours(
         );
       },
       onError
-    );
-  };
-  if (isGlobalAdminDoc(adminDoc)) listen({});
-  else void sessionDistrictStamp().then(listen);
-  return () => {
-    stopped = true;
-    stop?.();
-  };
+    )
+  );
 }
 
 export function watchTourStats(

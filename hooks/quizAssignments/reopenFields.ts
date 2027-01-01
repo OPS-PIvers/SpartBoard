@@ -15,7 +15,7 @@ import {
 import { getServerNow } from '@/utils/serverTime';
 import { QUIZ_SESSIONS_COLLECTION } from '@/hooks/quizSession/collections';
 import type { PassHold, QuizAssignment, QuizSession } from '@/types';
-import { closedRow } from '@/hooks/usePeriodAccess';
+import { closedRow } from '@/utils/periodAccess';
 import { heldStudents } from '@/utils/assignedStatus';
 import {
   setStudentTimeDocs,
@@ -37,7 +37,7 @@ interface ReopenFields {
   times: StudentTimePatches;
 }
 
-function reopenFields(
+export function reopenFields(
   live: Pick<QuizAssignment, 'passHold' | 'reopenedFor'> | undefined,
   periodAccess: NonNullable<QuizAssignment['periodAccess']>,
   { uids, letInUids, until }: ReopenPicks,
@@ -46,8 +46,8 @@ function reopenFields(
   const now = Date.now();
   const rows = Object.entries(periodAccess)
     .filter(([, row]) => row.state !== 'closed' || row.closedAt == null)
-    .flatMap(([key]) =>
-      Object.entries(closedRow(now)).flatMap(([field, value]) => [
+    .flatMap(([key, row]) =>
+      Object.entries(closedRow(row, now)).flatMap(([field, value]) => [
         new FieldPath('periodAccess', key, field),
         value,
       ])

@@ -158,14 +158,17 @@ export const WebToursPage: React.FC = () => {
   const [message, setMessage] = useState<string | null>(null);
   const [listFailed, setListFailed] = useState(false);
   const canFresh = useCanFreshserviceSettings();
-  const articles = useFreshserviceArticles(useCanFreshservice());
+  const auth = useContext(AuthContext);
+  const articles = useFreshserviceArticles(
+    useCanFreshservice(),
+    auth?.adminDoc ?? null
+  );
   const fresh: FreshFilter = articles ? view.fresh : '';
   const entries = useWebTourListData(tours, {
     author: useTourAuthor().author,
     articles,
   });
   const [freshOpen, setFreshOpen] = useState(false);
-  const auth = useContext(AuthContext);
   const adminEmail = auth?.isAdmin ? (auth.user?.email ?? null) : null;
   const [authorsOpen, setAuthorsOpen] = useState(false);
   const [linkedId] = useState(() =>

@@ -4,6 +4,10 @@
  * `orgId == 'orono'`. Covers `building_guided_learning_index`,
  * `building_guided_learning` and `building_guided_learning_tours`.
  *
+ * With --web-tours it covers `building_web_tours`, the tours' public links
+ * (`admin_settings/tour_public_links/tours`) and `freshservice_articles`
+ * instead (AB-922, AB-937).
+ *
  * It only fills in a missing orgId and touches no other field. An index entry
  * or tour with no orgId whose set belongs to another district is listed and
  * left alone. `_meta` and `_lock` docs are skipped.
@@ -17,6 +21,9 @@
  * Run it only where the release with AB-523 is live: an older client drops the
  * stamp from a tour when it republishes it, and shows a stamped live tour as
  * changed since its last publish. Safe to run again; a stamped doc is skipped.
+ *
+ * The --web-tours run waits for the release with AB-922: an older client drops
+ * the stamp from a public link when it is confirmed again.
  *
  * Credentials: dev uses `gcloud auth application-default login`; prod uses
  * FIREBASE_SERVICE_ACCOUNT (JSON) or scripts/service-account-key.json.
@@ -37,6 +44,20 @@ export const COLLECTIONS = [
   SETS,
   'building_guided_learning_tours',
 ];
+const TOURS = 'building_guided_learning_tours';
+export const LINKS = 'admin_settings/tour_public_links/tours';
+export const WEB_TOUR_COLLECTIONS = [
+  'building_web_tours',
+  LINKS,
+  'freshservice_articles',
+];
+/** The collection whose doc of the same id holds a doc's district; a set or draft holds its own. */
+const PARENTS = {
+  building_guided_learning_index: SETS,
+  [TOURS]: SETS,
+  [LINKS]: TOURS,
+  freshservice_articles: TOURS,
+};
 const CONTROL_IDS = new Set(['_meta', '_lock']);
 const PAGE = 200;
 const NOT_FOUND = 5;
@@ -65,11 +86,12 @@ export function emptyTotals() {
   };
 }
 
-async function setDistricts(db, docs) {
+async function parentDistricts(db, parent, docs) {
+  if (!parent) return new Map();
   const ids = docs.filter((d) => d.get('orgId') === undefined).map((d) => d.id);
   if (ids.length === 0) return new Map();
   const snaps = await db.getAll(
-    ...ids.map((id) => db.collection(SETS).doc(id)),
+    ...ids.map((id) => db.collection(parent).doc(id)),
     { fieldMask: ['orgId'] }
   );
   return new Map(snaps.map((s, i) => [ids[i], s.get('orgId')]));
@@ -95,17 +117,18 @@ async function stampCollection(db, name, { apply, log, pageSize }) {
     const page = await query.get();
     if (page.empty) break;
     const docs = page.docs.filter((d) => !CONTROL_IDS.has(d.id));
-    const sets = name === SETS ? new Map() : await setDistricts(db, docs);
+    const parent = PARENTS[name];
+    const parents = await parentDistricts(db, parent, docs);
     const writes = [];
     for (const doc of docs) {
       totals.docs++;
       const orgId = doc.get('orgId');
-      const state = districtState(orgId, sets.get(doc.id));
+      const state = districtState(orgId, parents.get(doc.id));
       if (state === 'stamped') totals[orgId === ORONO ? 'orono' : 'other']++;
       else totals[state]++;
       if (state === 'conflict')
         log(
-          `  ${name}/${doc.id}: no orgId, but its set is ${JSON.stringify(sets.get(doc.id))}; left as is`
+          `  ${name}/${doc.id}: no orgId, but its ${parent === TOURS ? 'tour' : 'set'} is ${JSON.stringify(parents.get(doc.id))}; left as is`
         );
       if (state === 'odd')
         log(
@@ -143,12 +166,17 @@ async function stampCollection(db, name, { apply, log, pageSize }) {
   return totals;
 }
 
-/** Walks the three collections; with apply, stamps the docs that have no orgId. Returns totals by collection. */
+/** Walks the building Guided Learning collections, or the web tour ones with webTours; with apply, stamps the docs that have no orgId. Returns totals by collection. */
 export async function runStamp(db, opts) {
-  const { apply = false, log = console.log, pageSize = PAGE } = opts ?? {};
+  const {
+    apply = false,
+    webTours = false,
+    log = console.log,
+    pageSize = PAGE,
+  } = opts ?? {};
   /** @type {Record<string, ReturnType<typeof emptyTotals>>} */
   const totals = {};
-  for (const name of COLLECTIONS)
+  for (const name of webTours ? WEB_TOUR_COLLECTIONS : COLLECTIONS)
     totals[name] = await stampCollection(db, name, { apply, log, pageSize });
   return totals;
 }
@@ -158,11 +186,12 @@ export function exitCode(totals) {
 }
 
 export function parseArgs(argv, env = {}) {
-  /** @type {{ apply: boolean, projectId: string | null }} */
+  /** @type {{ apply: boolean, webTours?: boolean, projectId: string | null }} */
   const args = { apply: false, projectId: null };
   let project = null;
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--apply') args.apply = true;
+    else if (argv[i] === '--web-tours') args.webTours = true;
     else if (argv[i] === '--project') {
       project = argv[++i];
       if (!project || project.startsWith('--'))
@@ -210,7 +239,7 @@ async function main() {
   } catch (err) {
     console.error(err.message);
     console.error(
-      'Usage: node scripts/stamp-building-gl-district.mjs --project dev|prod [--apply]'
+      'Usage: node scripts/stamp-building-gl-district.mjs --project dev|prod [--web-tours] [--apply]'
     );
     process.exit(1);
   }
@@ -221,7 +250,10 @@ async function main() {
   console.log(
     `${args.projectId}: ${args.apply ? 'stamping' : 'dry run, nothing written'}.`
   );
-  const totals = await runStamp(getFirestore(), { apply: args.apply });
+  const totals = await runStamp(getFirestore(), {
+    apply: args.apply,
+    webTours: args.webTours,
+  });
   if (!args.apply) {
     console.log('Dry run: nothing changed. Re-run with --apply to stamp.');
     return;

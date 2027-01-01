@@ -3,6 +3,9 @@ import type {
   PeriodAccess,
   PeriodAccessSessionFields,
 } from '@/types';
+import { hasOpenPause } from '@/utils/quizTimeLimit';
+
+type PauseRow = Pick<PeriodAccess, 'state' | 'pausedAt' | 'pauseSpans'>;
 
 import {
   classNeverOpened,
@@ -41,6 +44,30 @@ export function isClassClosed(
     (access.state === 'closed' && access.closedAt != null)
   );
 }
+
+const pauseStart = (row: PauseRow | undefined, now: number): number =>
+  row?.pausedAt != null &&
+  row.state !== 'open' &&
+  hasOpenPause(row.pauseSpans, row.pausedAt)
+    ? row.pausedAt
+    : now;
+
+export const pausedRow = (
+  row: PauseRow | undefined,
+  now: number
+): Pick<PeriodAccess, 'state' | 'pausedAt'> => ({
+  state: 'paused',
+  pausedAt: pauseStart(row, now),
+});
+
+export const closedRow = (
+  row: PauseRow | undefined,
+  now: number
+): Pick<PeriodAccess, 'state' | 'closedAt' | 'pausedAt'> => ({
+  state: 'closed',
+  closedAt: now,
+  pausedAt: pauseStart(row, now),
+});
 
 export function hasPeriodAccess(
   session: PeriodAccessSessionFields | null | undefined
