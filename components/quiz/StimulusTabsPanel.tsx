@@ -41,7 +41,7 @@ export const StimulusTabsPanel: React.FC<{
         scrollable
         size="touch"
         tone="light"
-        className="self-start"
+        className="shrink-0 self-start"
         ariaLabel={t('quizStimulusTabs.sources', 'Sources')}
         value={active ?? stimuli[0].id}
         onChange={setChosen}

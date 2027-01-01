@@ -9,9 +9,12 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ManageToursButton, ToursTab } from './ToursTab';
 import type { TourListReply } from '../tourList';
+import type { SavedPosition } from '../playback/savedPosition';
 
 const send = vi.fn<(msg: { type: string }) => Promise<unknown>>();
 const activated: (() => void)[] = [];
+const stored: ((changes: Record<string, unknown>) => void)[] = [];
+let saved: Record<string, SavedPosition> = {};
 let pageUrl = 'https://grades.example.org/home';
 
 const reply: TourListReply = {
@@ -65,9 +68,17 @@ const Shell: React.FC = () => {
 beforeEach(() => {
   send.mockReset();
   send.mockImplementation((msg) =>
-    Promise.resolve(msg.type === 'tours/steps' ? steps : { ok: true })
+    Promise.resolve(
+      msg.type === 'tours/steps'
+        ? steps
+        : msg.type === 'tours/saved'
+          ? { ok: true, saved }
+          : { ok: true }
+    )
   );
   activated.length = 0;
+  stored.length = 0;
+  saved = {};
   pageUrl = 'https://grades.example.org/home';
   const noEvent = { addListener: vi.fn(), removeListener: vi.fn() };
   const onActivated = {
@@ -76,6 +87,12 @@ beforeEach(() => {
   };
   (globalThis as { chrome?: unknown }).chrome = {
     runtime: { sendMessage: send },
+    storage: {
+      onChanged: {
+        addListener: (fn: (typeof stored)[number]) => stored.push(fn),
+        removeListener: vi.fn(),
+      },
+    },
     tabs: {
       query: () => Promise.resolve([{ id: 7, url: pageUrl, active: true }]),
       onActivated,
@@ -147,6 +164,70 @@ describe('ToursTab', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Start tour' }));
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(screen.getByText('Open the gradebook')).toBeTruthy();
+  });
+});
+
+describe('ToursTab resume', () => {
+  const position = {
+    index: 8,
+    steps: 14,
+    page: 'https://grades.example.org/course/*',
+    first: 6,
+  };
+  const started = () =>
+    send.mock.calls.map(([m]) => m).filter((m) => m.type === 'tours/start');
+
+  it('names the step it will start at and sends the step the teacher stopped at', async () => {
+    saved = { t1: position };
+    render(<Shell />);
+    const resume = await screen.findByRole('button', {
+      name: 'Resume Post a grade at step 7',
+    });
+    expect(screen.getByText('2 steps · Stopped at step 9')).toBeTruthy();
+    fireEvent.click(resume);
+    await waitFor(() =>
+      expect(started()).toEqual([
+        { type: 'tours/start', setId: 't1', tabId: 7, stepIndex: 8 },
+      ])
+    );
+  });
+
+  it("names the exact step when the tab is on that step's page", async () => {
+    saved = { t1: position };
+    pageUrl = 'https://grades.example.org/course/3';
+    render(<Shell />);
+    expect(
+      await screen.findByRole('button', {
+        name: 'Resume Post a grade at step 9',
+      })
+    ).toBeTruthy();
+  });
+
+  it('offers Start over beside Resume in the steps', async () => {
+    saved = { t1: position };
+    render(<Shell />);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'View steps of Post a grade' })
+    );
+    expect(
+      await screen.findByRole('button', { name: 'Resume at step 7' })
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
+    await waitFor(() =>
+      expect(started()).toEqual([
+        { type: 'tours/start', setId: 't1', tabId: 7 },
+      ])
+    );
+  });
+
+  it('shows Resume as soon as a tour stops while the panel is open', async () => {
+    render(<Shell />);
+    expect(
+      await screen.findByRole('button', { name: 'Start Post a grade' })
+    ).toBeTruthy();
+    saved = { t1: position };
+    stored.forEach((fn) => fn({ 'wt:resume:t1': {} }));
+    expect(await screen.findByText('Resume')).toBeTruthy();
   });
 });
 

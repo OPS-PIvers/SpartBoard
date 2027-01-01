@@ -12,6 +12,7 @@ import {
   parsePing,
   parseWebTourCheckEvent,
   parseWebTourPortEvent as parsePortEvent,
+  openWebTour,
   watchWebTour,
   watchWebTourCheck,
 } from './extensionClient';
@@ -474,6 +475,49 @@ describe('hub', () => {
           protocol: EXTENSION_PROTOCOL_VERSION,
         },
       ]);
+    } finally {
+      delete (globalThis as { chrome?: unknown }).chrome;
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('opens a tour with the message every extension reads, and reads an old or a new answer', async () => {
+    vi.stubEnv('VITE_SPART_EXTENSION_ID', 'a'.repeat(32));
+    const sent: unknown[] = [];
+    let answer: unknown;
+    (globalThis as { chrome?: unknown }).chrome = {
+      runtime: {
+        sendMessage: (
+          _id: string,
+          message: unknown,
+          reply: (r: unknown) => void
+        ) => {
+          sent.push(message);
+          reply(answer);
+        },
+      },
+    };
+    try {
+      for (const ok of [
+        { ok: true, tabId: 12 },
+        { ok: true, tabId: 12, title: 'Grades', steps: 14 },
+      ]) {
+        answer = ok;
+        expect(await openWebTour('s')).toEqual({ ok: true, tabId: 12 });
+      }
+      for (const failed of [
+        { ok: false, error: 'unavailable' },
+        { ok: false, error: 'unavailable', why: 'no-access' },
+      ]) {
+        answer = failed;
+        expect(await openWebTour('s')).toEqual({
+          ok: false,
+          error: 'unavailable',
+        });
+      }
+      expect(new Set(sent.map((m) => JSON.stringify(m)))).toEqual(
+        new Set(['{"type":"web-tour/open","setId":"s"}'])
+      );
     } finally {
       delete (globalThis as { chrome?: unknown }).chrome;
       vi.unstubAllEnvs();
