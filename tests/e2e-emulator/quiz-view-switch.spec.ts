@@ -28,10 +28,15 @@ const installProbe = (page: Page) =>
         tally().reads++;
       return localGet(key);
     };
+    const loading =
+      '[aria-label="Loading quiz…"], [aria-label="Resuming session…"]';
     new MutationObserver((records) => {
       for (const record of records)
         for (const node of Array.from(record.addedNodes))
-          if (/Loading quiz…|Resuming session…/.test(node.textContent ?? ''))
+          if (
+            node instanceof Element &&
+            (node.matches(loading) || node.querySelector(loading))
+          )
             tally().spinners++;
     }).observe(document.body, { childList: true, subtree: true });
   });
