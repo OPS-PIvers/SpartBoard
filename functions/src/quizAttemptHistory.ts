@@ -779,6 +779,7 @@ const keptOnRestore = (field: string, copy: Doc): boolean =>
   (field === 'modificationLevel' && savedLevel(copy) === null);
 
 export const DISCARDED_ATTEMPTS_FIELD = 'discardedAttempts';
+export const DELETED_ATTEMPTS_FIELD = 'deletedAttempts';
 
 export function restorePatch(copy: Doc, n: number): Doc {
   const del = admin.firestore.FieldValue.delete();
@@ -867,9 +868,17 @@ export async function restoreEarlierAttempt(
     const discarded =
       count(live[DISCARDED_ATTEMPTS_FIELD]) +
       Math.max(0, count(live.completedAttempts) - keep.n);
+    const deletedBefore: unknown = live[DELETED_ATTEMPTS_FIELD];
     tx.update(liveRef, {
       ...restorePatch(keep.data, keep.n),
       [DISCARDED_ATTEMPTS_FIELD]: discarded,
+      ...(Array.isArray(deletedBefore)
+        ? {
+            [DELETED_ATTEMPTS_FIELD]: deletedBefore.filter(
+              (n) => typeof n === 'number' && n < keep.n
+            ),
+          }
+        : {}),
     });
     const now = Date.now();
     tx.set(

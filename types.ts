@@ -4248,6 +4248,7 @@ export interface QuizResponse extends StaffResponseFields {
   classId?: string;
   completedAttempts?: number;
   discardedAttempts?: number;
+  deletedAttempts?: number[];
   preSyncVersion?: number;
   stimulusPlays?: Record<string, number>;
   stimulusErrors?: Record<string, number>;

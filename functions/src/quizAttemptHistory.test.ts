@@ -970,6 +970,21 @@ describe('blank retakes', () => {
     });
   });
 
+  it('keeps only the deleted attempts older than the one it puts back', async () => {
+    const stub = await retaken();
+    const blank = done({
+      completedAttempts: 2,
+      submittedAt: T + 100,
+      answers: [],
+      deletedAttempts: [1, 2],
+    });
+    await apply(stub, write(reset(), blank, T + 100));
+    expect(stub.get(RESPONSE)).toMatchObject({
+      completedAttempts: 1,
+      deletedAttempts: [],
+    });
+  });
+
   it('writes nothing when the same blank event is delivered again after the restore', async () => {
     const stub = await retaken();
     const blank = done({ submittedAt: T + 100, answers: abandoned });

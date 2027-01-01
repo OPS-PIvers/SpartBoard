@@ -18,12 +18,16 @@ import {
   markSessionDirty,
 } from './gradebook/gradeIndex';
 import { legacyRowId, rowId } from './gradebook/gradeRowMath';
+import { toMillis } from './gradebook/gradeRowMath';
 import type { IndexAttempt } from './gradebook/types';
 import {
+  DELETED_ATTEMPTS_FIELD,
+  DISCARDED_ATTEMPTS_FIELD,
   QUIZ_ATTEMPTS_SUBCOLLECTION,
   QUIZ_ATTEMPT_SCORES_COLLECTION,
   restorePatch,
 } from './quizAttemptHistory';
+import { isFiniteNumber, isRecord } from './utils/guards';
 
 type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
@@ -38,6 +42,28 @@ export function liveAttemptNumber(live: Doc): number {
   return live.status === 'completed' ? Math.max(done, 1) : done + 1;
 }
 
+interface ExpectedAttempt {
+  latest: number;
+  submittedAt: number | null;
+}
+
+function parseExpectedAttempt(raw: unknown): ExpectedAttempt | null {
+  const { latest, submittedAt } = isRecord(raw) ? raw : {};
+  if (latest === undefined && submittedAt === undefined) return null;
+  if (
+    !isFiniteNumber(latest) ||
+    !(submittedAt === null || isFiniteNumber(submittedAt))
+  )
+    throw new HttpsError(
+      'invalid-argument',
+      'latest and submittedAt go together.'
+    );
+  return { latest, submittedAt };
+}
+
+const attemptsChanged = () =>
+  new HttpsError('aborted', 'The attempts have changed.');
+
 export async function handleDeleteQuizAttempt(
   db: Firestore,
   caller: DeleteAttemptCaller | null,
@@ -45,6 +71,7 @@ export async function handleDeleteQuizAttempt(
 ): Promise<DeleteAttemptResult> {
   assertAttemptStaff(caller);
   const { sessionId, responseKey, attempt } = parseDeleteAttemptInput(raw);
+  const expected = parseExpectedAttempt(raw);
 
   const sessionRef = db.collection('quiz_sessions').doc(sessionId);
   const session = (await sessionRef.get()).data();
@@ -88,7 +115,27 @@ export async function handleDeleteQuizAttempt(
     const indexSnap = newSnap?.exists ? newSnap : legacySnap;
     const rowRef = newSnap?.exists ? indexRef : legacyRef;
 
+    const ledgerRef = studentUid
+      ? db.collection('quiz_attempt_ledger').doc(`${sessionId}__${studentUid}`)
+      : null;
+    const ledger = ledgerRef ? await tx.get(ledgerRef) : null;
+
     const latest = liveAttemptNumber(live);
+    const target =
+      attempt === latest ? live : copies.find((c) => c.n === attempt)?.data;
+    if (
+      expected &&
+      target &&
+      (expected.latest !== latest ||
+        expected.submittedAt !== toMillis(target.submittedAt))
+    )
+      throw attemptsChanged();
+    const deletedBelow = (top: number, gone: number): number[] => {
+      const saved = new Set(copies.map((c) => c.n));
+      return Array.from({ length: top - 1 }, (_, i) => i + 1).filter(
+        (n) => n === gone || !saved.has(n)
+      );
+    };
     let keep: (n: number) => boolean;
     let nowOn: number;
     if (attempt === latest) {
@@ -100,8 +147,18 @@ export async function handleDeleteQuizAttempt(
           'failed-precondition',
           'No earlier attempt is saved.'
         );
+      if (copies.some((c) => c.n > back.n && c.n < latest))
+        throw attemptsChanged();
+      const stillCounted = latest - 1 - back.n;
       tx.update(liveRef, {
         ...restorePatch(back.data, back.n),
+        [DELETED_ATTEMPTS_FIELD]: deletedBelow(back.n, attempt),
+        ...(stillCounted > 0
+          ? {
+              [DISCARDED_ATTEMPTS_FIELD]:
+                count(live[DISCARDED_ATTEMPTS_FIELD]) + stillCounted,
+            }
+          : {}),
         unlockKind: admin.firestore.FieldValue.delete(),
         ...(typeof live.scoredOnSubmitAttempt === 'number' &&
         live.scoredOnSubmitAttempt > back.n
@@ -113,6 +170,13 @@ export async function handleDeleteQuizAttempt(
         eventAt: now,
       });
       for (const c of copies) if (c.n > back.n) tx.delete(c.ref);
+      if (ledgerRef && ledger?.exists && live.status === 'completed')
+        tx.update(ledgerRef, {
+          completedAttempts: Math.max(
+            0,
+            count(ledger.data()?.completedAttempts) - 1
+          ),
+        });
       keep = (n) => n <= back.n;
       nowOn = back.n;
     } else if (attempt < latest) {
@@ -122,6 +186,9 @@ export async function handleDeleteQuizAttempt(
       if (!gone)
         throw new HttpsError('not-found', 'That attempt is not saved.');
       tx.delete(gone.ref);
+      tx.update(liveRef, {
+        [DELETED_ATTEMPTS_FIELD]: deletedBelow(latest, attempt),
+      });
       keep = (n) => n !== attempt;
       nowOn = latest;
     } else {
