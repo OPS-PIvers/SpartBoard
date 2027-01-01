@@ -76,6 +76,7 @@
       "cloud": "Cloud",
       "drive": "Drive",
       "openMenu": "Menü öffnen",
+      "showToolbar": "Werkzeugleiste anzeigen",
       "closeMenu": "Menü schließen",
       "lastUpdated": "Zuletzt aktualisiert: {{date}}",
       "buildId": "Version {{version}} (build {{build}})",

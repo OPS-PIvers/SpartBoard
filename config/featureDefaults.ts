@@ -9,6 +9,7 @@ import {
   ClipboardList,
   MonitorPlay,
   Camera,
+  PanelLeftClose,
   PenLine,
   BarChart,
   BellRing,
@@ -2225,6 +2226,17 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: LayoutTemplate,
     description:
       "A new teacher's first sign-in offers the board templates for their building and grade.",
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'toolbar-auto-fade': {
+    label: 'Fading board toolbar',
+    icon: PanelLeftClose,
+    description:
+      'The top left toolbar fades when a widget is under it. Tap or hover the tab on the edge to bring it back.',
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',

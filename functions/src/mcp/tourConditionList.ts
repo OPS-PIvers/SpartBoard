@@ -193,6 +193,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'support-staff',
   'support-staff-run',
   'tab-away-timer',
+  'toolbar-auto-fade',
   'universal-import',
   'video-activity-ai',
   'video-activity-audio-transcription',
