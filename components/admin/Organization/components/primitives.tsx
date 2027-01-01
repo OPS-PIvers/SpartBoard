@@ -96,6 +96,13 @@ export const Badge: React.FC<BadgeProps> = ({
   </span>
 );
 
+export const PlainText: React.FC<{
+  children: React.ReactNode;
+  className?: string;
+}> = ({ children, className = '' }) => (
+  <span className={`text-sm text-slate-600 ${className}`}>{children}</span>
+);
+
 export const StatusPill: React.FC<{
   status: 'active' | 'invited' | 'inactive' | 'verified' | 'pending' | 'trial';
 }> = ({ status }) => {
@@ -108,6 +115,9 @@ export const StatusPill: React.FC<{
     trial: { color: 'amber', label: 'Trial' },
   };
   const { color, label } = map[status];
+  if (status === 'active' || status === 'verified') {
+    return <PlainText>{label}</PlainText>;
+  }
   return (
     <Badge color={color} dot>
       {label}

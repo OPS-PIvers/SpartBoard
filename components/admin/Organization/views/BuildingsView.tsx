@@ -8,7 +8,6 @@ import type {
 import { canonicalBuildingId, gradeLabelFromType } from '@/config/buildings';
 import {
   Avatar,
-  Badge,
   Btn,
   EmptyState,
   Field,
@@ -17,6 +16,7 @@ import {
   Segmented,
   ViewHeader,
   LocalModal,
+  PlainText,
 } from '@/components/admin/Organization/components/primitives';
 import { Select } from '@/components/common/Select';
 import type { ActorRole } from '@/types/organization';
@@ -153,15 +153,13 @@ export const BuildingsView: React.FC<Props> = ({
                     </div>
                   </div>
                   <div>
-                    <Badge color={TYPE_META[b.type].color}>
-                      {TYPE_META[b.type].label}
-                    </Badge>
+                    <PlainText>{TYPE_META[b.type].label}</PlainText>
                   </div>
                   <div className="hidden xl:block text-sm text-slate-600 break-words">
                     {b.address}
                   </div>
                   <div>
-                    <Badge color="slate">{b.grades}</Badge>
+                    <PlainText>{b.grades}</PlainText>
                   </div>
                   <div className="text-right text-sm font-mono text-slate-700">
                     {b.users}
@@ -216,10 +214,8 @@ export const BuildingsView: React.FC<Props> = ({
               <div className="text-sm font-bold text-slate-900">{b.name}</div>
               <div className="text-xs text-slate-500 mt-0.5">{b.address}</div>
               <div className="flex items-center gap-2 mt-3">
-                <Badge color={TYPE_META[b.type].color}>
-                  {TYPE_META[b.type].label}
-                </Badge>
-                <Badge color="slate">{b.grades}</Badge>
+                <PlainText>{TYPE_META[b.type].label}</PlainText>
+                <PlainText>{b.grades}</PlainText>
               </div>
               <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between">
                 <div className="text-xs text-slate-500">

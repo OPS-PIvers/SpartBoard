@@ -404,43 +404,26 @@ function renderConfigEditor(
 
 const LIVE_STATUS_STYLES: Record<
   AnnouncementLiveStatus,
-  { label: string; classes: string; dot: string; pulse: boolean }
+  { label: string; classes: string }
 > = {
-  active: {
-    label: 'Active now',
-    classes: 'bg-green-100 text-green-700 border border-green-300',
-    dot: 'bg-green-500',
-    pulse: true,
-  },
-  scheduled: {
-    label: 'Scheduled',
-    classes: 'bg-blue-100 text-blue-700 border border-blue-300',
-    dot: 'bg-blue-500',
-    pulse: false,
-  },
-  expired: {
-    label: 'Expired',
-    classes: 'bg-amber-100 text-amber-700 border border-amber-300',
-    dot: 'bg-amber-500',
-    pulse: false,
-  },
-  inactive: {
-    label: 'Inactive',
-    classes: 'bg-slate-100 text-slate-500 border border-slate-300',
-    dot: 'bg-slate-400',
-    pulse: false,
-  },
+  active: { label: 'Active now', classes: 'text-green-700' },
+  scheduled: { label: 'Scheduled', classes: 'text-slate-500' },
+  expired: { label: 'Expired', classes: 'text-slate-500' },
+  inactive: { label: 'Inactive', classes: 'text-slate-500' },
 };
 
-function StatusBadge({ status }: { status: AnnouncementLiveStatus }) {
+function LiveStatusText({ status }: { status: AnnouncementLiveStatus }) {
   const style = LIVE_STATUS_STYLES[status];
   return (
     <span
-      className={`inline-flex items-center gap-1 px-2 py-0.5 text-xs font-semibold rounded-full ${style.classes}`}
+      className={`inline-flex items-center gap-1 text-xs font-semibold ${style.classes}`}
     >
-      <span
-        className={`w-1.5 h-1.5 rounded-full ${style.dot}${style.pulse ? ' animate-pulse' : ''}`}
-      />
+      {status === 'active' && (
+        <span
+          aria-hidden
+          className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse motion-reduce:animate-none"
+        />
+      )}
       {style.label}
     </span>
   );
@@ -1054,7 +1037,7 @@ export const AnnouncementsManager: React.FC = () => {
                       <h4 className="font-semibold text-slate-800 truncate">
                         {a.name}
                       </h4>
-                      <StatusBadge status={liveStatus} />
+                      <LiveStatusText status={liveStatus} />
                     </div>
                     <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
                       <span className="flex items-center gap-1">

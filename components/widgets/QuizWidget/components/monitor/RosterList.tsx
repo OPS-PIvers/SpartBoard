@@ -96,7 +96,7 @@ interface RosterListProps {
   onRemove?: (key: string) => void;
   onUnlockAttempt?: (key: string) => void;
   onReopen?: (key: string) => void;
-  onDeleteAttempt?: (key: string, attempt: number, attempts: number) => void;
+  onDeleteAttempt?: (key: string, attempt: number, attempts: number[]) => void;
   onSubmitForStudent?: (key: string) => void;
   onReleasePaperRow?: (key: string) => void;
   onUnlockResults?: (key: string) => void;
@@ -162,7 +162,7 @@ const RowMenu: React.FC<{
   onRemove?: (key: string) => void;
   onUnlockAttempt?: (key: string) => void;
   onReopen?: (key: string) => void;
-  onDeleteAttempt?: (key: string, attempt: number, attempts: number) => void;
+  onDeleteAttempt?: (key: string, attempt: number, attempts: number[]) => void;
   onSubmitForStudent?: (key: string) => void;
   onReleasePaperRow?: (key: string) => void;
   onUnlockResults?: (key: string) => void;
@@ -338,10 +338,10 @@ const RowMenu: React.FC<{
       tour: tourTypeAttr('quiz-monitor.student-print-copy', 'quiz'),
       onClick: () => onPrintCopy(student.key),
     });
-  const attempts = monitorAttemptCount(r);
+  const attempts = savedAttempts(monitorAttemptCount(r), r.deletedAttempts);
   const deleteAttempt = onDeleteAttempt
     ? deleteAttemptMenuItem(
-        savedAttempts(attempts),
+        attempts,
         tourTypeAttr('quiz-monitor.student-delete-attempt', 'quiz'),
         tourTypeAttr('quiz-monitor.student-delete-attempt-pick', 'quiz'),
         (n) => onDeleteAttempt(student.key, n, attempts)

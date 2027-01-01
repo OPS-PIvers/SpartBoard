@@ -26,7 +26,7 @@ Audited 2026-12-24 at `dev-paul` `4b1314f` against ten recommendations Paul chos
 | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
 | 1    | Quick fixes: hidden page loader, Enter on library rows, loading buttons, messages over the settings panel, menu closing behind its dialogs, left borders                                                                        | done                        |
 | 2    | Guards                                                                                                                                                                                                                          | done                        |
-| 3    | Badges                                                                                                                                                                                                                          | AB-787                      |
+| 3    | Badges                                                                                                                                                                                                                          | done                        |
 | 4    | Rows                                                                                                                                                                                                                            | done                        |
 | 5    | Layout shift                                                                                                                                                                                                                    | AB-789                      |
 | 6    | Page frame and loading: `PageFrame`, Getting Started, My Teams, Web tours, Student Supports, Professional Learning, Gradebook, Analysis, Teams and Library are built behind `page-frame` (PT-611). Other loading spinners to go | AB-790                      |
@@ -77,4 +77,6 @@ Done in AB-788 and AB-806. A new row uses `components/common/rowOpen.ts`: the op
 
 ## Findings: extra text
 
-Internal ids under widget names in Admin Settings, "Showing content for all buildings." and "Showing all grades." in Profile, zero counts in the menu, "Welcome! Board created", "Not started" beside "0 of 7 parts done" in a module, "please" in 26 English strings, and tinted icon tiles on every menu and library row.
+Internal ids under widget names in Admin Settings, "Showing content for all buildings." and "Showing all grades." in Profile, "Welcome! Board created", "Not started" beside "0 of 7 parts done" in a module, "please" in 26 English strings, and tinted icon tiles on every menu and library row.
+
+Done: zero counts in the main menu.

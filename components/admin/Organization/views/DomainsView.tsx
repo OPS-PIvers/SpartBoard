@@ -13,7 +13,6 @@ import type {
   DomainRecord,
 } from '@/components/admin/Organization/types';
 import {
-  Badge,
   Btn,
   EmptyState,
   Field,
@@ -22,6 +21,7 @@ import {
   StatusPill,
   ViewHeader,
   LocalModal,
+  PlainText,
 } from '@/components/admin/Organization/components/primitives';
 import { Select } from '@/components/common/Select';
 import { StatTile } from '@/components/admin/Organization/components/StatTile';
@@ -123,11 +123,9 @@ export const DomainsView: React.FC<Props> = ({ domains, onAdd, onRemove }) => {
               label="Methods in use"
               value={
                 <span className="flex flex-wrap gap-1 mt-1">
-                  {methods.map((m) => (
-                    <Badge key={m} color="indigo">
-                      {AUTH_LABEL[m]}
-                    </Badge>
-                  ))}
+                  <PlainText>
+                    {methods.map((m) => AUTH_LABEL[m]).join(', ')}
+                  </PlainText>
                 </span>
               }
             />
@@ -175,9 +173,9 @@ export const DomainsView: React.FC<Props> = ({ domains, onAdd, onRemove }) => {
                             {d.domain}
                           </div>
                           <div className="mt-0.5">
-                            <Badge color={roleMeta.color}>
+                            <PlainText className="text-xs">
                               {roleMeta.label}
-                            </Badge>
+                            </PlainText>
                           </div>
                         </div>
                       </div>

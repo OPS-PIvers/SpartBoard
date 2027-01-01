@@ -54,6 +54,7 @@ import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 import { Select } from '@/components/common/Select';
 
 interface PageEditorOverlayProps {
@@ -402,16 +403,7 @@ export const PageEditorOverlay: React.FC<PageEditorOverlayProps> = ({
               </p>
             </div>
           ) : !svgToEdit ? (
-            <div className="h-full w-full flex items-center justify-center">
-              <Spinner
-                size="ml"
-                style={{
-                  width: 'min(32px, 9cqmin)',
-                  height: 'min(32px, 9cqmin)',
-                }}
-                className="text-indigo-500"
-              />
-            </div>
+            <WidgetSkeleton />
           ) : (
             <>
               <PageEditor

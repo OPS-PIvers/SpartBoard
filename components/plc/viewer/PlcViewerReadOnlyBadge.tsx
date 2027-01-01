@@ -21,7 +21,7 @@ export const PlcViewerReadOnlyBadge: React.FC<PlcViewerReadOnlyBadgeProps> = ({
     });
   return (
     <span
-      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xxs font-semibold uppercase tracking-wider text-slate-500 "
+      className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500"
       title={tooltip}
     >
       <Eye className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />

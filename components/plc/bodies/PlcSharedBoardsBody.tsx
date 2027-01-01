@@ -14,7 +14,6 @@ import {
   usePlcSharedBoards,
 } from '@/hooks/usePlcSharedBoards';
 import { tourFieldAttr } from '@/config/tourAnchors';
-import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
 import { formatMonthDayYear } from '@/utils/formatDates';
@@ -24,34 +23,40 @@ interface PlcSharedBoardsBodyProps {
   hideWhenEmpty?: boolean;
 }
 
-const ModePill: React.FC<{ mode: PlcSharedBoardEntry['intendedMode'] }> = ({
+const ModeText: React.FC<{ mode: PlcSharedBoardEntry['intendedMode'] }> = ({
   mode,
 }) => {
   const { t } = useTranslation();
-  if (mode === 'synced') {
-    return (
-      <StatusBadge tone="success" icon={Cloud}>
-        {t('plcDashboard.sharedBoards.modeSynced', { defaultValue: 'Synced' })}
-      </StatusBadge>
-    );
-  }
-  if (mode === 'view-only') {
-    return (
-      <StatusBadge tone="neutral" icon={Eye}>
-        {t('plcDashboard.sharedBoards.modeViewOnly', {
-          defaultValue: 'View only',
-        })}
-      </StatusBadge>
-    );
-  }
-  if (mode === 'copy') {
-    return (
-      <StatusBadge tone="info" icon={Copy}>
-        {t('plcDashboard.sharedBoards.modeCopy', { defaultValue: 'Copy' })}
-      </StatusBadge>
-    );
-  }
-  return null;
+  const shown =
+    mode === 'synced'
+      ? {
+          Icon: Cloud,
+          label: t('plcDashboard.sharedBoards.modeSynced', {
+            defaultValue: 'Synced',
+          }),
+        }
+      : mode === 'view-only'
+        ? {
+            Icon: Eye,
+            label: t('plcDashboard.sharedBoards.modeViewOnly', {
+              defaultValue: 'View only',
+            }),
+          }
+        : mode === 'copy'
+          ? {
+              Icon: Copy,
+              label: t('plcDashboard.sharedBoards.modeCopy', {
+                defaultValue: 'Copy',
+              }),
+            }
+          : null;
+  if (!shown) return null;
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-slate-500">
+      <shown.Icon className="h-3 w-3" aria-hidden="true" />
+      {shown.label}
+    </span>
+  );
 };
 
 export const PlcSharedBoardsBody: React.FC<PlcSharedBoardsBodyProps> = ({
@@ -137,7 +142,7 @@ export const PlcSharedBoardsBody: React.FC<PlcSharedBoardsBodyProps> = ({
                   <div className="text-sm font-bold text-slate-800 truncate">
                     {displayName}
                   </div>
-                  <ModePill mode={board.intendedMode} />
+                  <ModeText mode={board.intendedMode} />
                 </div>
                 <div className="text-xxs text-slate-500 mt-0.5 flex items-center gap-2 flex-wrap">
                   <span className="truncate flex items-center gap-1">

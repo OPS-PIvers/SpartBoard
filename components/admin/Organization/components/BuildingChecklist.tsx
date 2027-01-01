@@ -2,7 +2,7 @@ import React from 'react';
 import { Checkbox } from '@/components/common/Checkbox';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import type { BuildingRecord } from '@/types/organization';
-import { Badge } from './primitives';
+import { PlainText } from './primitives';
 
 export const BuildingChecklist: React.FC<{
   buildings: BuildingRecord[];
@@ -48,7 +48,7 @@ export const BuildingChecklist: React.FC<{
             }
           />
           <span className="flex-1 break-words">{b.name}</span>
-          <Badge color="slate">{b.grades}</Badge>
+          <PlainText className="text-xs">{b.grades}</PlainText>
         </label>
       );
     })}

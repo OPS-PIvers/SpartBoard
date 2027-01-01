@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import type { TourAnchorAttrs, TourAnchorId } from '@/config/tourAnchors';
 import { Eye, EyeOff, LockOpen, MoreVertical, Users } from 'lucide-react';
-import { SessionBadge } from '@/components/common/sessionViews';
+import { SessionBadge, SessionNote } from '@/components/common/sessionViews';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
 import type { OverflowMenuItem } from '@/components/common/OverflowMenu';
 import { PUBLISH_LEVEL_OPTIONS } from '@/components/common/library/publishScoreLevels';
@@ -48,14 +48,13 @@ export const ResultsOverrideBadge: React.FC<{
   const state = resultsOverrideState(override);
   if (!override || state === 'follows') return null;
   if (state === 'expired') {
-    return <SessionBadge tone="neutral" label="Expired" />;
+    return <SessionNote label="Expired" />;
   }
   if (override.mode === 'hidden') {
     return <SessionBadge tone="warn" icon={EyeOff} label="Hidden" />;
   }
   return (
-    <SessionBadge
-      tone="info"
+    <SessionNote
       icon={Eye}
       label={`Shown · ${shortLevels?.[override.visibility] ?? SHORT_LEVEL[override.visibility]}`}
     />
