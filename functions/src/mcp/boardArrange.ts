@@ -1,5 +1,4 @@
 import {
-  contentArea,
   isFixed,
   isOffCanvas,
   widgetRect,
@@ -10,7 +9,6 @@ import {
 import {
   arrange,
   fitInOpenSpace,
-  openSpaces,
   type ArrangeItem,
   type BoardEdge,
 } from '../shared/boardLayout/arrange';
@@ -93,26 +91,20 @@ export const settle = (input: SettleInput): Settled => {
   return { ...result, stretched, ...(result.noRoom ? { rects: {} } : {}) };
 };
 
-const hasRoomAround = (
-  widgets: readonly LayoutWidget[],
-  screen: ScreenShape
-): boolean => {
-  const fixed = widgets.filter(
-    (w) => isFixed(w) && !isOffCanvas(w) && !isDecoration(w)
-  );
-  return (
-    openSpaces(
-      fixed.flatMap((w) => widgetRect(w, screen) ?? []),
-      contentArea(screen)
-    ).length > 0
-  );
-};
-
 export const tidyArranged = (
   widgets: readonly LayoutWidget[],
   screen: ScreenShape
 ): TidyResult<LayoutWidget> & { small: string[] } => {
-  if (widgets.length > MOST_ARRANGED || !hasRoomAround(widgets, screen)) {
+  const arranged =
+    widgets.length <= MOST_ARRANGED &&
+    settle({
+      widgets,
+      added: new Map(),
+      byHand: new Set(),
+      everything: true,
+      screen,
+    });
+  if (!arranged || arranged.noRoom) {
     const plain = tidy(
       widgets.filter((w) => !isDecoration(w)),
       screen
@@ -126,13 +118,7 @@ export const tidyArranged = (
       widgets: widgets.map((w) => ({ ...w, ...moved[w.id] })),
     };
   }
-  const { rects, small } = settle({
-    widgets,
-    added: new Map(),
-    byHand: new Set(),
-    everything: true,
-    screen,
-  });
+  const { rects, small } = arranged;
   return {
     layoutId: null,
     zones: {},

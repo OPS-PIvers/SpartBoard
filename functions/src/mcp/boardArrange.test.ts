@@ -94,6 +94,33 @@ describe('arranging around widgets that stay put', () => {
     expect(result).toMatchObject({ noRoom: true, rects: {} });
   });
 
+  it.each([124, 150, 200])(
+    'never gives a widget an impossible size in a %i px strip',
+    (strip) => {
+      const wall = widget(
+        'wall',
+        'embed',
+        { x: 16, y: 84 + strip, w: 1888, h: 910 - strip },
+        { isLocked: true }
+      );
+      const many = Array.from({ length: 17 }, (_, i) =>
+        widget(`w${i}`, i % 2 ? 'text' : 'clock', {
+          x: 20 + i * 100,
+          y: 90,
+          w: 90,
+          h: 50,
+        })
+      );
+      const { widgets } = tidyArranged([wall, ...many], screen);
+      for (const w of widgets) {
+        expect(w.w).toBeGreaterThan(0);
+        expect(w.h).toBeGreaterThan(0);
+        expect(w.wProp ?? 1).toBeGreaterThan(0);
+        expect(w.hProp ?? 1).toBeGreaterThan(0);
+      }
+    }
+  );
+
   it('moves nothing when locked widgets leave no room', () => {
     const full = widget(
       'full',

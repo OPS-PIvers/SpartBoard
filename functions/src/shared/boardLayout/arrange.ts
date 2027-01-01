@@ -298,6 +298,9 @@ const startOrders = (pieces: readonly Piece[]): number[][] => {
   ];
 };
 
+const isReal = (rect: Rect | undefined): boolean =>
+  !!rect && rect.w >= 1 && rect.h >= 1;
+
 const MOST_FLOATING = 4;
 const FLOAT_SLACK = 3;
 
@@ -329,6 +332,7 @@ const fillArea = (
         const rects: Rect[] = [];
         const box = centered(area, rangeOf(plan.part, ordered));
         place(plan.part, box, ordered, rects);
+        if (!rects.every(isReal)) continue;
         const cost = costOf(
           ordered,
           rects,
@@ -401,6 +405,7 @@ export const isTooSmall = (
 const areaOf = (r: Rect) => r.w * r.h;
 
 const MOST_SPACES = 3;
+const UNPLACED = 1000;
 
 const shareOut = (
   items: readonly ArrangeItem[],
@@ -446,12 +451,12 @@ const fillSpaces = (
     shareOut(items, used, scale).forEach((group, k) => {
       if (group.length === 0) return;
       const filled = fillArea(group, used[k], scale);
-      group.forEach((item, i) => rects.set(item.id, filled[i]));
+      filled.forEach((rect, i) => rects.set(group[i].id, rect));
     });
     const worth = sum(
       piecesOf(items, scale).map(({ item, size, share }) => {
         const rect = rects.get(item.id);
-        if (!rect) return 0;
+        if (!rect) return -UNPLACED;
         return (
           share * Math.log(areaOf(rect)) -
           COST.tooSmall * 2 * shortfall(rect, size)
@@ -473,7 +478,6 @@ export const arrange = (
   const shape = normalizeScreen(screen);
   const whole = contentArea(shape);
   const spaces = openSpaces(taken, whole);
-  const noRoom = spaces.length === 0;
   let area = spaces[0] ?? whole;
   const placed = new Map<string, Rect>();
   for (const edge of ['top', 'bottom', 'left', 'right'] as const) {
@@ -505,6 +509,8 @@ export const arrange = (
     ))
       placed.set(id, rect);
   }
+  const noRoom =
+    spaces.length === 0 || !items.every((item) => isReal(placed.get(item.id)));
   return {
     noRoom,
     rects: Object.fromEntries(
