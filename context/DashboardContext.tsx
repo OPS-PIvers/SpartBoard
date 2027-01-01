@@ -6941,7 +6941,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
                   }
                 : newNoteText(
                     noteAutoTextOn && type === 'text',
-                    [adminConfig, savedWidgetConfigs?.[type]],
+                    savedWidgetConfigs?.[type],
                     overrides?.config
                   )
             ),
@@ -7171,7 +7171,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
               savedWidgetConfigs?.[item.type],
               newNoteText(
                 noteAutoTextOn && item.type === 'text',
-                [adminConfig, savedWidgetConfigs?.[item.type]],
+                savedWidgetConfigs?.[item.type],
                 withoutNoteSize(
                   noteAutoTextOn && item.type === 'text',
                   sanitizedInputConfig
