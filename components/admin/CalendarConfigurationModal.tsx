@@ -4,7 +4,6 @@ import { TextField } from '@/components/common/TextField';
 import React, { useState, useEffect, useCallback } from 'react';
 import { DraftNumberField } from './DraftNumberField';
 import {
-  X,
   Plus,
   Trash2,
   Calendar as CalendarIcon,
@@ -34,6 +33,7 @@ import {
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { useAuth } from '@/context/useAuth';
 import {
   GoogleCalendarService,
@@ -48,7 +48,6 @@ import { HexColorField } from './HexColorField';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
-import { IconButton } from '@/components/common/IconButton';
 import { TEXT_SIZE_PRESET_OPTIONS } from '@/components/admin/textSizePresetOptions';
 
 interface CalendarConfigurationModalProps {
@@ -266,22 +265,18 @@ export const CalendarConfigurationModal: React.FC<
   };
 
   const header = (
-    <div className="px-6 py-3.5 flex items-center justify-between gap-3 bg-brand-blue-primary text-white rounded-t-2xl shrink-0">
-      <div className="flex items-center gap-3">
-        <div className="p-2 bg-white/15 rounded-xl text-white">
-          <CalendarIcon className="w-6 h-6" />
+    <ModalHeader
+      square={isCalendarConnected === false}
+      className="rounded-t-2xl"
+      leading={
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15">
+          <CalendarIcon className="h-5 w-5" />
         </div>
-        <div>
-          <h2 className="text-lg font-black text-white tracking-tight">
-            Calendar Administration
-          </h2>
-          <p className="text-xs text-white/80 font-medium uppercase tracking-wider">
-            Managed Proxy & Building Defaults
-          </p>
-        </div>
-      </div>
-      <div className="flex items-center gap-2">
-        {isCalendarConnected === false && (
+      }
+      title="Calendar Administration"
+      subtitle="Managed Proxy & Building Defaults"
+      actions={
+        isCalendarConnected === false && (
           <button
             {...tourFieldAttr(
               'admin.widget-config.field',
@@ -295,33 +290,27 @@ export const CalendarConfigurationModal: React.FC<
                 if (token) setIsCalendarConnected(true);
               })
             }
-            className="text-xxs font-black text-rose-500 hover:text-rose-600 uppercase tracking-widest px-3 py-1 bg-rose-50 rounded-lg transition-colors border border-rose-100 mr-2"
+            className="text-xxs font-black text-rose-500 hover:text-rose-600 uppercase tracking-widest px-3 py-1 bg-rose-50 rounded-lg transition-colors border border-rose-100"
           >
             Reconnect Google
           </button>
-        )}
-        <IconButton
-          icon={<X className="w-6 h-6" />}
-          label="Close"
-          variant="on-dark"
-          // no-tour-anchor: header X duplicates the anchored footer Close
-          onClick={onClose}
-        />
-      </div>
-    </div>
+        )
+      }
+      onClose={onClose}
+    />
   );
 
   const footer = (
-    <div className="flex items-center justify-between w-full">
+    <div className="flex w-full flex-wrap items-center justify-between gap-3">
       <SectionLabel as="p" tone="faint" space="none">
         {config.blockedDates.length} Blocked Dates •{' '}
         {currentBuildingConfig.events.length} Default Events
       </SectionLabel>
-      <div className="flex gap-3">
+      <div className="ml-auto flex flex-wrap justify-end gap-3">
         <button
           {...tourTypeAttr('admin.widget-config.close', 'calendar')}
           onClick={onClose}
-          className="px-6 py-2.5 rounded-2xl text-sm font-black text-slate-500 hover:bg-white transition-all border border-transparent hover:border-slate-200"
+          className="px-4 sm:px-6 py-2.5 rounded-2xl text-sm font-black text-slate-500 hover:bg-white transition-all border border-transparent hover:border-slate-200"
         >
           Cancel
         </button>
