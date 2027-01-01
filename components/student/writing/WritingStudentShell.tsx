@@ -17,6 +17,7 @@ import type { EditorDictation } from '@/utils/speechToText/types';
 import type { UnsentWriting, WritingNotice } from '@/hooks/useWritingPiece';
 import type { WritingPageView } from '@/utils/writingStudentView';
 import { sanitizeQuizResponse } from '@/utils/security';
+import { peerPlainText } from '@/utils/writingPeerText';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { PEER_STUDENT_STRINGS } from './peerReview/peerStrings';
 import { StudentPageShell } from '../StudentPageShell';
@@ -187,13 +188,10 @@ const noticeText = (
   }
 };
 
-const plainOf = (html: string): string => {
-  const el = document.createElement('div');
-  el.innerHTML = sanitizeQuizResponse(html);
-  for (const block of Array.from(el.querySelectorAll('p, li, br')))
-    block.after('\n');
-  return (el.textContent ?? '').replace(/\n{3,}/g, '\n\n').trim();
-};
+const plainOf = (html: string): string =>
+  peerPlainText(html)
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 
 const UnsentPanel: React.FC<{
   unsent: UnsentWriting;
@@ -228,7 +226,7 @@ const UnsentPanel: React.FC<{
             {S.unsentWhy[unsent.reason ?? 'unknown']} {S.unsentCopy}
           </p>
           <div
-            className="rich-text-content max-h-48 overflow-y-auto rounded-xl border border-amber-200 bg-white px-4 py-3 pb-4 text-sm text-slate-800 select-text"
+            className="rich-text-content student-writing max-h-48 overflow-y-auto rounded-xl border border-amber-200 bg-white px-4 py-3 pb-4 text-sm text-slate-800 select-text"
             onCopy={() => onCopy(document.getSelection()?.toString() ?? '')}
             dangerouslySetInnerHTML={{
               __html: sanitizeQuizResponse(unsent.html),
@@ -350,6 +348,7 @@ export const WritingStudentShell: React.FC<{
         disabled={!view.editable}
         dimWhenDisabled={false}
         light
+        headingsAndIndent
         allowInsert={piece.allowInsert}
         onCopyText={piece.onEditorCopy}
         blockContextMenu={piece.contextMenuOff}

@@ -23133,7 +23133,8 @@ export const TOUR_ANCHORS = {
   'student.quiz.written-format': {
     label: 'A formatting button on a written answer, keyed by button',
     perField: true,
-    keyPattern: 'quiz-student#(bold|italic|underline|bullets|numbers|equation)',
+    keyPattern:
+      'quiz-student#(bold|italic|underline|heading|subheading|bullets|numbers|outdent|indent|equation)',
     keyHint: 'quiz-student#bold for Bold',
   },
   'student.quiz.written-answer': {

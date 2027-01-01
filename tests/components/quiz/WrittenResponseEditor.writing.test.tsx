@@ -96,4 +96,35 @@ describe('WrittenResponseEditor writing hooks', () => {
     fireEvent(editor(), blocked);
     expect(blocked.defaultPrevented).toBe(true);
   });
+
+  it('offers headings and indent only when asked (D3)', () => {
+    vi.restoreAllMocks();
+    document.execCommand = vi.fn();
+    const onChange = vi.fn();
+    const { unmount } = render(
+      <WrittenResponseEditor
+        value="<p>My title</p>"
+        onChange={onChange}
+        questionKey="w"
+        headingsAndIndent
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Heading' }));
+    expect(onChange).toHaveBeenLastCalledWith('<h2>My title</h2>');
+    fireEvent.click(screen.getByRole('button', { name: 'Increase indent' }));
+    expect(onChange).toHaveBeenLastCalledWith(
+      '<blockquote><h2>My title</h2></blockquote>'
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Decrease indent' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Subheading' }));
+    expect(onChange).toHaveBeenLastCalledWith('<h3>My title</h3>');
+    unmount();
+    render(
+      <WrittenResponseEditor value="" onChange={vi.fn()} questionKey="q" />
+    );
+    expect(screen.queryByRole('button', { name: 'Heading' })).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'Increase indent' })
+    ).toBeNull();
+  });
 });
