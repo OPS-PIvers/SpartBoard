@@ -24,6 +24,20 @@ interface PageStripProps {
   subcollectionMigrated?: boolean;
 }
 
+const MENU_WIDTH = 280;
+const EDGE_GAP = 8;
+
+const menuAnchor = (trigger: HTMLElement) => {
+  const rect = trigger.getBoundingClientRect();
+  return {
+    bottom: window.innerHeight - rect.top + EDGE_GAP,
+    left: Math.max(
+      EDGE_GAP,
+      Math.min(rect.left, window.innerWidth - MENU_WIDTH - EDGE_GAP)
+    ),
+  };
+};
+
 const pageLabel = (page: DrawingPage, index: number): string => {
   const trimmed = page.title?.trim() ?? '';
   return trimmed === '' ? `Page ${index + 1}` : trimmed;
@@ -55,12 +69,8 @@ export const PageStrip: React.FC<PageStripProps> = ({
   }, []);
 
   const openAnchoredTo = (el: HTMLElement) => {
-    const rect = el.getBoundingClientRect();
     setIsOpen(true);
-    setAnchor({
-      bottom: window.innerHeight - rect.top + 8,
-      left: rect.left,
-    });
+    setAnchor(menuAnchor(el));
   };
 
   useEffect(() => {
@@ -71,11 +81,7 @@ export const PageStrip: React.FC<PageStripProps> = ({
         close();
         return;
       }
-      const rect = el.getBoundingClientRect();
-      setAnchor({
-        bottom: window.innerHeight - rect.top + 8,
-        left: rect.left,
-      });
+      setAnchor(menuAnchor(el));
     };
     window.addEventListener('scroll', onScrollOrResize, true);
     window.addEventListener('resize', onScrollOrResize);
@@ -185,10 +191,11 @@ export const PageStrip: React.FC<PageStripProps> = ({
               ref={popoverRef}
               tabIndex={-1}
               onKeyDown={handlePopoverKeyDown}
-              className="fixed z-2147483600 w-[280px] max-h-[60vh] flex flex-col rounded-xl bg-slate-900/95 backdrop-blur-md shadow-xl border border-white/10 overflow-hidden focus:outline-hidden"
+              className="fixed z-2147483600 max-h-[60vh] flex flex-col rounded-xl bg-slate-900/95 backdrop-blur-md shadow-xl border border-white/10 overflow-hidden focus:outline-hidden"
               style={{
                 bottom: `${anchor.bottom}px`,
                 left: `${anchor.left}px`,
+                width: `${MENU_WIDTH}px`,
               }}
             >
               <div className="px-3 py-2 text-xxs uppercase tracking-widest text-slate-400 border-b border-white/10">
