@@ -1,9 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TourRun } from '@/components/tours/tourRunLog';
 import { createRunRecorder } from './runRecorder';
+import type { SavedPosition } from './savedPosition';
 
-const recorder = () => {
-  const store = new Map<string, unknown>();
+const noPositions = {
+  save: () => Promise.resolve(),
+  drop: () => Promise.resolve(),
+};
+
+const recorder = (
+  store = new Map<string, unknown>(),
+  kept = new Map<string, { at: SavedPosition; run: TourRun }>()
+) => {
   const sent: TourRun[] = [];
   const r = createRunRecorder({
     load: <T>(k: string) => Promise.resolve(store.get(k) as T | undefined),
@@ -19,10 +27,28 @@ const recorder = () => {
       sent.push(structuredClone(run));
       return Promise.resolve();
     },
+    positions: {
+      save: (setId, at, run) => {
+        kept.set(setId, structuredClone({ at, run }));
+        return Promise.resolve();
+      },
+      drop: (setId) => {
+        kept.delete(setId);
+        return Promise.resolve();
+      },
+    },
   });
-  return { r, store, sent };
+  return { r, store, sent, kept };
 };
 
+const pages = ['p1', 'p2', 'p2', 'p2'];
+const stepPost = (stepIndex: number) => ({
+  type: 'web-tour/step' as const,
+  setId: 'set1',
+  stepIndex,
+  stepId: `s${stepIndex}`,
+  match: 'role' as const,
+});
 const locators = { a: { role: 'button', name: 'Save' } };
 
 beforeEach(() => {
@@ -35,7 +61,7 @@ afterEach(() => {
 describe('createRunRecorder', () => {
   it('records a run the extension opened: start, steps and done', async () => {
     const { r, sent, store } = recorder();
-    await r.begin('set1', 1700, locators);
+    await r.begin('set1', 1700, locators, pages);
     expect(sent.at(-1)).toMatchObject({ v: 1700, furthest: 0, done: false });
     expect(store.has('wt:run:set1')).toBe(true);
     await r.onPost({
@@ -57,14 +83,14 @@ describe('createRunRecorder', () => {
 
   it('records where the learner left', async () => {
     const { r, sent } = recorder();
-    await r.begin('set1', 1700, locators);
+    await r.begin('set1', 1700, locators, pages);
     await r.onPost({ type: 'web-tour/exit', setId: 'set1', stepIndex: 2 });
     expect(sent.at(-1)).toMatchObject({ done: false, exit: 2 });
   });
 
   it('continues a run after the worker restarts', async () => {
     const first = recorder();
-    await first.r.begin('set1', 1700, locators);
+    await first.r.begin('set1', 1700, locators, pages);
     const second = createRunRecorder({
       load: <T>(k: string) =>
         Promise.resolve(first.store.get(k) as T | undefined),
@@ -74,6 +100,7 @@ describe('createRunRecorder', () => {
         first.sent.push(run);
         return Promise.resolve();
       },
+      positions: noPositions,
     });
     await second.onPost({ type: 'web-tour/done', setId: 'set1' });
     expect(first.sent.at(-1)).toMatchObject({ v: 1700, done: true });
@@ -82,7 +109,7 @@ describe('createRunRecorder', () => {
   it("ignores tours it didn't open and check runs", async () => {
     const { r, sent } = recorder();
     await r.onPost({ type: 'web-tour/done', setId: 'other' });
-    await r.begin('set1', 1700, locators);
+    await r.begin('set1', 1700, locators, pages);
     const count = sent.length;
     await r.onPost({
       type: 'web-tour/check-end',
@@ -104,10 +131,70 @@ describe('createRunRecorder', () => {
 
   it('stops recording a tour that was handed over another way', async () => {
     const { r, sent } = recorder();
-    await r.begin('set1', 1700, locators);
+    await r.begin('set1', 1700, locators, pages);
     await r.forget('set1');
     const count = sent.length;
     await r.onPost({ type: 'web-tour/done', setId: 'set1' });
     expect(sent.length).toBe(count);
+  });
+
+  it('keeps the position at every step, and none at step 1', async () => {
+    const { r, kept } = recorder();
+    await r.begin('set1', 1700, locators, pages);
+    await r.onPost(stepPost(0));
+    expect(kept.size).toBe(0);
+    await r.onPost(stepPost(3));
+    expect(kept.get('set1')).toMatchObject({
+      at: { index: 3, first: 1, page: 'p2', steps: 4 },
+      run: { v: 1700, furthest: 3 },
+    });
+    await r.onPost(stepPost(0));
+    expect(kept.size).toBe(0);
+  });
+
+  it('keeps the position when the tab closes or the teacher stops, and drops it when the tour is done', async () => {
+    for (const type of ['web-tour/closed', 'web-tour/exit'] as const) {
+      const { r, kept, store } = recorder();
+      await r.begin('set1', 1700, locators, pages);
+      await r.onPost({ type, setId: 'set1', stepIndex: 2 });
+      expect(kept.get('set1')?.at.index).toBe(2);
+      expect(store.has('wt:run:set1')).toBe(false);
+      await r.onPost({ type: 'web-tour/done', setId: 'set1' });
+      expect(kept.size).toBe(0);
+    }
+  });
+
+  it('keeps saving the position after the worker restarts between steps', async () => {
+    const first = recorder();
+    await first.r.begin('set1', 1700, locators, pages);
+    await first.r.onPost(stepPost(1));
+    const second = recorder(first.store, first.kept);
+    await second.r.onPost(stepPost(2));
+    expect(first.kept.get('set1')?.at.index).toBe(2);
+  });
+
+  it('counts a resumed run as the same play, after Chrome restarted', async () => {
+    const first = recorder();
+    await first.r.begin('set1', 1700, locators, pages);
+    await first.r.onPost(stepPost(3));
+    const from = first.kept.get('set1')?.run;
+    vi.advanceTimersByTime(86_400_000);
+    const second = recorder(new Map(), first.kept);
+    await second.r.begin('set1', 1700, locators, pages, from);
+    expect(second.sent[0]).toMatchObject({
+      startedAt: first.sent[0].startedAt,
+      furthest: 3,
+    });
+    expect(first.kept.has('set1')).toBe(true);
+  });
+
+  it('drops the position when the tour starts over', async () => {
+    const { r, kept, sent } = recorder();
+    await r.begin('set1', 1700, locators, pages);
+    await r.onPost(stepPost(3));
+    vi.advanceTimersByTime(1000);
+    await r.begin('set1', 1700, locators, pages);
+    expect(kept.size).toBe(0);
+    expect(sent.at(-1)?.startedAt).not.toBe(sent[0].startedAt);
   });
 });

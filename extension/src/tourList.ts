@@ -1,3 +1,5 @@
+import { isTourStepIndex } from '@/components/tours/web/extensionProtocol';
+import type { SavedPosition } from './playback/savedPosition';
 import type { TourFailure } from './spartboardApi';
 
 export interface ListedTour {
@@ -94,9 +96,19 @@ export function toursForPanel(
 
 export type TourPanelMessage =
   | { type: 'tours/list'; refresh: boolean; ask: boolean }
-  | { type: 'tours/start'; setId: string; tabId: number | null }
+  | {
+      type: 'tours/start';
+      setId: string;
+      tabId: number | null;
+      stepIndex?: number;
+    }
+  | { type: 'tours/saved' }
   | { type: 'tours/steps'; setId: string }
   | { type: 'tours/update' };
+
+export type TourSavedReply =
+  | { ok: true; saved: Record<string, SavedPosition> }
+  | { ok: false; why: TourFailure };
 
 export type TourStartReply = { ok: true } | { ok: false; why: TourFailure };
 
@@ -110,17 +122,20 @@ export function parseTourPanelMessage(msg: unknown): TourPanelMessage | null {
     (msg.ask === undefined || typeof msg.ask === 'boolean')
   )
     return { type: 'tours/list', refresh: msg.refresh, ask: msg.ask === true };
+  if (msg.type === 'tours/saved') return { type: 'tours/saved' };
   if (msg.type === 'tours/update') return { type: 'tours/update' };
   if (
     msg.type === 'tours/start' &&
     typeof msg.setId === 'string' &&
     SET_ID.test(msg.setId) &&
-    (msg.tabId === null || Number.isInteger(msg.tabId))
+    (msg.tabId === null || Number.isInteger(msg.tabId)) &&
+    (msg.stepIndex === undefined || isTourStepIndex(msg.stepIndex))
   )
     return {
       type: 'tours/start',
       setId: msg.setId,
       tabId: msg.tabId as number | null,
+      ...(msg.stepIndex !== undefined ? { stepIndex: msg.stepIndex } : {}),
     };
   if (
     msg.type === 'tours/steps' &&

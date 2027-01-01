@@ -107,6 +107,23 @@ describe('tour list', () => {
       parseTourPanelMessage({ type: 'tours/start', setId: 'a', tabId: 1.5 })
     ).toBeNull();
     expect(parseTourPanelMessage({ type: 'tours/list' })).toBeNull();
+    const startAt = (stepIndex: unknown) =>
+      parseTourPanelMessage({
+        type: 'tours/start',
+        setId: 'set_1',
+        tabId: 4,
+        stepIndex,
+      });
+    expect(startAt(8)).toEqual({
+      type: 'tours/start',
+      setId: 'set_1',
+      tabId: 4,
+      stepIndex: 8,
+    });
+    for (const bad of [-1, 1.5, 501, '8']) expect(startAt(bad)).toBeNull();
+    expect(parseTourPanelMessage({ type: 'tours/saved' })).toEqual({
+      type: 'tours/saved',
+    });
     expect(
       parseTourPanelMessage({ type: 'tours/steps', setId: 'set_1' })
     ).toEqual({ type: 'tours/steps', setId: 'set_1' });
