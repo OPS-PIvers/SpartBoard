@@ -16,6 +16,7 @@ import {
   type TourAuthor,
 } from './tourAuthors';
 import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 export const TourAuthorsDialog: React.FC<{
   adminEmail: string;
@@ -130,9 +131,13 @@ export const TourAuthorsDialog: React.FC<{
           </p>
         )}
         {authors === null ? (
-          <div className="flex justify-center py-6">
-            <Spinner size="ml" tone="muted" label="Loading" />
-          </div>
+          <PageSkeleton
+            layout="list"
+            plain
+            padded={false}
+            toolbar={false}
+            rows={3}
+          />
         ) : authors.length === 0 ? (
           <p className="text-sm text-slate-600">No authors yet.</p>
         ) : (

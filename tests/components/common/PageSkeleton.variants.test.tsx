@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { PageSkeleton } from '@/components/common/PageSkeleton';
+import { PageSkeleton, WidgetSkeleton } from '@/components/common/PageSkeleton';
 
 const bones = (root: HTMLElement) =>
   Array.from(root.querySelectorAll<HTMLElement>('.animate-pl-sweep'));
@@ -25,5 +25,12 @@ describe('PageSkeleton variants', () => {
     render(<PageSkeleton layout="list" tone="dark" />);
     const all = bones(screen.getByRole('status'));
     expect(all.every((b) => b.classList.contains('bg-slate-700'))).toBe(true);
+  });
+
+  it('sizes the widget version from its container', () => {
+    render(<WidgetSkeleton label="Loading results" />);
+    const status = screen.getByRole('status', { name: 'Loading results' });
+    expect(status.style.containerType).toBe('size');
+    expect(bones(status)).toHaveLength(4);
   });
 });

@@ -6,7 +6,7 @@ import { isViewAsTab } from '@/utils/viewAsTab';
 import { OPERATOR_ORG_ID } from '@/functions/src/shared/organization';
 import { DISTRICT_SETTINGS_FEATURE } from '@/config/districtSettings';
 import { UnlicensedScreen } from '@/components/auth/UnlicensedScreen';
-import { Spinner } from '@/components/common/Spinner';
+import { LoaderMark } from '@/components/common/PageLoader';
 
 const ALLOWED_DOMAIN = '@orono.k12.mn.us';
 
@@ -61,10 +61,7 @@ export const SubsAuthGate: React.FC<Props> = ({ children }) => {
   if (loading || deciding || (user && allowed && !roleResolved)) {
     return (
       <PortalShell>
-        <div className="flex flex-col items-center gap-3 text-slate-500">
-          <Spinner size="lg" />
-          <span className="text-sm">Checking sign-in…</span>
-        </div>
+        <CheckingSignIn />
       </PortalShell>
     );
   }
@@ -128,10 +125,7 @@ export const SubsAuthGate: React.FC<Props> = ({ children }) => {
   if (!globalPermissionsLoaded) {
     return (
       <PortalShell>
-        <div className="flex flex-col items-center gap-3 text-slate-500">
-          <Spinner size="lg" />
-          <span className="text-sm">Checking sign-in…</span>
-        </div>
+        <CheckingSignIn />
       </PortalShell>
     );
   }
@@ -195,6 +189,16 @@ const PortalShell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
     <main className="flex-1 flex items-center justify-center px-8 pb-16">
       {children}
     </main>
+  </div>
+);
+
+const CheckingSignIn: React.FC = () => (
+  <div
+    role="status"
+    className="flex flex-col items-center gap-3 text-slate-500"
+  >
+    <LoaderMark />
+    <span className="text-sm">Checking sign-in…</span>
   </div>
 );
 

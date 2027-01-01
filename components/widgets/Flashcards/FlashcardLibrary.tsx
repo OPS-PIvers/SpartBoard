@@ -66,7 +66,7 @@ import { LibraryListLoading } from '@/components/common/library/LibraryListLoadi
 import { AuthContext } from '@/context/AuthContextValue';
 import { useAssignedRowLink } from '@/components/common/library/assigned/useAssignedRowLink';
 import { FLASHCARD_ROW_LINK } from '@/components/common/library/assigned/rowLinkSources';
-import { Spinner } from '@/components/common/Spinner';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 
 interface FlashcardLibraryProps {
   userId?: string;
@@ -392,14 +392,8 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
         onBulkPublish={onAssignmentPublishMany}
       />
     ) : assignmentsLoading ? (
-      <div
-        className="flex items-center justify-center text-slate-400"
-        style={{ padding: 'min(48px, 12cqmin)' }}
-      >
-        <Spinner
-          size="ml"
-          style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
-        />
+      <div style={{ height: 'min(160px, 40cqmin)' }}>
+        <WidgetSkeleton />
       </div>
     ) : tabAssignments.length === 0 ? (
       <ScaledEmptyState
@@ -719,27 +713,7 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
         assignmentsContent
       ) : loading ? (
         <LibraryListLoading>
-          <div
-            className="flex h-full flex-col items-center justify-center text-rose-600"
-            style={{ gap: 'min(10px, 2.5cqmin)' }}
-          >
-            <Spinner
-              size="ml"
-              style={{
-                width: 'min(30px, 8cqmin)',
-                height: 'min(30px, 8cqmin)',
-              }}
-            />
-            <span
-              className="font-bold"
-              style={{
-                fontSize:
-                  'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
-              }}
-            >
-              Loading flashcards…
-            </span>
-          </div>
+          <WidgetSkeleton label="Loading flashcards…" />
         </LibraryListLoading>
       ) : error ? (
         <div
