@@ -118,6 +118,24 @@ describe('the District library stays inside its admin’s district', () => {
     });
   });
 
+  it('stamps a bank’s content with its district only outside Orono', async () => {
+    const content = () =>
+      h.txSet.mock.calls
+        .filter((call: unknown[]) =>
+          (call[0] as Ref).path.startsWith('synced_question_banks/')
+        )
+        .map((call: unknown[]) => call[1]);
+    await publish();
+    expect(content()).toHaveLength(1);
+    expect(content()[0]).not.toHaveProperty('orgId');
+    h.txSet.mockClear();
+    h.orgId = 'lakeview';
+    await publish();
+    expect(content()).toEqual([
+      expect.objectContaining({ orgId: 'lakeview', districtItemId: 'bank-1' }),
+    ]);
+  });
+
   it('writes each district’s own index doc', async () => {
     await deleteDistrictLibraryItem('bank-1');
     expect(written('district_library_index/published')).toBeDefined();
