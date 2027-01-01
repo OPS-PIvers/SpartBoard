@@ -9,12 +9,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
-import type {
-  ClassRoster,
-  PassHold,
-  PeriodAccess,
-  PeriodAccessSessionFields,
-} from '@/types';
+import type { ClassRoster, PassHold, PeriodAccessSessionFields } from '@/types';
 import {
   usePeriodAccess,
   type PeriodAccessPatch,
@@ -64,7 +59,7 @@ export interface AssignmentWriter {
   closeClass: (
     assignmentId: string,
     key: string,
-    row: Partial<PeriodAccess>,
+    closedAt: number,
     holdForPasses: boolean
   ) => Promise<PassHold | null>;
   endOrHold: (assignmentId: string) => Promise<PassHold | null>;
@@ -420,12 +415,7 @@ export function useAssignmentClassActions(
       const { session, assignment: assignmentRef } = owned();
       if (writer && id) {
         const now = Date.now();
-        const held = await writer.closeClass(
-          id,
-          key,
-          closedRow(pa?.[key], now),
-          keepLiveForPasses
-        );
+        const held = await writer.closeClass(id, key, now, keepLiveForPasses);
         return { last: false, closedAt: now, held };
       }
       return runTransaction(db, async (tx) => {
@@ -467,7 +457,7 @@ export function useAssignmentClassActions(
         };
       });
     },
-    [owned, writer, id, pa, ended, keepLiveForPasses]
+    [owned, writer, id, ended, keepLiveForPasses]
   );
 
   const closeClass = useCallback(

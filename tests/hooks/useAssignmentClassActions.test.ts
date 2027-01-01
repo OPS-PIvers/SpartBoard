@@ -469,12 +469,7 @@ describe('useAssignmentClassActions with a server writer (Writing)', () => {
       return Promise.resolve();
     }),
     closeClass: vi.fn(
-      (
-        _id: string,
-        key: string,
-        _row: Partial<PeriodAccess>,
-        hold: boolean
-      ) => {
+      (_id: string, key: string, _closedAt: number, hold: boolean) => {
         sent.push(['closeClass', { key, hold }]);
         return Promise.resolve(hold ? HELD : null);
       }
@@ -542,20 +537,6 @@ describe('useAssignmentClassActions with a server writer (Writing)', () => {
     expect(sent).toEqual([['closeClass', { key: 'c1', hold: false }]]);
     expect(lifecycle.end).not.toHaveBeenCalled();
     noDirectWrites();
-  });
-
-  it('closing a paused class through the writer keeps when its pause began', async () => {
-    const x = setupWriter(
-      run({ periodAccess: { c1: row({ state: 'paused', pausedAt: 5 }) } }),
-      writingLifecycle()
-    );
-    await act(() => x.current.closeClass('c1'));
-    expect(writer.closeClass).toHaveBeenLastCalledWith(
-      'a1',
-      'c1',
-      { state: 'closed', closedAt: expect.any(Number) as number, pausedAt: 5 },
-      false
-    );
   });
 
   it('asks the server to hold the run for passes, and reports the hold', async () => {

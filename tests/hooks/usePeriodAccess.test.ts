@@ -508,7 +508,7 @@ describe('usePeriodAccess', () => {
       ...session,
       periodAccess: {
         a: period({ state: 'open' }),
-        b: period({ state: 'paused' }),
+        b: period({ state: 'paused', pausedAt: at(8, 10) }),
         ready: period({}),
         done: period({ closedAt: at(8, 0) }),
       },
@@ -527,6 +527,11 @@ describe('usePeriodAccess', () => {
     expect(send).toHaveBeenCalledWith({
       periodAccess: { a: row, b: row, ready: row },
     });
+    await act(() => result.current.pausePeriod('b'));
+    expect(send).toHaveBeenLastCalledWith({
+      periodAccess: { b: { state: 'paused', pausedAt: at(8, 30) } },
+    });
+    expect(runTransaction).not.toHaveBeenCalled();
     expect(writeBatch).not.toHaveBeenCalled();
   });
 
@@ -711,6 +716,31 @@ describe('usePeriodAccess', () => {
     (runTransaction as Mock).mockRejectedValueOnce(denied);
     await expect(result.current.closeAllPeriods()).rejects.toBe(denied);
     expect(commit).toHaveBeenCalledTimes(1);
+  });
+
+  it('queues the close after four seconds on a stalled connection and drops the late transaction', async () => {
+    let answer: (snap: unknown) => void = () => undefined;
+    let late: Promise<unknown> = Promise.resolve();
+    (runTransaction as Mock).mockImplementationOnce(
+      (_db: unknown, fn: (tx: unknown) => Promise<unknown>) => {
+        late = fn({
+          get: () => new Promise((resolve) => (answer = resolve)),
+          update,
+        });
+        return late;
+      }
+    );
+    const result = stalePaused();
+    const closing = result.current.closeAllPeriods();
+    await vi.advanceTimersByTimeAsync(3_999);
+    expect(commit).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    await closing;
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(fieldWrites('quiz_sessions/s1')).toHaveLength(1);
+    answer({ data: () => server });
+    await expect(late).rejects.toThrow();
+    expect(fieldWrites('quiz_sessions/s1')).toHaveLength(1);
   });
 
   it('credits a timed student from the pause when a class is paused, closed and reopened', async () => {

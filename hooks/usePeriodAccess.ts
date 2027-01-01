@@ -41,6 +41,7 @@ import { nextHold } from '@/utils/heldStudentTime';
 import { appendPauseSpan } from '@/utils/quizTimeLimit';
 
 const IDLE_REFRESH_CUTOFF_MS = 80 * 60 * 1000;
+const SAVED_ROWS_WAIT_MS = 4_000;
 export const EXTEND_MS = 10 * 60 * 1000;
 export const LET_IN_FALLBACK_MS = 30 * 60 * 1000;
 
@@ -332,13 +333,17 @@ export function usePeriodAccess(
   const writeFresh = useCallback(
     async (
       keys: readonly string[],
-      patchFor: (row: PeriodAccess) => Partial<PeriodAccess> | null
+      patchFor: (
+        row: PeriodAccess,
+        pauseRow: PeriodAccess | undefined
+      ) => Partial<PeriodAccess> | null
     ) => {
       if (!refs || !periodAccess || keys.length === 0) return;
       const rowsFrom = (saved: Record<string, PeriodAccess>) => {
         const rows: Record<string, Partial<PeriodAccess>> = {};
         for (const key of keys) {
-          const patch = saved[key] ? patchFor(saved[key]) : null;
+          const row = saved[key];
+          const patch = row ? patchFor(row, commit ? undefined : row) : null;
           if (patch) rows[key] = patch;
         }
         return rows;
@@ -347,18 +352,30 @@ export function usePeriodAccess(
         await write(rowsFrom(periodAccess));
         return;
       }
+      let gaveUp = false;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const stalled = new Promise<'stalled'>((resolve) => {
+        timer = setTimeout(() => {
+          gaveUp = true;
+          resolve('stalled');
+        }, SAVED_ROWS_WAIT_MS);
+      });
       try {
-        await runTransaction(db, async (tx) => {
+        const saving = runTransaction(db, async (tx) => {
           const saved = (await tx.get(refs.session)).data() as
             PeriodAccessSessionFields | undefined;
+          if (gaveUp) throw new Error('Queued from this tab instead');
           const rows = rowsFrom(saved?.periodAccess ?? periodAccess);
           for (const [key, patch] of Object.entries(rows))
             stage(tx, key, patch);
         });
+        if ((await Promise.race([saving, stalled])) !== 'stalled') return;
       } catch (err) {
         if (!isOfflineError(err)) throw err;
-        await write(rowsFrom(periodAccess));
+      } finally {
+        clearTimeout(timer);
       }
+      await write(rowsFrom(periodAccess));
     },
     [refs, periodAccess, commit, write, stage]
   );
@@ -366,24 +383,24 @@ export function usePeriodAccess(
   const pause = useCallback(
     async (keys: readonly string[]) => {
       const now = Date.now();
-      await writeFresh(keys, (row) => pausedRow(row, now));
+      await writeFresh(keys, (_row, pauseRow) => pausedRow(pauseRow, now));
     },
     [writeFresh]
   );
 
   const close = useCallback(
     async (keys: readonly string[], now = Date.now()) => {
-      await writeFresh(keys, (row) => closedRow(row, now));
+      await writeFresh(keys, (_row, pauseRow) => closedRow(pauseRow, now));
     },
     [writeFresh]
   );
 
   const closeAllPeriods = useCallback(async () => {
     const now = Date.now();
-    await writeFresh(Object.keys(periodAccess ?? {}), (row) =>
+    await writeFresh(Object.keys(periodAccess ?? {}), (row, pauseRow) =>
       row.state === 'closed' && row.closedAt != null
         ? null
-        : closedRow(row, now)
+        : closedRow(pauseRow, now)
     );
   }, [writeFresh, periodAccess]);
 
