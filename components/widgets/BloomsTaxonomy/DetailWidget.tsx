@@ -27,7 +27,7 @@ export const BloomsDetailWidget: React.FC<{ widget: WidgetData }> = ({
   widget,
 }) => {
   const { addWidget, removeWidget, addToast } = useDashboard();
-  const { featurePermissions } = useAuth();
+  const { featurePermissions, canAccessFeature } = useAuth();
 
   const config = widget.config as BloomsDetailConfig;
   const { level } = config;
@@ -93,7 +93,7 @@ export const BloomsDetailWidget: React.FC<{ widget: WidgetData }> = ({
       config: {
         content: formatted,
         bgColor: color + '22',
-        fontSize: 16,
+        ...(canAccessFeature('note-auto-text') ? {} : { fontSize: 16 }),
         fontColor: '#1e293b',
       },
     });

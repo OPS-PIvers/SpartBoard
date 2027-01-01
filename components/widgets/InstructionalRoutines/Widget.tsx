@@ -221,7 +221,7 @@ const InstructionalRoutinesBody: React.FC<{ widget: WidgetData }> = ({
   widget,
 }) => {
   const { updateWidget, addWidget } = useDashboard();
-  const { userGradeLevels } = useAuth();
+  const { userGradeLevels, canAccessFeature } = useAuth();
   const { routines: cloudRoutines } = useInstructionalRoutines();
 
   const ROUTINES = useMemo(() => {
@@ -490,7 +490,7 @@ const InstructionalRoutinesBody: React.FC<{ widget: WidgetData }> = ({
       config: {
         content,
         bgColor: '#ffffff',
-        fontSize: 16,
+        ...(canAccessFeature('note-auto-text') ? {} : { fontSize: 16 }),
       },
     });
   };

@@ -11,7 +11,11 @@ import type { ToolContext } from './activity';
 import { PAGE_SIZE, publicOrigin } from './config';
 import { BOARD_TEMPLATES } from '../shared/boardLayout/boardTemplates';
 import { SNAP_ZONE_LAYOUTS } from '../shared/boardLayout/snapZones';
-import { loadWidgetAccessContext, canUseWidget } from './boardConfig';
+import {
+  canAutoSizeNotes,
+  canUseWidget,
+  loadWidgetAccessContext,
+} from './boardConfig';
 import {
   LIBRARY_ITEM_KEYS,
   MAX_BOARDS_SCANNED,
@@ -132,6 +136,9 @@ const NOTES = [
   'About 20 widgets per board at most.',
 ];
 
+const AUTO_TEXT_NOTE =
+  'A note\'s text size: leave out fontSize and textSizePreset unless the teacher asks for a size. To make it fill its box, set textSizePreset to "auto".';
+
 const CHAINING = [
   'Quiz board: create_quiz, then put a Quiz widget with that quiz id on the board and a timer. Add a QR code only with a link the teacher gives you; the teacher assigns the quiz in Spartboard.',
   'Station rotation: a Stations widget with the station names, a timer set to the rotation length and Expectations for noise level.',
@@ -239,7 +246,9 @@ export async function buildBoardGuide(
   return {
     steps: GUIDE_STEPS,
     ask_the_teacher_only_for: TEACHER_QUESTIONS,
-    notes: NOTES,
+    notes: (await canAutoSizeNotes(access))
+      ? [...NOTES, AUTO_TEXT_NOTE]
+      : NOTES,
     chaining_examples: CHAINING,
     screen: screenOut(screen),
     templates: BOARD_TEMPLATES.map((t) => ({

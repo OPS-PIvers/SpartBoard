@@ -26,6 +26,7 @@ const detail = {
 
 const useBuildingDefaults = (defaults: BloomsTaxonomyBuildingConfig) => {
   vi.mocked(useAuth).mockReturnValue({
+    canAccessFeature: () => false,
     featurePermissions: [
       {
         widgetType: 'blooms-taxonomy',

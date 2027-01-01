@@ -214,7 +214,6 @@ export function createDefaultTextWidget(text: string): PasteResult {
         .replace(/>/g, '&gt;')
         .replace(/\n/g, '<br/>'),
       bgColor: '#fef3c7',
-      fontSize: 18,
     } as WidgetConfig,
   };
 }

@@ -6,6 +6,7 @@ export type GlobalFeature =
   | 'substitute-sharing'
   | 'sharp-video-backgrounds'
   | 'magic-layout'
+  | 'note-auto-text'
   | 'smart-paste'
   | 'smart-poll'
   | 'screen-recording'
