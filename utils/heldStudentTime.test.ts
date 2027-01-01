@@ -2,11 +2,14 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/config/firebase', () => ({ db: {} }));
 const getDocMock = vi.hoisted(() => vi.fn());
+const getDocsMock = vi.hoisted(() => vi.fn());
 const writeBatchMock = vi.hoisted(() => vi.fn());
 vi.mock('firebase/firestore', async (importOriginal) => ({
   ...(await importOriginal<typeof import('firebase/firestore')>()),
   doc: vi.fn(() => ({})),
+  collection: vi.fn(() => ({})),
   getDoc: getDocMock,
+  getDocs: getDocsMock,
   writeBatch: writeBatchMock,
   deleteField: () => ({ _delete: true }),
 }));
@@ -112,8 +115,10 @@ describe('cancelling a Schedule keeps passes students already had', () => {
 
   it('reads each pass before it is overwritten', async () => {
     getDocMock.mockResolvedValue({
-      get: (f: string) =>
-        f === 'studentAccess' ? { a: 900, b: 700 } : { a: 100 },
+      data: () => ({
+        studentAccess: { a: 900, b: 700 },
+        studentAccessFrom: { a: 100 },
+      }),
     });
     expect(await readPasses(docs, ['a', 'b', 'c'])).toEqual({
       a: { from: 100, until: 900 },
@@ -143,7 +148,9 @@ describe('the client batch restore path', () => {
   it('deletes the start for a pass with none and writes a numeric one back', async () => {
     const update = vi.fn();
     const commit = vi.fn(() => Promise.resolve());
-    writeBatchMock.mockReturnValue({ update, commit });
+    const set = vi.fn();
+    getDocMock.mockResolvedValue({ data: () => undefined });
+    writeBatchMock.mockReturnValue({ update, set, commit });
     await restorePasses(
       { ...clientDocs },
       { a: { from: null, until: 900 }, b: { from: 100, until: 700 }, c: null }
@@ -165,6 +172,17 @@ describe('the client batch restore path', () => {
     expect(at('studentAccessFrom', 'a')).toMatchObject({ _delete: true });
     expect(at('studentAccessFrom', 'b')).toBe(100);
     expect(at('studentAccess', 'c')).toMatchObject({ _delete: true });
+    expect(set.mock.calls.map((c) => c[1] as unknown)).toEqual([
+      {
+        studentAccess: { a: 900 },
+        studentAccessFrom: { a: { _delete: true } },
+      },
+      { studentAccess: { b: 700 }, studentAccessFrom: { b: 100 } },
+      {
+        studentAccess: { c: { _delete: true } },
+        studentAccessFrom: { c: { _delete: true } },
+      },
+    ]);
   });
 });
 
@@ -172,10 +190,14 @@ describe('a held quiz time and the times from Modifications', () => {
   const docs = quizPassDocs('t1', 'a1');
   const HOUR = 3_600_000;
   const stored = (data: Record<string, unknown>) =>
-    getDocMock.mockResolvedValue({ get: (f: string) => data[f] });
+    getDocMock.mockResolvedValue({ data: () => data });
   const written = async (run: () => Promise<void>) => {
     const update = vi.fn();
-    writeBatchMock.mockReturnValue({ update, commit: () => Promise.resolve() });
+    writeBatchMock.mockReturnValue({
+      update,
+      set: vi.fn(),
+      commit: () => Promise.resolve(),
+    });
     await run();
     const args = (update.mock.calls as unknown[][])[0];
     const i = args.findIndex(
@@ -223,5 +245,108 @@ describe('a held quiz time and the times from Modifications', () => {
     stored({ studentOwnTimes: { u: mark } });
     const prior = await readPasses(docs, ['u']);
     expect(await written(() => restorePasses(docs, prior))).toEqual(mark);
+  });
+});
+
+describe('a session that hides student times', () => {
+  const docs = quizPassDocs('t1', 'a1');
+  const run = async (write: () => Promise<void>) => {
+    const update = vi.fn();
+    const set = vi.fn();
+    getDocMock.mockResolvedValue({
+      data: () => ({ studentTimesHidden: true }),
+    });
+    getDocsMock.mockResolvedValue({ docs: [] });
+    writeBatchMock.mockReturnValue({
+      update,
+      set,
+      commit: () => Promise.resolve(),
+    });
+    await write();
+    return {
+      updates: (update.mock.calls as unknown[][]).map((c) => c.slice(1)),
+      docs: set.mock.calls.length,
+    };
+  };
+  const time = { from: 10, until: 20 };
+  const hold = { until: 20, students: { u: time } };
+
+  it('gets only when the hold ends from a held time', async () => {
+    expect(await run(() => setHeldStudentTime(docs, null, 'u', time))).toEqual({
+      updates: [[{ passHold: { until: 20 } }], [{ passHold: hold }]],
+      docs: 1,
+    });
+  });
+
+  it('gets only when the hold ends from a Schedule, and nothing from an undo', async () => {
+    expect(
+      await run(() => scheduleStudents(docs, { u: time }, { current: null }))
+    ).toEqual({
+      updates: [[{ passHold: { until: 20 } }], [{ passHold: hold }]],
+      docs: 1,
+    });
+    expect(await run(() => restorePasses(docs, { u: null }))).toEqual({
+      updates: [],
+      docs: 1,
+    });
+  });
+});
+
+describe('a teacher who is offline with no saved copy of the session', () => {
+  const docs = quizPassDocs('t1', 'a1');
+  const time = { from: 10, until: 20 };
+  const save = async (code: string, write: () => Promise<void>) => {
+    const update = vi.fn();
+    const set = vi.fn();
+    const commit = vi.fn(() => Promise.resolve());
+    getDocMock.mockRejectedValue(Object.assign(new Error(code), { code }));
+    writeBatchMock.mockReturnValue({ update, set, commit });
+    const failed = await write().then(
+      () => false,
+      () => true
+    );
+    const wrote = (field: string) =>
+      ((update.mock.calls as unknown[][])[0] ?? []).some(
+        (a) => a instanceof FieldPath && a.isEqual(new FieldPath(field, 'u'))
+      );
+    return {
+      failed,
+      commits: commit.mock.calls.length,
+      onSession: wrote('studentAccess'),
+      dropsOwnTimes: wrote('studentOwnTimes'),
+      docs: set.mock.calls.length,
+    };
+  };
+  const queued = {
+    failed: false,
+    commits: 1,
+    onSession: true,
+    dropsOwnTimes: false,
+    docs: 1,
+  };
+
+  it.each([
+    ['a held time', () => setHeldStudentTime(docs, null, 'u', time)],
+    [
+      'a Schedule',
+      () => scheduleStudents(docs, { u: time }, { current: null }),
+    ],
+    ['an undo', () => restorePasses(docs, { u: null })],
+  ])('still queues %s', async (_name, write) => {
+    expect(await save('unavailable', write)).toEqual(queued);
+  });
+
+  it('saves nothing when the read is refused', async () => {
+    expect(
+      await save('permission-denied', () =>
+        scheduleStudents(docs, { u: time }, { current: null })
+      )
+    ).toMatchObject({ failed: true, commits: 0 });
+  });
+
+  it('does not guess about own times when it removes a held time', async () => {
+    expect(
+      await save('unavailable', () => setHeldStudentTime(docs, null, 'u', null))
+    ).toMatchObject({ failed: true, commits: 0 });
   });
 });

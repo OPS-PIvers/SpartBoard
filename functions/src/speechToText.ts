@@ -14,6 +14,7 @@ import { ownWindowInForce } from './shared/studentWindow';
 import { isExcludedFrom } from './permissionExclusion';
 import { SESSION_COLLECTION_BY_KIND } from './studentAssignmentTargets';
 import { invalid } from './utils/invalid';
+import { withQuizStudentTimes } from './quizStudentTimes';
 
 type Firestore = admin.firestore.Firestore;
 
@@ -331,7 +332,12 @@ async function assigningTeacher(
     .doc(typeof sessionId === 'string' && sessionId ? sessionId : assignmentId)
     .get();
   if (!session.exists) return null;
-  const data = session.data() ?? {};
+  const data = await withQuizStudentTimes(
+    session.ref,
+    session.data() ?? {},
+    undefined,
+    uid
+  );
   if (typeof data.teacherUid === 'string' && data.teacherUid !== teacherUid)
     return null;
   if (

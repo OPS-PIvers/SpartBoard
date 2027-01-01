@@ -4,6 +4,13 @@ import { safeErr } from './safeLog';
 import { allClassesClosed, pendingPasses, type PassHold } from './heldPasses';
 import { ownTimesChanges } from './quizOwnTimes';
 import { writePassChanges } from './quizPassWrites';
+import { setStudentTimeDocs, withQuizStudentTimes } from './quizStudentTimes';
+import { workedAfterPass } from './shared/passWindows';
+import {
+  readsStudentTimeDocs,
+  sessionPassHold,
+  type StudentTimePatch,
+} from './shared/studentTimeDocs';
 
 const MAX_PER_RUN = 200;
 
@@ -26,6 +33,7 @@ interface EndWrites {
   session: unknown[];
   assignment: Data | null;
   indexStatus: string | null;
+  times?: Record<string, StudentTimePatch>;
 }
 
 interface KindSpec {
@@ -84,24 +92,35 @@ export const HELD_KINDS: Record<HeldKind, KindSpec> = {
           )
         : new Set<string>();
       const passes: unknown[] = [];
-      for (const uid of reopened)
+      const times: Record<string, StudentTimePatch> = {};
+      for (const uid of reopened) {
+        const worked = workedAfterPass(s, uid, at);
         passes.push(
           FP('studentAccess', uid),
           del(),
           FP('studentAccessFrom', uid),
-          del()
+          del(),
+          ...(worked ? [FP('studentWorked', uid), worked] : [])
         );
+        times[uid] = {
+          studentAccess: del(),
+          studentAccessFrom: del(),
+          reopenedFor: del(),
+          ...(worked ? { studentWorked: worked } : {}),
+        };
+      }
       return {
+        times,
         session: [
           ...pairs({
             status: 'ended',
             endedAt: at,
             autoProgressAt: null,
             revealedAnswers: del(),
-            reopenedFor: del(),
+            ...(readsStudentTimeDocs(s) ? {} : { reopenedFor: del() }),
             passHold: del(),
           }),
-          ...passes,
+          ...(readsStudentTimeDocs(s) ? [] : passes),
         ],
         assignment: {
           status: 'inactive',
@@ -233,9 +252,9 @@ async function processHeld(
   ref: Ref
 ): Promise<Step> {
   return db.runTransaction(async (tx) => {
-    const fresh = await tx.get(ref);
-    const data = fresh.data();
-    if (!data || data.passHold == null) return null;
+    const stored = (await tx.get(ref)).data();
+    if (!stored || stored.passHold == null) return null;
+    const data = await withQuizStudentTimes(ref, stored, tx);
     const teacherUid = isDocId(data.teacherUid) ? data.teacherUid : null;
     const assignmentRef = await assignmentRefFor(
       db,
@@ -266,7 +285,7 @@ async function processHeld(
     if (s.kind === 'end' && spec === HELD_KINDS.quiz && assignmentRef) {
       const own = ownTimesChanges(data, assignment, now);
       if (own && [...own.passes.values()].some((p) => p && p.until > now)) {
-        await writePassChanges(tx, ref, assignmentRef, data.reopenedFor, own);
+        await writePassChanges(tx, ref, assignmentRef, data, own);
         return 'wait';
       }
     }
@@ -275,13 +294,14 @@ async function processHeld(
       if (assignment && assignmentRef)
         tx.update(assignmentRef, { passHold: del() });
     } else if (s.kind === 'wait') {
-      tx.update(ref, { passHold: s.hold });
+      tx.update(ref, { passHold: sessionPassHold(data, s.hold) });
       if (assignment && assignmentRef)
         tx.update(assignmentRef, { passHold: s.hold });
     } else {
       const w = spec.end(data, assignment, Date.now());
       const [first, firstValue, ...rest] = w.session;
       tx.update(ref, first as admin.firestore.FieldPath, firstValue, ...rest);
+      if (w.times) setStudentTimeDocs(tx, ref, w.times);
       if (assignment && assignmentRef && w.assignment)
         tx.update(assignmentRef, w.assignment);
       if (indexRef && indexMine && w.indexStatus)

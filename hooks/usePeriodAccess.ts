@@ -11,11 +11,15 @@ import {
   runTransaction,
   serverTimestamp,
   Timestamp,
-  updateDoc,
   where,
   writeBatch,
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
+import { letInRecord } from '@/functions/src/shared/passWindows';
+import {
+  readsStudentTimeDocs,
+  sessionPassHold,
+} from '@/functions/src/shared/studentTimeDocs';
 import { useAuth } from '@/context/useAuth';
 import type {
   ClassRoster,
@@ -38,6 +42,7 @@ import {
 import { isOfflineError } from '@/utils/offlineError';
 import { getServerNow } from '@/utils/serverTime';
 import { nextHold } from '@/utils/heldStudentTime';
+import { setStudentTimeDocs, updateStudentPass } from '@/utils/studentTimeDocs';
 import { appendPauseSpan } from '@/utils/quizTimeLimit';
 
 const IDLE_REFRESH_CUTOFF_MS = 80 * 60 * 1000;
@@ -172,7 +177,8 @@ async function endReopenFor(
   refs: PeriodRefs,
   sessionId: string,
   uid: string,
-  keepOwnTimes: boolean
+  keepOwnTimes: boolean,
+  hidden: boolean
 ): Promise<void> {
   const snap = await getDocs(
     query(
@@ -181,18 +187,27 @@ async function endReopenFor(
     )
   );
   const batch = writeBatch(db);
-  batch.update(
-    refs.session,
-    new FieldPath('studentAccess', uid),
-    deleteField(),
-    new FieldPath('studentAccessFrom', uid),
-    deleteField(),
-    ...(keepOwnTimes
-      ? []
-      : [new FieldPath('studentOwnTimes', uid), deleteField()]),
-    new FieldPath('reopenedFor'),
-    arrayRemove(uid)
-  );
+  setStudentTimeDocs(batch, refs.session, {
+    [uid]: {
+      studentAccess: deleteField(),
+      studentAccessFrom: deleteField(),
+      ...(keepOwnTimes ? {} : { studentOwnTimes: deleteField() }),
+      reopenedFor: deleteField(),
+    },
+  });
+  if (!hidden)
+    batch.update(
+      refs.session,
+      new FieldPath('studentAccess', uid),
+      deleteField(),
+      new FieldPath('studentAccessFrom', uid),
+      deleteField(),
+      ...(keepOwnTimes
+        ? []
+        : [new FieldPath('studentOwnTimes', uid), deleteField()]),
+      new FieldPath('reopenedFor'),
+      arrayRemove(uid)
+    );
   if (refs.assignment)
     batch.update(
       refs.assignment,
@@ -429,11 +444,11 @@ export function usePeriodAccess(
       if (!refs || !hold || commit) return;
       const next = nextHold(hold, uid, pass, Date.now());
       const batch = writeBatch(db);
-      batch.update(refs.session, { passHold: next });
+      batch.update(refs.session, { passHold: sessionPassHold(session, next) });
       if (refs.assignment) batch.update(refs.assignment, { passHold: next });
       await batch.commit();
     },
-    [refs, session?.passHold, commit]
+    [refs, session, commit]
   );
 
   const perClassRows = useCallback(
@@ -455,29 +470,27 @@ export function usePeriodAccess(
         letInUntil(rows, rosters ?? [], featurePermissions, Date.now());
       if (commit) await commit({ studentAccess: { [uid]: until } });
       else if (sessionCollection === 'quiz_sessions') {
-        const now = getServerNow();
-        const prior = session?.studentLetIn?.[uid];
-        const running =
-          !!prior &&
-          prior.until === session?.studentAccess?.[uid] &&
-          prior.until > now &&
-          session?.studentAccessFrom?.[uid] == null;
-        await updateDoc(
+        await updateStudentPass(
           refs.session,
-          new FieldPath('studentAccess', uid),
-          until,
-          new FieldPath('studentAccessFrom', uid),
-          deleteField(),
-          new FieldPath('studentLetIn', uid),
-          { at: running && prior ? prior.at : now, until }
+          sessionCollection,
+          uid,
+          {
+            studentAccess: until,
+            studentAccessFrom: deleteField(),
+            studentLetIn: letInRecord(session, uid, until, getServerNow()),
+          },
+          session
         );
       } else
-        await updateDoc(
+        await updateStudentPass(
           refs.session,
-          new FieldPath('studentAccess', uid),
-          until,
-          new FieldPath('studentAccessFrom', uid),
-          deleteField()
+          sessionCollection,
+          uid,
+          {
+            studentAccess: until,
+            studentAccessFrom: deleteField(),
+          },
+          session
         );
       await refreshHold(uid, { from: null, until });
     },
@@ -491,9 +504,7 @@ export function usePeriodAccess(
       commit,
       refreshHold,
       sessionCollection,
-      session?.studentLetIn,
-      session?.studentAccess,
-      session?.studentAccessFrom,
+      session,
     ]
   );
 
@@ -520,17 +531,26 @@ export function usePeriodAccess(
         sessionCollection === 'quiz_sessions' &&
         (session?.reopenedFor ?? []).includes(uid)
       )
-        await endReopenFor(refs, sessionId, uid, keepOwnTimes);
+        await endReopenFor(
+          refs,
+          sessionId,
+          uid,
+          keepOwnTimes,
+          readsStudentTimeDocs(session)
+        );
       else
-        await updateDoc(
+        await updateStudentPass(
           refs.session,
-          new FieldPath('studentAccess', uid),
-          time ? time.until : deleteField(),
-          new FieldPath('studentAccessFrom', uid),
-          time ? time.from : deleteField(),
-          ...(!time && !keepOwnTimes && session?.studentOwnTimes?.[uid]
-            ? [new FieldPath('studentOwnTimes', uid), deleteField()]
-            : [])
+          sessionCollection,
+          uid,
+          {
+            studentAccess: time ? time.until : deleteField(),
+            studentAccessFrom: time ? time.from : deleteField(),
+            ...(!time && !keepOwnTimes && session?.studentOwnTimes?.[uid]
+              ? { studentOwnTimes: deleteField() }
+              : {}),
+          },
+          session
         );
       await refreshHold(uid, time);
     },
@@ -542,10 +562,7 @@ export function usePeriodAccess(
       refreshHold,
       sessionId,
       sessionCollection,
-      session?.reopenedFor,
-      session?.studentAccess,
-      session?.studentAccessFrom,
-      session?.studentOwnTimes,
+      session,
     ]
   );
 
