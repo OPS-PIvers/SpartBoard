@@ -261,6 +261,7 @@ import {
   readNewestSavedRoom,
   withoutNdptItems,
 } from '@/utils/widgetSettingsDefaults';
+import { newNoteText, withoutNoteSize } from '@/utils/newNoteText';
 import { getAdminBuildingConfig as getAdminBuildingConfigPure } from '@/utils/adminBuildingConfig';
 import { seedMaterialsConfig } from '@/utils/materialsPreferences';
 import { isBetaUser } from '@/utils/betaAccess';
@@ -6656,6 +6657,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     ]
   );
 
+  const noteAutoTextOn = !!canAccessFeature?.('note-auto-text');
   const needMaterialsSyncOn = !!canAccessFeature?.('need-do-put-then-redesign');
   const materialsAdminConfig = featurePermissions.find(
     (p) => p.widgetType === 'materials'
@@ -6937,7 +6939,11 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
                     ...seedMaterialsConfig(materialsPreferences),
                     ...overrides?.config,
                   }
-                : overrides?.config
+                : newNoteText(
+                    noteAutoTextOn && type === 'text',
+                    [adminConfig, savedWidgetConfigs?.[type]],
+                    overrides?.config
+                  )
             ),
           });
           const overrodePixels =
@@ -6996,6 +7002,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     },
     [
       activeId,
+      noteAutoTextOn,
       getNewWidgetBaseConfig,
       materialsPreferences,
       noteBoardItemPick,
@@ -7162,7 +7169,14 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
               defaults.config,
               adminConfig,
               savedWidgetConfigs?.[item.type],
-              sanitizedInputConfig
+              newNoteText(
+                noteAutoTextOn && item.type === 'text',
+                [adminConfig, savedWidgetConfigs?.[item.type]],
+                withoutNoteSize(
+                  noteAutoTextOn && item.type === 'text',
+                  sanitizedInputConfig
+                )
+              )
             );
 
             const newWidgetId = crypto.randomUUID();
@@ -7292,7 +7306,13 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         })
       );
     },
-    [activeId, getNewWidgetBaseConfig, savedWidgetConfigs, recordHistory]
+    [
+      activeId,
+      getNewWidgetBaseConfig,
+      savedWidgetConfigs,
+      recordHistory,
+      noteAutoTextOn,
+    ]
   );
 
   const removeWidget = useCallback(

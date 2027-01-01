@@ -1195,7 +1195,7 @@ export interface TextConfig {
   fontSize: number;
   fontFamily?: string;
   fontColor?: string;
-  textSizePreset?: TextSizePreset;
+  textSizePreset?: TextSizePreset | 'auto';
   verticalAlign?: 'top' | 'center' | 'bottom';
 }
 

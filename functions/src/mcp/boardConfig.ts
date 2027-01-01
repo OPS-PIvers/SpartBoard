@@ -15,6 +15,7 @@ import {
   loadWidgetSchemas,
 } from './widgetConfigValidator';
 import { isRecord } from '../utils/guards';
+import { AUTO_TEXT_SIZE, newNoteUsesAutoText } from '../shared/noteAutoText';
 
 type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
@@ -30,6 +31,7 @@ export interface WidgetAccessContext {
   materialsPreferences?: Doc;
   timeToolStartSeconds?: number;
   cache?: {
+    autoNoteText?: Promise<boolean>;
     tier?: Promise<string>;
     beta?: Map<string, Promise<boolean>>;
     pkg?: Promise<DistrictPackage | null>;
@@ -173,11 +175,25 @@ export async function canUseWidget(
   return { ok: true };
 }
 
+export async function canAutoSizeNotes(
+  ctx: WidgetAccessContext
+): Promise<boolean> {
+  const { isGlobalFeatureGranted } = await import('../featureGrant');
+  const cache = (ctx.cache ??= {});
+  return (cache.autoNoteText ??= isGlobalFeatureGranted(
+    ctx.db,
+    'note-auto-text',
+    ctx.email,
+    ctx.uid
+  ));
+}
+
 export interface WidgetConfigSources {
   buildingDefaults?: Doc;
   savedAppearance?: Doc;
   materialsPreferences?: Doc;
   timerStartSeconds?: number;
+  autoNoteText?: boolean;
 }
 
 export function widgetConfigSources(
@@ -210,7 +226,24 @@ export function widgetConfigSources(
 export type BuiltWidgetConfig =
   { ok: true; config: Doc } | { ok: false; errors: string[] };
 
+const fixedNoteSize = (claude: Doc, config: Doc): Doc =>
+  'fontSize' in claude &&
+  !('textSizePreset' in claude) &&
+  config.textSizePreset === AUTO_TEXT_SIZE
+    ? { ...config, textSizePreset: 'medium' }
+    : config;
+
+const noteTextLayer = (claude: Doc, sources: WidgetConfigSources): Doc =>
+  sources.autoNoteText &&
+  newNoteUsesAutoText(
+    [sources.buildingDefaults, sources.savedAppearance],
+    claude
+  )
+    ? { ...claude, textSizePreset: AUTO_TEXT_SIZE }
+    : claude;
+
 export function reconcile(type: string, claude: Doc, config: Doc): Doc {
+  if (type === 'text') return fixedNoteSize(claude, config);
   if (type !== 'time-tool') return config;
   const touchesTimer = 'duration' in claude || 'mode' in claude;
   if (!touchesTimer || 'elapsedTime' in claude) return config;
@@ -248,7 +281,9 @@ export function buildWidgetConfig(
           ),
           ...checked.settings,
         }
-      : checked.settings
+      : type === 'text'
+        ? noteTextLayer(checked.settings, sources)
+        : checked.settings
   );
   return {
     ok: true,

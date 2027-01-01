@@ -1,5 +1,6 @@
 import type React from 'react';
 import {
+  ALargeSmall,
   Italic,
   CircleDot,
   KeyRound,
@@ -2236,6 +2237,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     description:
       'Teachers link words in To-Dos tasks and Text notes. A link opens a web page, a widget or an item from their library.',
     previewWidgets: ['checklist', 'text'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'note-auto-text': {
+    label: 'Auto text size on notes',
+    icon: ALargeSmall,
+    description:
+      'New Text notes size their words to fit the box. Picking a size in settings turns it off. Notes already on boards keep their size.',
+    previewWidgets: ['text', 'blooms-taxonomy', 'instructionalRoutines'],
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',

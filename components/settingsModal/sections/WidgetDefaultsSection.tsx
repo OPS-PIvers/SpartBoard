@@ -8,6 +8,7 @@ import { FONTS } from '@/config/fonts';
 import {
   FONT_COLOR_PRESETS,
   NOTE_COLOR_PRESETS,
+  AUTO_TEXT_SIZE_STEP,
   TEXT_SIZE_PRESETS,
   WINDOW_BACKGROUND_PRESETS,
 } from '@/config/widgetAppearance';
@@ -38,8 +39,9 @@ function formatValue(key: string, value: unknown): string {
   }
   if (key === 'textSizePreset') {
     return (
-      TEXT_SIZE_PRESETS.find((preset) => preset.id === value)?.label ??
-      String(value)
+      [AUTO_TEXT_SIZE_STEP, ...TEXT_SIZE_PRESETS].find(
+        (preset) => preset.id === value
+      )?.label ?? String(value)
     );
   }
   if (typeof value === 'string' && HEX_RE.test(value)) {

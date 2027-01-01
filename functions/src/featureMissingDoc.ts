@@ -135,6 +135,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'flashcard-matching',
   'library-copy-links',
   'starter-board',
+  'note-auto-text',
 ];
 
 export const PUBLIC_MISSING_DOC_FEATURES: Readonly<

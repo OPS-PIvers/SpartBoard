@@ -9,6 +9,7 @@ const bringToFrontSpy = vi.fn();
 const access = {
   routineGuide: false,
   readOnly: false,
+  autoText: false,
   boardWidgets: [] as { id: string; type: string }[],
 };
 vi.mock('@/context/useDashboard', () => ({
@@ -27,6 +28,7 @@ vi.mock('@/context/useAuth', () => ({
     isAdmin: false,
     user: { uid: 'teacher' },
     userGradeLevels: [],
+    canAccessFeature: () => access.autoText,
     canAccessWidget: (type: string) =>
       type === 'routineGuide' ? access.routineGuide : true,
   }),
@@ -100,6 +102,26 @@ describe('InstructionalRoutinesWidget', () => {
         }),
       })
     );
+  });
+});
+
+describe('Notes made from Blooms resources', () => {
+  it.each([
+    [false, { fontSize: 16 }],
+    [true, {}],
+  ])('with Auto text size %s sets %o', (on, size) => {
+    access.autoText = on;
+    addWidgetSpy.mockClear();
+    render(<InstructionalRoutinesWidget widget={mockBloomsWidget} />);
+    fireEvent.click(screen.getByRole('button', { name: /Key Words/i }));
+    access.autoText = false;
+    expect(addWidgetSpy).toHaveBeenCalledWith('text', {
+      config: {
+        content: expect.any(String),
+        bgColor: '#ffffff',
+        ...size,
+      },
+    });
   });
 });
 

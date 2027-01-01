@@ -13,6 +13,7 @@ import {
   SETTINGS_DEFAULT_PRESET_KEY,
 } from '@/utils/widgetSettingsDefaults';
 import { useAuth } from '@/context/useAuth';
+import { newNoteStyleDefaults } from '@/utils/newNoteText';
 import {
   WidgetAccentContext,
   widgetDialogAccent,
@@ -424,18 +425,22 @@ export const SettingsDrawerHost: React.FC = () => {
 
   const openType = open ? widget.type : null;
   const savedDefault = openType ? savedWidgetConfigs[openType] : undefined;
+  const noteAutoTextOn =
+    openType === 'text' && canAccessFeature('note-auto-text');
   const styleDefaults = useMemo(
     () =>
       openType
         ? {
-            widgetDefaults: WIDGET_DEFAULTS[openType]?.config as
-              Record<string, unknown> | undefined,
-            buildingConfig: getAdminBuildingConfig(
-              openType,
-              featurePermissions,
-              selectedBuildings
+            ...newNoteStyleDefaults(
+              noteAutoTextOn,
+              WIDGET_DEFAULTS[openType]?.config,
+              getAdminBuildingConfig(
+                openType,
+                featurePermissions,
+                selectedBuildings
+              ),
+              savedDefault
             ),
-            saved: savedDefault as Record<string, unknown> | undefined,
             onSave: (config: Record<string, unknown>) =>
               saveWidgetDefault(openType, config),
           }
@@ -446,6 +451,7 @@ export const SettingsDrawerHost: React.FC = () => {
       selectedBuildings,
       savedDefault,
       saveWidgetDefault,
+      noteAutoTextOn,
     ]
   );
 

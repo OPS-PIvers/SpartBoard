@@ -108,6 +108,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'music-my-songs',
   'need-do-put-then-redesign',
   'noise-meter-pro',
+  'note-auto-text',
   'ocr',
   'org-admin-writes',
   'page-frame',

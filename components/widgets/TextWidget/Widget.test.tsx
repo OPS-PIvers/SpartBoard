@@ -105,6 +105,18 @@ describe('TextWidget', () => {
     expect(screen.getByText('Hello World')).toBeInTheDocument();
   });
 
+  it('scales a picked size with the box', () => {
+    render(<TextWidget widget={mockWidget} />);
+    expect(
+      screen.getByText('Hello World').closest('.rich-text-content')
+    ).toHaveAttribute(
+      'style',
+      expect.stringMatching(
+        /font-size: calc\(min\(18px, 9cqmin\) \* var\(--widget-text-scale, 1\)\)/
+      )
+    );
+  });
+
   it('shows toolbar when selected', async () => {
     vi.mocked(useIsWidgetSelected).mockReturnValue(true);
     render(<TextWidget widget={mockWidget} />);
