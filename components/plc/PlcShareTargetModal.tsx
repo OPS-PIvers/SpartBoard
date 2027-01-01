@@ -11,7 +11,6 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import type { FolderShareMode } from '@/components/common/library/folderShare';
 import { IconButton } from '@/components/common/IconButton';
-import { Spinner } from '@/components/common/Spinner';
 
 export interface PlcShareFolderOptions {
   mode: FolderShareMode;
@@ -88,6 +87,7 @@ export const PlcShareTargetModal: React.FC<PlcShareTargetModalProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const stopSyncButton = (plcId: string) => (
     <Button
+      isLoading={stoppingId === plcId}
       {...tourAttr('plc-share.stop-sync')}
       type="button"
       variant="quiet"
@@ -96,7 +96,6 @@ export const PlcShareTargetModal: React.FC<PlcShareTargetModalProps> = ({
       disabled={submitting || stoppingId != null}
       onClick={() => void stopSync(plcId)}
     >
-      {stoppingId === plcId && <Spinner size="xs" />}
       {t('plcDashboard.shareTargetModal.stopSync', {
         defaultValue: 'Stop syncing',
       })}
@@ -298,6 +297,7 @@ export const PlcShareTargetModal: React.FC<PlcShareTargetModalProps> = ({
           </Button>
           {canShare && (
             <Button
+              isLoading={submitting}
               {...tourAttr('plc-share.submit')}
               type="button"
               onClick={() => void handleSubmit()}
@@ -306,7 +306,6 @@ export const PlcShareTargetModal: React.FC<PlcShareTargetModalProps> = ({
               textCase="sentence"
               size="sm"
             >
-              {submitting && <Spinner size="xs" />}
               {t('plcDashboard.shareTargetModal.submit', {
                 defaultValue: 'Share',
               })}

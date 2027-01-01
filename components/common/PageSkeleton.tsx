@@ -43,6 +43,8 @@ const Bone: React.FC<{ className: string; style?: React.CSSProperties }> = ({
   />
 );
 
+export const SkeletonBone = Bone;
+
 const W1 = ['w-40', 'w-32', 'w-44', 'w-36', 'w-28', 'w-40', 'w-32', 'w-36'];
 const W2 = ['w-24', 'w-28', 'w-20', 'w-24', 'w-32', 'w-20', 'w-28', 'w-24'];
 const ROWS = W1.length;

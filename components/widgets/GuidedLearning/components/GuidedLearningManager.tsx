@@ -1470,9 +1470,17 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
       visibleTabs={visibleTabs}
       assignedLayout={assignedOn}
       counts={{
-        library: allEntries.length,
-        active: assignedOn ? undefined : activeAssignments.length,
-        archive: assignedOn ? undefined : archivedAssignments.length,
+        library: loading || buildingLoading ? null : allEntries.length,
+        active: assignedOn
+          ? undefined
+          : assignmentsLoading
+            ? null
+            : activeAssignments.length,
+        archive: assignedOn
+          ? undefined
+          : assignmentsLoading
+            ? null
+            : archivedAssignments.length,
       }}
       tabLabels={isViewOnly ? { active: 'Shared' } : undefined}
       primaryAction={tab === 'library' ? primaryAction : undefined}

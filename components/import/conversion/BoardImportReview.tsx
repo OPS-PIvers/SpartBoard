@@ -12,7 +12,6 @@ import {
   AI_CONVERSION_TRUNCATED_NOTE,
 } from '@/utils/import/aiConversion';
 import type { BoardPlan } from '@/utils/import/boardConversion';
-import { Spinner } from '@/components/common/Spinner';
 
 const BOARD_WAIT_MS = 2000;
 
@@ -89,6 +88,7 @@ export const BoardImportReview: React.FC<BoardImportReviewProps> = ({
         Cancel
       </Button>
       <Button
+        isLoading={creating}
         type="button"
         onClick={() => void handleCreate()}
         disabled={creating || !name.trim() || outward.locked}
@@ -97,7 +97,6 @@ export const BoardImportReview: React.FC<BoardImportReviewProps> = ({
         textCase="sentence"
         shape="xl"
       >
-        {creating && <Spinner size="sm" />}
         Create board
       </Button>
     </div>

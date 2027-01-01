@@ -9,7 +9,6 @@ import { useFirstRun } from '@/hooks/useFirstRun';
 import { useTourRunning } from '@/components/tours/tourState';
 import { tourAttr } from '@/config/tourAnchors';
 import { IconButton } from '@/components/common/IconButton';
-import { Spinner } from '@/components/common/Spinner';
 
 const DISMISS_DURATION_MS = 5 * 60 * 1000;
 const DISMISS_STORAGE_KEY = 'spart_drive_banner_dismissed_until';
@@ -137,13 +136,14 @@ export const DriveDisconnectBanner: React.FC = () => {
 
         <div className="flex items-center gap-1.5 shrink-0">
           <Button
+            isLoading={isConnecting}
             {...tourAttr('drive.reconnect')}
             onClick={() => void handleConnect()}
             disabled={isConnecting}
             type="button"
             size="sm"
           >
-            {isConnecting ? <Spinner size="xxs" /> : 'Connect'}
+            Connect
           </Button>
 
           <IconButton

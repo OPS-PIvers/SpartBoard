@@ -1,6 +1,6 @@
 import React, { ButtonHTMLAttributes } from 'react';
 import { pieceMarker } from '@/utils/pieceMarker';
-import { Spinner } from './Spinner';
+import { BusyLabel } from './BusyLabel';
 
 export type ButtonVariant =
   | 'primary'
@@ -121,22 +121,10 @@ export const Button: React.FC<ButtonProps> = ({
       aria-busy={isLoading || undefined}
       {...props}
     >
-      {isLoading ? (
-        <span className="relative inline-flex items-center justify-center gap-[inherit]">
-          <span className="inline-flex items-center justify-center gap-[inherit] opacity-0">
-            {icon}
-            {children}
-          </span>
-          <span className="absolute inset-0 flex items-center justify-center">
-            <Spinner size="sm" />
-          </span>
-        </span>
-      ) : (
-        <>
-          {icon}
-          {children}
-        </>
-      )}
+      <BusyLabel busy={isLoading}>
+        {icon}
+        {children}
+      </BusyLabel>
     </button>
   );
 };

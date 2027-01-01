@@ -56,12 +56,7 @@ Done in AB-788 and AB-806. A new row uses `components/common/rowOpen.ts`: the op
 
 ## Findings: layout shift
 
-- **Selection bars.** The first tick pushes the list down, 60px in the Quiz library. `common/library/BulkActionBar.tsx` (10 users), `QuizResults.tsx`, `WritingResultsView.tsx`, `FlashcardResultsScreen.tsx`. Put the bar in the toolbar or header row.
-- **Student quiz.** Pictures with no reserved space (`QuizStimulusView.tsx`, `passage/PassageBlocks.tsx`, `paper/StudentPaperCrop.tsx`, `paper/StudentPaperPages.tsx`), the math box arriving late (`QuizStudentApp.tsx`, `FibMultiBlankInput.tsx`), save errors and the word limit moving Submit (`QuizStudentApp.tsx`).
-- **Assignments hub.** `AssignmentDetailPane.tsx` swaps the whole pane for four bars on each row click. Keep the header, load only the roster.
-- **Quiz editor.** Banners in `QuizEditor.tsx` push questions down.
-- **Buttons.** `EditorModalShell.tsx` Save, and about 25 `{busy && <Spinner/>}Label` buttons. Use `Button` with `isLoading`, which holds its width since step 1.
-- **Smaller.** Agenda arriving late on `StudentLandingV2.tsx`, tab counts going from 0, bold on the selected row in `AssignedSplit.tsx`, the late Getting Started row in the menu.
+- **Pictures.** `QuizStimulusView.tsx`, `passage/PassageBlocks.tsx`, `paper/StudentPaperCrop.tsx` and `paper/StudentPaperPages.tsx` reserve only a fixed height while a picture loads. The fix stores each picture's width and height when the teacher adds it.
 
 ## Findings: page frame and loading
 

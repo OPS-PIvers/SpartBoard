@@ -317,13 +317,13 @@ export const NotesTab: React.FC<{
             />
             <div className="flex flex-wrap items-center gap-3">
               <Button
+                isLoading={busy}
                 type="submit"
                 disabled={busy || editing.text.trim() === ''}
                 {...anchors.editSave}
                 textCase="sentence"
                 className="min-h-[40px]"
               >
-                {busy && <Spinner size="sm" />}
                 Save
               </Button>
               <button
@@ -444,13 +444,13 @@ export const NotesTab: React.FC<{
               </p>
             )}
             <Button
+              isLoading={busy && !replyTo && !editing}
               type="submit"
               disabled={!canSave}
               {...anchors.save}
               textCase="sentence"
               className="min-h-[40px] ml-auto"
             >
-              {busy && !replyTo && !editing && <Spinner size="sm" />}
               Save note
             </Button>
           </div>
@@ -474,6 +474,7 @@ export const NotesTab: React.FC<{
             </div>
           </div>
           <Button
+            isLoading={busy}
             type="button"
             disabled={busy}
             onClick={() => void connect()}
@@ -481,7 +482,6 @@ export const NotesTab: React.FC<{
             textCase="sentence"
             className="min-h-[40px]"
           >
-            {busy && <Spinner size="sm" />}
             Connect Google Drive
           </Button>
           {error && (
@@ -582,13 +582,13 @@ export const NotesTab: React.FC<{
                         />
                         <div className="flex flex-wrap items-center gap-3">
                           <Button
+                            isLoading={busy}
                             type="submit"
                             disabled={busy || reply.trim() === ''}
                             {...anchors.replySave}
                             textCase="sentence"
                             className="min-h-[40px]"
                           >
-                            {busy && <Spinner size="sm" />}
                             Save reply
                           </Button>
                           <button

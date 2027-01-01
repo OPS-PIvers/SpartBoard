@@ -42,7 +42,6 @@ import { Modal } from '@/components/common/Modal';
 import { moveUpPatches, nextLibraryOrder } from './libraryOrder';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
-import { Spinner } from '@/components/common/Spinner';
 
 interface PdfLibraryModalProps {
   onClose: () => void;
@@ -651,6 +650,7 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
               Cancel
             </Button>
             <Button
+              isLoading={saving}
               {...tourAttr('admin.pdf-library.save')}
               onClick={handleSave}
               disabled={
@@ -662,17 +662,8 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
               shape="xl"
               className="flex-1"
             >
-              {saving ? (
-                <>
-                  <Spinner size="sm" />
-                  Saving…
-                </>
-              ) : (
-                <>
-                  <Save className="w-4 h-4" />
-                  {editingId ? 'Update PDF' : 'Publish PDF'}
-                </>
-              )}
+              <Save className="w-4 h-4" />
+              {editingId ? 'Update PDF' : 'Publish PDF'}
             </Button>
           </div>
         </div>

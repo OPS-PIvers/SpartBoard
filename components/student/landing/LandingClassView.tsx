@@ -14,6 +14,7 @@ import type { LandingClass } from './types';
 import { landingTabs, panelId, tabId } from './tabs';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import type { StudentLandingLayoutProps } from '@/components/student/landing/StudentLandingLayout';
+import { ClassViewSkeleton } from './ClassViewSkeleton';
 
 interface LandingClassViewProps extends Pick<
   StudentLandingLayoutProps,
@@ -29,6 +30,7 @@ interface LandingClassViewProps extends Pick<
   | 'onLockedClick'
   | 'onOpenGradeOnly'
   | 'classTop'
+  | 'classTopPending'
 > {
   cls: LandingClass;
   doneCount: number;
@@ -49,6 +51,7 @@ export const LandingClassView: React.FC<LandingClassViewProps> = ({
   onLockedClick,
   onOpenGradeOnly,
   classTop,
+  classTopPending,
 }) => {
   const head = (
     <div>
@@ -66,6 +69,22 @@ export const LandingClassView: React.FC<LandingClassViewProps> = ({
     !p.resources.length &&
     !p.done.length &&
     !p.expired.length;
+  if (classTopPending) {
+    const pendingRows = {
+      assignments: p.work.length,
+      resources: p.resources.length,
+      completed: p.done.length,
+    }[tab];
+    return (
+      <>
+        {head}
+        <div className="mt-5 flex flex-col gap-4">
+          <LiveBanner rows={p.live} classNameOf={() => undefined} />
+          <ClassViewSkeleton rows={pendingRows} />
+        </div>
+      </>
+    );
+  }
   if (empty && !gradesEnabled) {
     return (
       <>

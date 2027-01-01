@@ -3,7 +3,6 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Octagon } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
-import { Spinner } from '@/components/common/Spinner';
 
 interface QuizStopScreenProps {
   nextPart: number;
@@ -47,6 +46,7 @@ export const QuizStopScreen: React.FC<QuizStopScreenProps> = ({
       </h1>
       {ready ? (
         <Button
+          isLoading={starting}
           {...tourAttr('student.quiz.part-start')}
           type="button"
           onClick={() => void start()}
@@ -56,7 +56,6 @@ export const QuizStopScreen: React.FC<QuizStopScreenProps> = ({
           shape="xl"
           className="mt-2 mb-8"
         >
-          {starting && <Spinner size="md" />}
           {t('quizParts.start', 'Start Part {{part}}', { part })}
         </Button>
       ) : (

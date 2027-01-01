@@ -158,6 +158,7 @@ export const FocusHoursRow: React.FC = () => {
             })}
           </span>
           <Button
+            isLoading={saving}
             type="button"
             {...tourAttr('admin.previews.focus-hours-save')}
             onClick={() => void save()}
@@ -165,7 +166,6 @@ export const FocusHoursRow: React.FC = () => {
             textCase="sentence"
             size="xs"
           >
-            {saving && <Spinner size="xs" />}
             Save
           </Button>
         </span>

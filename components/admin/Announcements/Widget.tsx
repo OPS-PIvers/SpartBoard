@@ -77,7 +77,6 @@ import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplic
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
 import { IconButton } from '@/components/common/IconButton';
-import { Spinner } from '@/components/common/Spinner';
 
 const ANNOUNCEMENT_WIDGET_TYPES: WidgetType[] = [
   'text',
@@ -1750,13 +1749,13 @@ export const AnnouncementsManager: React.FC = () => {
               Cancel
             </Button>
             <Button
+              isLoading={saving}
               {...tourAttr('admin.announcements.form-save')}
               onClick={() => void handleSave()}
               disabled={saving}
               type="button"
               textCase="sentence"
             >
-              {saving && <Spinner size="sm" />}
               {editingId ? 'Save Changes' : 'Create Announcement'}
             </Button>
           </div>

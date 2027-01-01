@@ -16,7 +16,6 @@ import { shownCourseRows } from '@/utils/schoologyShownCourseRows';
 
 import { AddLink } from '@/components/common/AddLink';
 import { Select } from '@/components/common/Select';
-import { Spinner } from '@/components/common/Spinner';
 interface ToolColumnPushDialogProps {
   data: ToolColumnCategoriesData;
   sessionId: string;
@@ -336,6 +335,7 @@ export const ToolColumnPushDialog: React.FC<ToolColumnPushDialogProps> = ({
                   )}
                   <div className="flex items-center gap-2">
                     <Button
+                      isLoading={e.creating}
                       type="button"
                       disabled={!rowsValid || e.creating}
                       onClick={() => void handleCreate(s)}
@@ -347,7 +347,6 @@ export const ToolColumnPushDialog: React.FC<ToolColumnPushDialogProps> = ({
                       textCase="sentence"
                       size="sm"
                     >
-                      {e.creating && <Spinner size="xxs" />}
                       Create categories
                     </Button>
                     <button

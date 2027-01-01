@@ -655,9 +655,17 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
       tabLabels={{ archive: 'Completed' }}
       assignedLayout={assignedOn}
       counts={{
-        library: sets.length,
-        active: assignedOn ? undefined : activeAssignments.length,
-        archive: assignedOn ? undefined : endedAssignments.length,
+        library: loading ? null : sets.length,
+        active: assignedOn
+          ? undefined
+          : assignmentsLoading
+            ? null
+            : activeAssignments.length,
+        archive: assignedOn
+          ? undefined
+          : assignmentsLoading
+            ? null
+            : endedAssignments.length,
       }}
       primaryAction={
         tab === 'library'
