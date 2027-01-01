@@ -5,7 +5,7 @@ import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { WidgetLayout } from '@/components/widgets/WidgetLayout';
 import { tourAttr } from '@/config/tourAnchors';
 import { useFirst5Url } from './hooks/useFirst5Url';
-import { Spinner } from '@/components/common/Spinner';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 
 export const First5Widget: React.FC<{ widget: WidgetData }> = ({
   widget: _widget,
@@ -13,23 +13,7 @@ export const First5Widget: React.FC<{ widget: WidgetData }> = ({
   const { url, error, isLoading } = useFirst5Url();
 
   if (isLoading) {
-    return (
-      <WidgetLayout
-        padding="p-0"
-        content={
-          <div className="w-full h-full flex items-center justify-center">
-            <Spinner
-              size="ml"
-              style={{
-                width: 'min(32px, 8cqmin)',
-                height: 'min(32px, 8cqmin)',
-              }}
-              className="text-slate-300"
-            />
-          </div>
-        }
-      />
-    );
+    return <WidgetLayout padding="p-0" content={<WidgetSkeleton />} />;
   }
 
   if (!url) {

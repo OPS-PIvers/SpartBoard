@@ -29,7 +29,7 @@ import { tourAttr } from '@/config/tourAnchors';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { IconButton } from '@/components/common/IconButton';
-import { Spinner } from '@/components/common/Spinner';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 
 interface GradeDraft {
   rubricScores: WrittenAnswerRubricScore[];
@@ -345,10 +345,7 @@ export const ProjectGrader: React.FC<ProjectGraderProps> = ({
 
         <section className="overflow-y-auto bg-white">
           {loading ? (
-            <p className="flex items-center gap-2 p-6 text-sm text-slate-500">
-              <Spinner size="sm" />
-              Loading grades…
-            </p>
+            <WidgetSkeleton label="Loading grades…" />
           ) : (
             <div className="flex flex-col gap-4 p-6">
               <div>
