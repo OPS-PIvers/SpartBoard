@@ -8,6 +8,7 @@ import {
 } from './shared/passWindows';
 import { isForeignPointer } from './shared/pointerOwnership';
 import { pendingArtifactsWithoutArchive } from './pendingTakes';
+import { withQuizStudentTimes } from './quizStudentTimes';
 
 type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
@@ -292,7 +293,15 @@ export async function stampTurnIn(
     const ref = sessionRef.collection('responses').doc(docId);
     let overTime = false;
     if (kind === 'quiz' && after.timeUp !== true) {
-      const session = (await sessionRef.get()).data();
+      const stored = (await sessionRef.get()).data();
+      const session =
+        stored &&
+        (await withQuizStudentTimes(
+          sessionRef,
+          stored,
+          undefined,
+          after.studentUid
+        ));
       overTime = !!session && (await isOverTime(db, session, after, eventAt));
     }
     const claimed = stableKey(after[CLAIMED[kind]]);

@@ -1,6 +1,7 @@
-import { collection, getDocs } from 'firebase/firestore';
+import { collection, getDocsFromServer } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { db, functions } from '@/config/firebase';
+import type { AttemptCopyInfo } from '@/functions/src/shared/quizAttemptCopies';
 import { timestampMillis } from '@/utils/quizTimeLimit';
 
 export interface ExpectedQuizAttempt {
@@ -9,16 +10,11 @@ export interface ExpectedQuizAttempt {
   backTo: number | null;
 }
 
-export interface SavedQuizAttempt {
-  n: number;
-  submittedAt: number | null;
-}
-
 export async function loadSavedQuizAttempts(
   sessionId: string,
   responseKey: string
-): Promise<SavedQuizAttempt[]> {
-  const snap = await getDocs(
+): Promise<AttemptCopyInfo[]> {
+  const snap = await getDocsFromServer(
     collection(
       db,
       'quiz_sessions',
@@ -32,6 +28,7 @@ export async function loadSavedQuizAttempts(
     const copy = d.data();
     return {
       n: Number(copy.n) || Number(d.id),
+      closed: copy.closed === true,
       submittedAt: timestampMillis(copy.submittedAt),
     };
   });

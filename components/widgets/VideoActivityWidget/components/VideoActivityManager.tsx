@@ -117,7 +117,7 @@ import type { FolderDeleteActions } from '@/components/common/library/FolderSide
 import type { VideoActivityLifecycle } from '../videoActivityLifecycle';
 import { VideoActivityAssignedTab } from './VideoActivityAssignedTab';
 import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
-import { Spinner } from '@/components/common/Spinner';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 
 export interface VideoActivityAssignExtras extends Pick<
   VideoAssignStepperResult,
@@ -822,24 +822,7 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
   if (loading) {
     return (
       <LibraryListLoading>
-        <div
-          className="flex items-center justify-center h-full text-brand-blue-primary"
-          style={{ gap: 'min(8px, 2cqmin)' }}
-        >
-          <Spinner
-            size="ml"
-            style={{ width: 'min(20px, 5cqmin)', height: 'min(20px, 5cqmin)' }}
-          />
-          <span
-            className="font-medium"
-            style={{
-              fontSize:
-                'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
-            }}
-          >
-            Loading activities…
-          </span>
-        </div>
+        <WidgetSkeleton label="Loading activities…" />
       </LibraryListLoading>
     );
   }
@@ -1074,23 +1057,8 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
   ): React.ReactElement => {
     if (assignmentsLoading) {
       return (
-        <div
-          className="flex items-center justify-center text-brand-blue-primary"
-          style={{ padding: 'min(40px, 10cqmin) 0', gap: 'min(8px, 2cqmin)' }}
-        >
-          <Spinner
-            size="ml"
-            style={{ width: 'min(20px, 5cqmin)', height: 'min(20px, 5cqmin)' }}
-          />
-          <span
-            className="font-medium"
-            style={{
-              fontSize:
-                'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
-            }}
-          >
-            Loading assignments…
-          </span>
+        <div style={{ height: 'min(160px, 40cqmin)' }}>
+          <WidgetSkeleton label="Loading assignments…" />
         </div>
       );
     }

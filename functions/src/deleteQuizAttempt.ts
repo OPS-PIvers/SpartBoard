@@ -27,6 +27,7 @@ import {
   restorePatch,
 } from './quizAttemptHistory';
 import { MAX_RETRY_AGE_MS } from './retryBudget';
+import { earlierAttemptCopies } from './shared/quizAttemptCopies';
 import { isFiniteNumber, isRecord } from './utils/guards';
 
 type Firestore = admin.firestore.Firestore;
@@ -66,17 +67,12 @@ function parseExpectedAttempt(raw: unknown): ExpectedAttempt | null {
   };
 }
 
-const isClosed = (copy: Doc): boolean => copy.closed === true;
-
 const missedItsClose = (copy: Doc, now: number): boolean =>
   isFiniteNumber(copy.eventAt) && now - copy.eventAt > MAX_RETRY_AGE_MS;
 
-const deletedBelow = (live: Doc, top: number, gone: number): number[] => {
+const listedDeletions = (live: Doc): number[] => {
   const listed: unknown = live[DELETED_ATTEMPTS_FIELD];
-  const before = Array.isArray(listed) ? listed.filter(isFiniteNumber) : [];
-  return [...new Set([...before, gone])]
-    .filter((n) => n < top)
-    .sort((a, b) => a - b);
+  return Array.isArray(listed) ? listed.filter(isFiniteNumber) : [];
 };
 
 const attemptsChanged = () =>
@@ -116,7 +112,12 @@ export async function handleDeleteQuizAttempt(
       await tx.get(liveRef.collection(QUIZ_ATTEMPTS_SUBCOLLECTION))
     ).docs
       .map((d) => ({ ref: d.ref, data: d.data() ?? {} }))
-      .map((c) => ({ ...c, n: Number(c.data.n) || Number(c.ref.id) || 0 }));
+      .map((c) => ({
+        ...c,
+        n: Number(c.data.n) || Number(c.ref.id) || 0,
+        closed: c.data.closed === true,
+        submittedAt: toMillis(c.data.submittedAt),
+      }));
     const list = await tx.get(listRef);
     const studentUid =
       typeof live.studentUid === 'string' ? live.studentUid : '';
@@ -151,42 +152,51 @@ export async function handleDeleteQuizAttempt(
     let keep: (n: number) => boolean;
     let nowOn: number;
     if (attempt === latest) {
-      const back = copies
-        .filter(
-          (c) =>
-            c.n < latest && (isClosed(c.data) || missedItsClose(c.data, now))
-        )
-        .sort((a, b) => b.n - a.n)[0];
-      if (copies.some((c) => c.n > (back?.n ?? 0) && c.n < latest))
-        throw attemptsChanged();
+      const earlier = earlierAttemptCopies(
+        {
+          latest,
+          completed: live.status === 'completed',
+          submittedAt: toMillis(live.submittedAt),
+          unlocked: live.unlocked === true,
+          unlockedAt: toMillis(live.unlockedAt),
+        },
+        copies
+      );
+      const back = earlier[0];
       if (!back)
         throw new HttpsError(
           'failed-precondition',
           'No earlier attempt is saved.'
         );
+      if (!back.closed && !missedItsClose(back.data, now))
+        throw attemptsChanged();
       if (expected?.backTo != null && expected.backTo !== back.n)
         throw attemptsChanged();
-      const stillCounted = latest - 1 - back.n;
+      const discarded = count(live[DISCARDED_ATTEMPTS_FIELD]);
+      const used = latest - 1 + discarded;
+      const completed = Math.max(1, Math.min(back.n, used));
+      const stillCounted = Math.max(0, used - completed);
       tx.update(liveRef, {
-        ...restorePatch(back.data, back.n),
-        [DELETED_ATTEMPTS_FIELD]: deletedBelow(live, back.n, attempt),
-        ...(stillCounted > 0
-          ? {
-              [DISCARDED_ATTEMPTS_FIELD]:
-                count(live[DISCARDED_ATTEMPTS_FIELD]) + stillCounted,
-            }
+        ...restorePatch(back.data, completed),
+        [DELETED_ATTEMPTS_FIELD]: listedDeletions(live).filter(
+          (n) => n < completed
+        ),
+        ...(stillCounted !== discarded
+          ? { [DISCARDED_ATTEMPTS_FIELD]: stillCounted }
           : {}),
         unlockKind: admin.firestore.FieldValue.delete(),
         ...(typeof live.scoredOnSubmitAttempt === 'number' &&
-        live.scoredOnSubmitAttempt > back.n
-          ? { scoredOnSubmitAttempt: back.n }
+        live.scoredOnSubmitAttempt > completed
+          ? { scoredOnSubmitAttempt: completed }
           : {}),
       });
       tx.update(back.ref, {
         closed: admin.firestore.FieldValue.delete(),
         eventAt: now,
       });
-      for (const c of copies) if (c.n > back.n) tx.delete(c.ref);
+      const kept = new Set(earlier.map((c) => c.n));
+      const own = copies.filter((c) => !kept.has(c.n));
+      for (const c of own) tx.delete(c.ref);
       if (ledgerRef && ledger?.exists && live.status === 'completed')
         tx.update(ledgerRef, {
           completedAttempts: Math.max(
@@ -194,15 +204,19 @@ export async function handleDeleteQuizAttempt(
             count(ledger.data()?.completedAttempts) - 1
           ),
         });
-      keep = (n) => n <= back.n;
-      nowOn = back.n;
+      keep = (n) => n <= back.n && !own.some((c) => c.n === n);
+      nowOn = completed;
     } else if (attempt < latest) {
-      const gone = copies.find((c) => c.n === attempt && isClosed(c.data));
+      const gone = copies.find((c) => c.n === attempt && c.closed);
       if (!gone)
         throw new HttpsError('not-found', 'That attempt is not saved.');
       tx.delete(gone.ref);
       tx.update(liveRef, {
-        [DELETED_ATTEMPTS_FIELD]: deletedBelow(live, latest, attempt),
+        [DELETED_ATTEMPTS_FIELD]: [
+          ...new Set([...listedDeletions(live), attempt]),
+        ]
+          .filter((n) => n < latest)
+          .sort((a, b) => a - b),
       });
       keep = (n) => n !== attempt;
       nowOn = latest;

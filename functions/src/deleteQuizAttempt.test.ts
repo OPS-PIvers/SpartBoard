@@ -31,6 +31,7 @@ import {
   liveAttemptNumber,
   type DeleteAttemptCaller,
 } from './deleteQuizAttempt';
+import { applyAttemptWrite } from './quizAttemptHistory';
 import { __resetGradeIndexEnabledCache } from './gradebook/gradeIndex';
 import { makeStubFirestore, type StubData } from './testing/stubFirestore';
 
@@ -405,6 +406,119 @@ describe('handleDeleteQuizAttempt', () => {
     });
   });
 
+  describe('a copy that saves after its attempt was passed over', () => {
+    const ANSWERS = (answer: string) => [{ questionId: 'q1', answer }];
+
+    async function replay() {
+      const stub = makeStubFirestore({
+        [SESSION]: {
+          teacherUid: 't1',
+          assignmentId: 'qs1',
+          classIds: ['c1'],
+          publicQuestions: [],
+        },
+        'users/t1/quiz_assignments/qs1': { questionSnapshot: [] },
+      });
+      let at = Date.now() + 60_000;
+      const put = (patch: StubData) => {
+        const before = stub.store.get(RESPONSE);
+        const after = { ...before, ...patch };
+        stub.store.set(RESPONSE, after);
+        at += 1000;
+        const eventAt = at;
+        return () =>
+          applyAttemptWrite(stub.db as unknown as Db, {
+            sessionId: 'qs1',
+            responseKey: 'u1',
+            before,
+            after,
+            eventAt,
+          });
+      };
+      const submit = (n: number, answer: string) =>
+        put({
+          studentUid: 'u1',
+          classId: 'c1',
+          status: 'completed',
+          completedAttempts: n,
+          answers: ANSWERS(answer),
+          submittedAt: at,
+        });
+      const retake = () =>
+        put({ status: 'joined', answers: [], submittedAt: null });
+
+      await submit(1, 'first')();
+      await retake()();
+      const lateSubmit = submit(2, 'second');
+      const lateClose = retake();
+      await expect(call(stub, 3)).resolves.toEqual({ current: 1 });
+      await lateSubmit();
+      await lateClose();
+      await retake()();
+      await submit(2, 'newest')();
+      return { stub, submit, retake };
+    }
+
+    const savedAnswers = (stub: ReturnType<typeof seed>) =>
+      [1, 2, 3, 4].map(
+        (n) =>
+          (
+            stub.store.get(COPY(n))?.answers as { answer: string }[] | undefined
+          )?.[0].answer
+      );
+
+    it('brings back the newest submission and never traps the teacher', async () => {
+      const { stub, submit, retake } = await replay();
+      expect(savedAnswers(stub)).toEqual([
+        'first',
+        'second',
+        'newest',
+        undefined,
+      ]);
+      await retake()();
+      await expect(call(stub, 3)).resolves.toEqual({ current: 3 });
+      expect(stub.store.get(RESPONSE)).toMatchObject({
+        status: 'completed',
+        completedAttempts: 3,
+        discardedAttempts: 0,
+        answers: ANSWERS('newest'),
+      });
+      expect(savedAnswers(stub)).toEqual([
+        'first',
+        'second',
+        'newest',
+        undefined,
+      ]);
+      await retake()();
+      await submit(4, 'fourth')();
+      await expect(call(stub, 4)).resolves.toEqual({ current: 3 });
+      await expect(call(stub, 3)).resolves.toEqual({ current: 2 });
+      expect(stub.store.get(RESPONSE)?.answers).toEqual(ANSWERS('second'));
+      expect(savedAnswers(stub)).toEqual([
+        'first',
+        'second',
+        undefined,
+        undefined,
+      ]);
+    });
+
+    it('deletes only the submitted newest attempt when it is the live one', async () => {
+      const { stub } = await replay();
+      await expect(call(stub, 2)).resolves.toEqual({ current: 2 });
+      expect(stub.store.get(RESPONSE)).toMatchObject({
+        answers: ANSWERS('second'),
+        completedAttempts: 2,
+        discardedAttempts: 0,
+      });
+      expect(savedAnswers(stub)).toEqual([
+        'first',
+        'second',
+        undefined,
+        undefined,
+      ]);
+    });
+  });
+
   it('refuses when no earlier attempt is saved', async () => {
     const stub = makeStubFirestore({
       [SESSION]: { teacherUid: 't1' },
@@ -421,6 +535,7 @@ describe('handleDeleteQuizAttempt', () => {
       studentUid: 'u1',
       status: 'completed',
       completedAttempts: 1,
+      submittedAt: T,
     });
     await expect(call(stub, 3)).rejects.toMatchObject({ code: 'not-found' });
     await expect(call(stub, 1)).rejects.toMatchObject({

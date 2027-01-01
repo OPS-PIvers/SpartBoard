@@ -55,6 +55,7 @@ import { AuthContext } from '@/context/AuthContextValue';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { questionPartLabels, questionRef } from '@/utils/quizPartGroups';
 import { logError } from '@/utils/logError';
+import { earlierAttemptCopies } from '@/functions/src/shared/quizAttemptCopies';
 import { timestampMillis } from '@/utils/quizTimeLimit';
 import {
   ATTEMPT_NOT_SAVED,
@@ -1178,19 +1179,31 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       try {
         const saved = await loadSavedQuizAttempts(session.id, key);
         const isLatest = attempt === latest;
-        const earlier = saved.map((a) => a.n).filter((n) => n < latest);
+        const liveSubmittedAt = timestampMillis(live?.submittedAt);
+        const back = isLatest
+          ? earlierAttemptCopies(
+              {
+                latest,
+                completed: live?.status === 'completed',
+                submittedAt: liveSubmittedAt,
+                unlocked: live?.unlocked === true,
+                unlockedAt: timestampMillis(live?.unlockedAt),
+              },
+              saved
+            )[0]
+          : undefined;
         const target = isLatest
-          ? { submittedAt: timestampMillis(live?.submittedAt) }
+          ? { submittedAt: liveSubmittedAt }
           : saved.find((a) => a.n === attempt);
-        if (!target || (isLatest && earlier.length === 0)) {
+        if (!target || (isLatest && !back)) {
           addToast(ATTEMPT_NOT_SAVED, 'error');
           return;
         }
-        const backTo = isLatest ? Math.max(...earlier) : null;
         const message = deleteAttemptMessage({
           attempt,
-          backTo,
+          backTo: back && back.n < latest ? back.n : null,
           limited:
+            !isLatest &&
             typeof session.attemptLimit === 'number' &&
             session.attemptLimit > 0,
           canReopen: true,
@@ -1200,7 +1213,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
         await deleteAttempt?.(key, attempt, {
           latest,
           submittedAt: target.submittedAt,
-          backTo,
+          backTo: back?.n ?? null,
         });
         addToast(`${attemptLabel(attempt)} deleted.`, 'success');
       } catch (err) {

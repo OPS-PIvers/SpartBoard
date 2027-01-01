@@ -1,4 +1,3 @@
-
 import { plainPromptText } from '@/utils/promptMath';
 import type { TFunction } from 'i18next';
 import { RotateCcw } from 'lucide-react';
@@ -58,9 +57,17 @@ export function buildItemRows(
           <span className="w-7 shrink-0 font-bold tabular-nums text-slate-800">
             Q{q.number}
           </span>
-          <span className="min-w-0 wrap-break-word">{plainPromptText(q.text)}</span>
+          <span className="min-w-0 wrap-break-word">
+            {plainPromptText(q.text)}
+          </span>
           {q.reteach && (
-            <SectionLabel as="span" tracking="wider" tone="brandRed" block={false} className="inline-flex shrink-0 items-center gap-1 pt-0.5">
+            <SectionLabel
+              as="span"
+              tracking="wider"
+              tone="brandRed"
+              block={false}
+              className="inline-flex shrink-0 items-center gap-1 pt-0.5"
+            >
               <RotateCcw className="h-3 w-3" aria-hidden="true" />
               {t('plcDataOverview.reteach', { defaultValue: 'Reteach' })}
             </SectionLabel>

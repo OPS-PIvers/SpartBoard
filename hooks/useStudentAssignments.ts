@@ -57,6 +57,7 @@ import {
   DOC_ID_STRATEGY,
   readStudentResponseDoc,
 } from '@/utils/studentResponseDoc';
+import { useRowsWithOwnTimes } from '@/hooks/quizSession/useStudentTimeDocs';
 import { readTurnInState } from '@/utils/studentTurnIn';
 
 export type SessionKind =
@@ -519,6 +520,10 @@ export function buildAssignmentSummary(
             .studentOwnTimes,
           ownTimesTaken: (record as PeriodAccessSessionFields).ownTimesTaken,
           studentTimes: (record as PeriodAccessSessionFields).studentTimes,
+          studentTimesHidden:
+            kind === 'quiz' && record.studentTimesHidden === true
+              ? true
+              : undefined,
           absentUntil: (record as PeriodAccessSessionFields).absentUntil,
           periodKeys: studentPeriodKeys(record, [...studentClassIds]),
         }
@@ -1163,7 +1168,7 @@ export function useStudentAssignments({
     };
   }, [classIdsKey, districtFilter, retryNonce]);
 
-  const assignments: AssignmentSummary[] = useMemo(() => {
+  const listed: AssignmentSummary[] = useMemo(() => {
     const merged = new Map<string, AssignmentSummary>();
     for (const kind of SESSION_KINDS) {
       const activeKey = `${kind}:active`;
@@ -1223,6 +1228,8 @@ export function useStudentAssignments({
     hydratedSessions,
     studentClassIdsSet,
   ]);
+
+  const assignments = useRowsWithOwnTimes(listed, claimUid ?? null);
 
   const retry = useCallback(() => setRetryNonce((n) => n + 1), []);
 

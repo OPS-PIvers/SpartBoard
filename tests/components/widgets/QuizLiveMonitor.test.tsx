@@ -7,7 +7,7 @@ import {
   within,
   waitFor,
 } from '@testing-library/react';
-import { getDocs, updateDoc } from 'firebase/firestore';
+import { getDocsFromServer } from 'firebase/firestore';
 import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
 import type {
   ClassRoster,
@@ -78,7 +78,7 @@ const leaderboardBatch = vi.hoisted(() => {
 vi.mock('firebase/firestore', () => ({
   doc: vi.fn((..._args: unknown[]) => ({ __doc: _args.slice(1) })),
   collection: vi.fn(),
-  getDocs: vi.fn(),
+  getDocsFromServer: vi.fn(),
   updateDoc: vi.fn().mockResolvedValue(undefined),
   deleteField: vi.fn(() => '__DELETE__'),
   writeBatch: vi.fn(() => leaderboardBatch),
@@ -360,7 +360,7 @@ describe('QuizLiveMonitor delete attempt', () => {
   };
 
   const saveCopies = (copies: Record<number, number>) =>
-    vi.mocked(getDocs).mockResolvedValue({
+    vi.mocked(getDocsFromServer).mockResolvedValue({
       docs: Object.entries(copies).map(([n, submittedAt]) => ({
         id: n,
         data: () => ({ n: Number(n), submittedAt }),
@@ -407,6 +407,39 @@ describe('QuizLiveMonitor delete attempt', () => {
       'Their first attempt will come back as submitted.'
     );
     expect(deleteCall.mock.calls[0][1]).toMatchObject({ backTo: 1 });
+  });
+
+  it('claims no comeback number when the newest submission shares the number being deleted', async () => {
+    vi.mocked(getDocsFromServer).mockResolvedValue({
+      docs: [1, 2, 3].map((n) => ({
+        id: String(n),
+        data: () => ({ n, submittedAt: n * 10, closed: true }),
+      })),
+    } as never);
+    renderMonitor({
+      responses: [
+        student({
+          status: 'in-progress',
+          completedAttempts: 2,
+          submittedAt: null,
+        }),
+      ],
+      session: { attemptLimit: 4 },
+      userUid: 'teacher-1',
+    });
+    openBucket(/In progress/);
+    fireEvent.click(screen.getByRole('button', { name: /^Actions for/ }));
+    pick('Third attempt');
+    await waitFor(() => expect(deleteCall).toHaveBeenCalled());
+    expect(showConfirm.mock.calls[0][0]).toBe(
+      "This will delete the student's third attempt."
+    );
+    expect(deleteCall.mock.calls[0][1]).toMatchObject({
+      attempt: 3,
+      latest: 3,
+      submittedAt: null,
+      backTo: 3,
+    });
   });
 
   it('asks nothing when no earlier attempt could come back', async () => {
@@ -1214,15 +1247,13 @@ describe('Unlock attempt after the close', () => {
     label: 'Period 1',
   });
   const passWrites = () =>
-    vi
-      .mocked(updateDoc)
-      .mock.calls.filter((call) =>
-        call.some(
-          (arg) =>
-            (arg as { segments?: string[] } | null)?.segments?.[0] ===
-            'studentAccess'
-        )
-      );
+    leaderboardBatch.update.mock.calls.filter((call) =>
+      call.some(
+        (arg) =>
+          (arg as { segments?: string[] } | null)?.segments?.[0] ===
+          'studentAccess'
+      )
+    );
 
   async function unlock(session: Partial<QuizSession>): Promise<void> {
     const onUnlockStudent = vi.fn().mockResolvedValue(undefined);
@@ -1248,7 +1279,7 @@ describe('Unlock attempt after the close', () => {
     );
   }
 
-  beforeEach(() => vi.mocked(updateDoc).mockClear());
+  beforeEach(() => leaderboardBatch.update.mockClear());
 
   it('lets the student in when their class closed yesterday', async () => {
     await unlock({

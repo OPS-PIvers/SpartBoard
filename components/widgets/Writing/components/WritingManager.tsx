@@ -75,10 +75,10 @@ import { WritingAssignedTab } from './WritingAssignedTab';
 import type { LibraryPageHost } from '@/components/libraryPage/useLibraryPageHost';
 import { useLibraryPageItem } from '@/components/libraryPage/useLibraryPageItem';
 import { LibraryListLoading } from '@/components/common/library/LibraryListLoading';
-import { Spinner } from '@/components/common/Spinner';
 import { FullPageDialog } from '@/components/common/FullPageDialog';
 import { formatMonthDayYear } from '@/utils/formatDates';
 import { MANUAL_TITLE_DATE_SORT_OPTIONS } from '@/components/common/library/librarySortOptions';
+import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 
 type Item = WritingAssignmentDefinition;
 
@@ -793,15 +793,8 @@ export const WritingManager: React.FC<
 
 const LoadingRow: React.FC = () => (
   <LibraryListLoading>
-    <div
-      className="flex items-center justify-center text-brand-blue-primary"
-      style={{ gap: 'min(12px, 3cqmin)', height: 'min(160px, 40cqmin)' }}
-    >
-      <Spinner
-        size="ml"
-        label="Loading"
-        style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
-      />
+    <div style={{ height: 'min(160px, 40cqmin)' }}>
+      <WidgetSkeleton />
     </div>
   </LibraryListLoading>
 );

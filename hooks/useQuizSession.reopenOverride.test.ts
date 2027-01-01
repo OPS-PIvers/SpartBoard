@@ -253,3 +253,75 @@ describe('useQuizSessionTeacher results setting on reopen', () => {
     ).toEqual(NESTED);
   });
 });
+
+describe('reopening on a session that keeps student times on their own docs', () => {
+  const MIN = 60_000;
+
+  it('counts the time a Let in on the doc gave them', async () => {
+    vi.clearAllMocks();
+    listeners = [];
+    mocked(firestore.onSnapshot).mockImplementation(
+      (_target: unknown, onNext: (snap: unknown) => void) => {
+        listeners.push(onNext);
+        return vi.fn();
+      }
+    );
+    mocked(firestore.deleteField).mockReturnValue('delete-field');
+    mocked(firestore.getDoc).mockResolvedValue({ exists: () => false });
+    mocked(firestore.writeBatch).mockReturnValue({
+      update,
+      delete: vi.fn(),
+      commit: vi.fn().mockResolvedValue(undefined),
+    });
+    const ago = (minutes: number) => Date.now() - minutes * MIN;
+    const until = ago(5);
+    const { result } = renderHook(() => useQuizSessionTeacher('sess-1'));
+    act(() => {
+      listeners[0]({
+        exists: () => true,
+        data: () => ({
+          teacherUid: 'teacher-1',
+          status: 'active',
+          publicQuestions: [],
+          studentTimesHidden: true,
+          timeLimitMinutes: 30,
+          periodAccess: {
+            c1: { state: 'closed', closedAt: ago(45), pausedAt: ago(45) },
+          },
+        }),
+      });
+      listeners[1]({
+        docs: [
+          {
+            id: 's1',
+            data: () => ({
+              studentUid: 's1',
+              classId: 'c1',
+              status: 'completed',
+              answers: [],
+              attemptStartedAt: ago(50),
+            }),
+          },
+        ],
+      });
+    });
+    act(() =>
+      listeners[2]({
+        docs: [
+          {
+            id: 's1',
+            data: () => ({
+              studentAccess: { s1: until },
+              studentLetIn: { s1: { at: ago(40), until } },
+            }),
+          },
+        ],
+      })
+    );
+    await waitFor(() => expect(result.current.responses).toHaveLength(1));
+    await act(async () => {
+      await result.current.reopenStudentAttempt('s1');
+    });
+    expect(update.mock.calls[0][1]).toHaveProperty('attemptStartedAt');
+  });
+});
