@@ -1,5 +1,6 @@
 import { FONT_COLORS } from '@/config/fonts';
 import { pickReadableForeground } from '@/utils/collectionColor';
+import { AUTO_TEXT_SIZE } from '@/functions/src/shared/noteAutoText';
 import { STICKY_NOTE_COLORS } from '@/config/colors';
 import type { TextSizePreset, WidgetData } from '@/types';
 
@@ -9,6 +10,11 @@ export const TEXT_SIZE_PRESETS = [
   { id: 'large', label: 'Large', multiplier: 1.2 },
   { id: 'x-large', label: 'X-Large', multiplier: 1.4 },
 ] as const;
+
+export const AUTO_TEXT_SIZE_STEP = {
+  id: AUTO_TEXT_SIZE,
+  label: 'Auto',
+} as const;
 
 export interface ColorPreset {
   name: string;

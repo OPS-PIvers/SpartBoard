@@ -1,0 +1,59 @@
+import { useRef } from 'react';
+import { act, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useAutoTextSize } from './useAutoTextSize';
+
+const LINE_HEIGHT = 1.5;
+let boxHeight = 300;
+
+const Note = ({ enabled = true }: { enabled?: boolean }) => {
+  const editorRef = useRef<HTMLDivElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const size = useAutoTextSize(enabled, editorRef, boxRef);
+  return (
+    <div ref={boxRef}>
+      <div ref={editorRef} data-testid="editor" />
+      <output>{size}</output>
+    </div>
+  );
+};
+
+describe('useAutoTextSize', () => {
+  beforeEach(() => {
+    boxHeight = 300;
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(400);
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(400);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(
+      () => boxHeight
+    );
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(
+      function (this: HTMLElement) {
+        const lines = Math.max(1, this.children.length);
+        return parseFloat(this.style.fontSize) * LINE_HEIGHT * lines;
+      }
+    );
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('shrinks as lines are added and grows back when they go', async () => {
+    render(<Note />);
+    expect(screen.getByRole('status')).toHaveTextContent('60');
+    const editor = screen.getByTestId('editor');
+    await act(async () => {
+      editor.innerHTML = '<div>x</div>'.repeat(10);
+      await Promise.resolve();
+    });
+    expect(screen.getByRole('status')).toHaveTextContent('20');
+    expect(editor.style.fontSize).toBe('20px');
+    await act(async () => {
+      editor.innerHTML = '<div>x</div>';
+      await Promise.resolve();
+    });
+    expect(screen.getByRole('status')).toHaveTextContent('60');
+  });
+
+  it('leaves a note with a picked size alone', () => {
+    render(<Note enabled={false} />);
+    expect(screen.getByTestId('editor').style.fontSize).toBe('');
+  });
+});

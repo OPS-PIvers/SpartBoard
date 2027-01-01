@@ -17,6 +17,7 @@ import {
 } from '../shared/backgrounds';
 import {
   buildWidgetConfig,
+  canAutoSizeNotes,
   canUseWidget,
   loadWidgetAccessContext,
   reconcile,
@@ -588,7 +589,11 @@ async function buildNewWidget(
   const built = buildWidgetConfig(
     spec.type,
     withHidden(spec.type, settings, {}, session.notes),
-    widgetConfigSources(session.access, spec.type)
+    {
+      ...widgetConfigSources(session.access, spec.type),
+      autoNoteText:
+        spec.type === 'text' && (await canAutoSizeNotes(session.access)),
+    }
   );
   if (!built.ok) throw new OpProblem(built.errors.join('; '));
   const config: Doc = {
