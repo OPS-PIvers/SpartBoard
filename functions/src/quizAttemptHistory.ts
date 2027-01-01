@@ -234,6 +234,14 @@ export function withinCopyBudget(copy: Doc, earlier: Doc[]): Doc[] {
   return fitted;
 }
 
+function droppedFromLive(live: Doc, data: Doc, n: number): boolean {
+  if (live.unlocked === true) return false;
+  const done = Number(live.completedAttempts) || (isCompleted(live) ? 1 : 0);
+  if (done >= n) return false;
+  const at = trustedTurnInMs(data, 'submittedAt');
+  return isCompleted(live) || at === null || !unlockedSince(live, at);
+}
+
 export type SaveResult = 'written' | 'newer' | 'skipped';
 
 async function saveAttempt(
@@ -280,6 +288,7 @@ async function saveAttempt(
       toMillis(live.data()?.submittedAt) !== toMillis(data.submittedAt)
     )
       return 'newer';
+    if (!close && droppedFromLive(live.data() ?? {}, data, n)) return 'newer';
     const prev: Doc | undefined = existing.data();
     if (prev?.closed === true) return 'newer';
     if (typeof prev?.eventAt === 'number' && prev.eventAt > w.eventAt)

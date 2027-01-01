@@ -409,7 +409,7 @@ describe('handleDeleteQuizAttempt', () => {
   describe('a copy that saves after its attempt was passed over', () => {
     const ANSWERS = (answer: string) => [{ questionId: 'q1', answer }];
 
-    async function replay() {
+    async function start() {
       const stub = makeStubFirestore({
         [SESSION]: {
           teacherUid: 't1',
@@ -449,6 +449,11 @@ describe('handleDeleteQuizAttempt', () => {
 
       await submit(1, 'first')();
       await retake()();
+      return { stub, submit, retake };
+    }
+
+    async function replay() {
+      const { stub, submit, retake } = await start();
       const lateSubmit = submit(2, 'second');
       const lateClose = retake();
       await expect(call(stub, 3)).resolves.toEqual({ current: 1 });
@@ -466,6 +471,51 @@ describe('handleDeleteQuizAttempt', () => {
             stub.store.get(COPY(n))?.answers as { answer: string }[] | undefined
           )?.[0].answer
       );
+
+    it('never saves a submission deleted before its copy landed', async () => {
+      const { stub, submit, retake } = await start();
+      const late = submit(2, 'deleted');
+      await expect(call(stub, 2)).resolves.toEqual({ current: 1 });
+      await late();
+      expect(savedAnswers(stub)).toEqual([
+        'first',
+        undefined,
+        undefined,
+        undefined,
+      ]);
+      await retake()();
+      await expect(call(stub, 2)).resolves.toEqual({ current: 1 });
+      expect(stub.store.get(RESPONSE)?.answers).toEqual(ANSWERS('first'));
+    });
+
+    it.each(['before', 'after'])(
+      'brings back newer work when the deleted copy lands %s it',
+      async (order) => {
+        const { stub, submit, retake } = await start();
+        await submit(2, 'second')();
+        await retake()();
+        const late = submit(3, 'deleted');
+        await expect(call(stub, 2)).resolves.toEqual({ current: 3 });
+        await expect(call(stub, 3)).resolves.toEqual({ current: 1 });
+        if (order === 'before') await late();
+        await retake()();
+        await submit(2, 'newest')();
+        if (order === 'after') await late();
+        await retake()();
+        await expect(call(stub, 3)).resolves.toEqual({ current: 2 });
+        expect(stub.store.get(RESPONSE)).toMatchObject({
+          answers: ANSWERS('newest'),
+          completedAttempts: 2,
+          discardedAttempts: 1,
+        });
+        expect(savedAnswers(stub)).toEqual([
+          'first',
+          'newest',
+          undefined,
+          undefined,
+        ]);
+      }
+    );
 
     it('brings back the newest submission and never traps the teacher', async () => {
       const { stub, submit, retake } = await replay();
