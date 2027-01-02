@@ -40,7 +40,8 @@ const ENTITIES: Readonly<Record<string, string>> = {
 
 const decoded = (text: string): string =>
   text
-    .replace(/<[^>]*>/g, '')
+    .split(/<[^>]*>/)
+    .join('')
     .replace(/&([a-z]+|#\d+);/gi, (all, name: string) => ENTITIES[name] ?? all);
 
 const paragraphs = (html: string): NoteLine[] =>
