@@ -1191,6 +1191,79 @@ describe('applyAttemptGradeWrite', () => {
     expect(attempts[0]).toMatchObject({ points: 4, max: 4 });
   });
 
+  it.each([
+    ['the same questions', {}, 'teacher', 70],
+    [
+      'an added question',
+      { w2: { from: [5], to: 5, added: true } },
+      'teacher',
+      80,
+    ],
+    ['a removed question', { gone: { from: [1], to: 1 } }, 'teacher', 80],
+    [
+      'an added question, graded by hand since',
+      { w2: { from: [5], to: 5, added: true } },
+      'later',
+      47,
+    ],
+  ])(
+    'scores a copy whose grade a points sync scaled, with %s',
+    async (name, changed, gradedBy, expected) => {
+      const written = (id: string, points: number) => ({
+        id,
+        type: 'free-response',
+        text: id,
+        points,
+      });
+      const added = 'w2' in changed;
+      const before = {
+        n: 1,
+        closed: true,
+        studentUid: 'u1',
+        submittedAt: T,
+        score: 80,
+        answers: [{ questionId: 'w1', answer: 'Because' }],
+        grading: {
+          w1: {
+            pointsAwarded: 3.2,
+            pointsMax: 4,
+            gradedBy: 'teacher',
+            gradedAt: 1,
+          },
+        },
+      };
+      const after = {
+        ...before,
+        grading: {
+          w1: { pointsAwarded: 7, pointsMax: 10, gradedBy, gradedAt: 1 },
+        },
+      };
+      const stub = makeStubFirestore({
+        'quiz_sessions/qs1': {
+          ...session,
+          publicQuestions: [
+            written('w1', 10),
+            ...(added ? [written('w2', 5)] : []),
+          ],
+        },
+        'users/t1/quiz_assignments/qs1': {
+          questionSnapshot: [],
+          syncedPoints: { w1: { from: [4, 10], to: 10 }, ...changed },
+        },
+        [RESPONSE]: reset(),
+        [COPY]: after,
+      });
+      await applyAttemptGradeWrite(stub.db as unknown as Db, {
+        sessionId: 'qs1',
+        responseKey: 'u1',
+        n: 1,
+        before,
+        after,
+      });
+      expect([name, stub.get(COPY)?.score]).toEqual([name, expected]);
+    }
+  );
+
   const ROW = 'grade_index/quiz__qs1__u1';
   const ROW_ATTEMPTS = [
     { n: 1, at: T, points: 0, max: 2, state: 'awaiting-grade' },

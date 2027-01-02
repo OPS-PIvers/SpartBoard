@@ -34,6 +34,17 @@ export function readSyncedPoints(raw: unknown): SyncedPointsById {
   return out;
 }
 
+export function assignedQuestionsChanged(
+  raw: unknown,
+  shownIds: ReadonlySet<unknown>
+): { added: boolean; removed: boolean } {
+  const entries = Object.entries(readSyncedPoints(raw));
+  return {
+    added: entries.some(([id, p]) => p.added === true && shownIds.has(id)),
+    removed: entries.some(([id, p]) => !p.added && !shownIds.has(id)),
+  };
+}
+
 export function withSyncedPoints<Q>(
   questions: readonly Q[],
   raw: unknown

@@ -2077,7 +2077,12 @@ export const useQuizAssignments = (
         }
       }
       const now = Date.now();
-      const responsesToTag = responsesSnap.docs;
+      const responsesToTag = syncPoints.taggedBefore(
+        assignment,
+        canonical.version
+      )
+        ? []
+        : responsesSnap.docs;
 
       const MAX_BATCH_WRITES = 400;
 
@@ -2098,6 +2103,7 @@ export const useQuizAssignments = (
         version: canonical.version,
         served: previousById,
         content: { ...canonical, questions: canonicalQuestions },
+        tagged: responsesToTag.length <= MAX_BATCH_WRITES - 5,
       });
       const servedPublicQuestions = modifiedLevels.setSyncedModifiedLevels(
         firstBatch,
@@ -2204,9 +2210,7 @@ export const useQuizAssignments = (
         MAX_BATCH_WRITES - (inContent ? 5 : 4)
       );
       for (let i = 0; i < firstChunkSize; i++) {
-        firstBatch.update(responsesToTag[i].ref, {
-          preSyncVersion: tagValue,
-        });
+        firstBatch.update(responsesToTag[i].ref, { preSyncVersion: tagValue });
       }
       await firstBatch.commit();
       if (syncReadAloud)
@@ -2227,9 +2231,7 @@ export const useQuizAssignments = (
         const chunk = responsesToTag.slice(cursor, cursor + MAX_BATCH_WRITES);
         const chunkBatch = writeBatch(db);
         for (const d of chunk) {
-          chunkBatch.update(d.ref, {
-            preSyncVersion: tagValue,
-          });
+          chunkBatch.update(d.ref, { preSyncVersion: tagValue });
         }
         await chunkBatch.commit();
       }

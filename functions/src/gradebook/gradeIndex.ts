@@ -58,6 +58,7 @@ import {
   sessionRowId,
   type SessionRowDeps,
 } from './gradeSessionRow';
+import { assignedQuestionsChanged } from '../shared/syncedPoints';
 import { asRecord, nonEmptyStringsIn } from '../utils/guards';
 
 type Firestore = admin.firestore.Firestore;
@@ -100,6 +101,7 @@ export interface SessionContext {
     docId?: string
   ) => RowScore | null;
   quiz?: QuizContext;
+  questionsChanged?: boolean;
 }
 
 const writingMaxPoints = (session: Doc): number | null =>
@@ -168,6 +170,10 @@ async function readSessionContext(
       ),
     };
     const s = session;
+    const changed = assignedQuestionsChanged(
+      assignment.syncedPoints,
+      new Set(ctx.questions.map((q) => q.id))
+    );
     return {
       kind,
       sessionId,
@@ -177,6 +183,7 @@ async function readSessionContext(
       score: (_uid, response, docId) =>
         scoreQuizResponse(s, response, ctx, docId),
       quiz: ctx,
+      questionsChanged: changed.added || changed.removed,
     };
   }
 

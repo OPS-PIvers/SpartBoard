@@ -8,6 +8,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import {
+  assignedQuestionsChanged,
   questionPoints,
   readSyncedPoints,
   replacedPoints,
@@ -135,7 +136,11 @@ function recordSyncedPoints(
   batch: WriteBatch,
   assignmentRef: DocumentReference,
   points: SyncedPointsById,
-  pending: { version: number; previous: Record<string, number> } | null
+  pending: {
+    version: number;
+    tagged: boolean;
+    previous: Record<string, number>;
+  } | null
 ): void {
   batch.set(
     assignmentRef,
@@ -143,6 +148,7 @@ function recordSyncedPoints(
       ...(pending
         ? {
             pendingSyncVersion: pending.version,
+            pendingSyncTagged: pending.tagged,
             pendingSyncFrom: arrayUnion(pending.previous),
           }
         : {}),
@@ -271,12 +277,10 @@ async function finishSyncedPoints(opts: {
     ...opts.quiz,
     questions: opts.quiz.questions.filter((q) => !synced[q.id]?.added),
   };
-  const shownIds = new Set(opts.quiz.questions.map((q) => q.id));
-  const removed = Object.keys(synced).some(
-    (id) => !synced[id].added && !shownIds.has(id)
+  const { added, removed } = assignedQuestionsChanged(
+    synced,
+    new Set(opts.quiz.questions.map((q) => q.id))
   );
-  const sameQuestions =
-    !removed && quiz.questions.length === opts.quiz.questions.length;
   const regrade = syncedPointsRescorer(synced);
   const unscalable = unscalableGrades(synced, quiz.questions);
   const unsafeToRescore = unscalableGrades(
@@ -296,18 +300,18 @@ async function finishSyncedPoints(opts: {
     },
   });
   const retaken = retakenKeys(responses);
-  if (sameQuestions)
-    await rescoreEarlierAttemptGrades({
-      sessionId,
-      responseKeys: retaken,
-      regrade: (grading) => (unscalable(grading) ? [] : regrade(grading)),
-    });
+  await rescoreEarlierAttemptGrades({
+    sessionId,
+    responseKeys: retaken,
+    regrade: (grading) => (unscalable(grading) ? [] : regrade(grading)),
+  });
   const changedIds = Object.keys(synced).filter(
     (id) => replacedPoints(synced[id]).length > 0
   );
   if (
     moved &&
-    sameQuestions &&
+    !added &&
+    !removed &&
     retaken.length > 0 &&
     !responses.some(({ response }) => unsafeToRescore(response.grading)) &&
     !(await anyAttemptMatches(sessionId, retaken, unsafeToRescore))
@@ -324,9 +328,17 @@ async function finishSyncedPoints(opts: {
       sync,
       pendingSyncVersion: deleteField(),
       pendingSyncFrom: deleteField(),
+      pendingSyncTagged: deleteField(),
     });
   });
 }
+
+export const taggedBefore = (
+  assignment: QuizAssignment,
+  version: number
+): boolean =>
+  assignment.pendingSyncVersion === version &&
+  assignment.pendingSyncTagged === true;
 
 export function startPointsSync(
   batch: WriteBatch,
@@ -338,6 +350,7 @@ export function startPointsSync(
     version: number;
     served: ServedQuestions;
     content: Omit<QuizData, 'id' | 'createdAt' | 'updatedAt'>;
+    tagged: boolean;
   }
 ): { sync: QuizAssignmentSyncLinkage; finish: () => Promise<void> } {
   const { sessionId, assignment, previous, version, served, content } = opts;
@@ -355,7 +368,7 @@ export function startPointsSync(
       batch,
       assignmentRef,
       points,
-      rescales ? { version, previous: was } : null
+      rescales ? { version, tagged: opts.tagged, previous: was } : null
     );
   if (!rescales) return { sync, finish: () => Promise.resolve() };
   return {

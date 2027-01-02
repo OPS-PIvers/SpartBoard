@@ -665,19 +665,48 @@ describe('syncing a quiz whose question points changed', () => {
     });
 
     it.each([
-      ['added', [essay(10), pick, extra]],
-      ['removed', [essay(10)]],
+      ['added', [pick, extra]],
+      ['removed', []],
     ])(
-      'leaves earlier attempts alone when a question was %s',
-      async (_name, questions) => {
+      'scales earlier attempts but not their scores once a question was %s',
+      async (_name, rest) => {
         respond('s1', grade(), { completedAttempts: 2 });
-        const copy = { n: 1, closed: true, grading: { w1: grade() } };
-        store.set(`${SESSION}/responses/s1/attempts/1`, copy);
-        await syncTo(2, questions);
+        store.set(`${SESSION}/responses/s1/attempts/1`, {
+          n: 1,
+          closed: true,
+          score: 80,
+          grading: { w1: grade() },
+        });
+        const kept = () => store.get(`${SESSION}/responses/s1/attempts/1`);
+        await syncTo(2, [essay(10), ...rest]);
+        expect(kept()).toMatchObject({
+          score: 80,
+          grading: { w1: { pointsAwarded: 7.5, pointsMax: 10 } },
+        });
+        await syncTo(3, [essay(8), ...rest]);
+        expect(kept()).toMatchObject({
+          score: 80,
+          grading: { w1: { pointsAwarded: 6, pointsMax: 8 } },
+        });
         expect(recompute).not.toHaveBeenCalled();
-        expect(store.get(`${SESSION}/responses/s1/attempts/1`)).toEqual(copy);
       }
     );
+
+    it('does not call work done after the new questions arrived pre-sync on a retry', async () => {
+      respond('before', grade(), published(4, 5));
+      const tagOf = (id: string) =>
+        (responseOf(id) as { preSyncVersion?: number }).preSyncVersion;
+      respond('offline', grade(), { ...published(4, 5), preSyncVersion: 1 });
+      failOnce.add(`${SESSION}/responses/offline`);
+      await expect(sync()).rejects.toThrow('offline');
+      respond('after', grade());
+      await sync();
+      expect([tagOf('before'), tagOf('after')]).toEqual([1, 0]);
+      version(3, 5);
+      await sync();
+      expect([tagOf('before'), tagOf('after')]).toEqual([1, 2]);
+      expect(assignment()).not.toHaveProperty('pendingSyncTagged');
+    });
 
     it('finishes a second sync of another question that failed partway', async () => {
       assignedOutOf(1);
@@ -707,7 +736,9 @@ describe('syncing a quiz whose question points changed', () => {
       expect(totalOf('s1')).toEqual([4, 5, 80]);
       expect(gradeOf('s1')).toMatchObject({ pointsAwarded: 6 });
       expect(recompute).not.toHaveBeenCalled();
-      expect(store.get(`${SESSION}/responses/s1/attempts/1`)).toEqual(copy);
+      expect(store.get(`${SESSION}/responses/s1/attempts/1`)).toMatchObject({
+        grading: { w1: { pointsAwarded: 6, pointsMax: 8 } },
+      });
     });
 
     it('moves no published score twice when the points change again before a retry', async () => {
