@@ -4,7 +4,6 @@ import '../functionsInit';
 import {
   DAILY_CALL_LIMIT_PER_INSTANCE,
   STATUS_CACHE_MS,
-  publicOrigin,
   resourceMetadataUrl,
 } from './config';
 import { verifyAccessToken, type AccessClaims } from './tokens';
@@ -165,7 +164,7 @@ export const mcpServer = onRequest(
     res.set('Access-Control-Allow-Origin', '*');
     res.set(
       'Access-Control-Allow-Headers',
-      'Content-Type, Authorization, MCP-Protocol-Version, Mcp-Session-Id, Last-Event-ID, X-File-Name'
+      'Content-Type, Authorization, MCP-Protocol-Version, Mcp-Session-Id, Mcp-Method, Mcp-Name, Last-Event-ID, X-File-Name'
     );
     res.set(
       'Access-Control-Expose-Headers',
@@ -225,58 +224,15 @@ export const mcpServer = onRequest(
       return;
     }
 
-    const [
-      { McpServer },
-      { StreamableHTTPServerTransport },
-      { registerTools, hiddenToolsFor, SERVER_INSTRUCTIONS },
-      { registerPrompts },
-      { slimToolListing },
-      { registerAppResources },
-    ] = await Promise.all([
-      import('@modelcontextprotocol/sdk/server/mcp.js'),
-      import('@modelcontextprotocol/sdk/server/streamableHttp.js'),
-      import('./tools'),
-      import('./prompts'),
-      import('./toolKit'),
-      import('./apps'),
-    ]);
-    const server = new McpServer(
-      {
-        name: 'spartboard',
-        title: 'Spartboard',
-        version: '1.0.0',
-        websiteUrl: publicOrigin(),
-        icons: [
-          {
-            src: `${publicOrigin()}/icon-128.png`,
-            mimeType: 'image/png',
-            sizes: ['128x128'],
-          },
-        ],
-      },
-      { instructions: SERVER_INSTRUCTIONS }
-    );
     const ctx = {
       db,
       uid: claims.uid,
       email: claims.email,
       grantId: claims.grantId,
     };
-    registerTools(server, ctx);
-    registerPrompts(server);
-    registerAppResources(server);
-    slimToolListing(server, () => hiddenToolsFor(ctx));
-    const transport = new StreamableHTTPServerTransport({
-      sessionIdGenerator: undefined,
-      enableJsonResponse: true,
-    });
-    res.on('close', () => {
-      void transport.close();
-      void server.close();
-    });
     try {
-      await server.connect(transport);
-      await transport.handleRequest(req, res, req.body);
+      const { serveMcp } = await import('./mcpHttp');
+      await serveMcp(ctx, req, res);
     } catch (err) {
       console.error('[mcpServer] request failed', {
         uid: claims.uid,

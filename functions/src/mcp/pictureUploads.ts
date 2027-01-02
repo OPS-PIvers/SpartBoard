@@ -4,8 +4,7 @@ import {
   type QueryDocumentSnapshot,
 } from 'firebase-admin/firestore';
 import { createHash, randomBytes } from 'node:crypto';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import type { McpServer, CallToolResult } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { publicOrigin } from './config';
 import { ToolError, type ToolContext } from './activity';
@@ -426,7 +425,7 @@ export function registerPictureTools(server: McpServer, ctx: ToolContext) {
       title: 'Add pictures from the chat',
       description:
         'Use this when the teacher shares pictures in the chat and wants them in Spartboard. It returns an upload ticket, good for 30 minutes. If you can run code and reach upload_url, send each attached file there yourself. Otherwise give the teacher page_url to drop the pictures in. Each saved picture gets a ref like picture:abc. Use refs in Guided Learning slides, the add_picture field of quiz and bank questions, or the term_picture and definition_picture fields of flashcards.',
-      inputSchema: {},
+      inputSchema: z.object({}),
       annotations: CREATES,
     },
     () => run('start_picture_upload', ctx, async () => issueUploadTicket(ctx))
@@ -438,9 +437,9 @@ export function registerPictureTools(server: McpServer, ctx: ToolContext) {
       title: 'List pictures the teacher added',
       description:
         "Lists pictures added in the last 24 hours, oldest first, with each one's ref. Set show_pictures to see the newest few, to tell which is which.",
-      inputSchema: {
+      inputSchema: z.object({
         show_pictures: z.boolean().optional(),
-      },
+      }),
       annotations: READ_ONLY,
     },
     async ({ show_pictures }): Promise<CallToolResult> => {

@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import * as admin from '../firebaseAdmin';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import type { McpServer, CallToolResult } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { ToolError, reserveWrite, type ToolContext } from './activity';
 import { isStrictSuperAdmin } from '../authz';
@@ -998,7 +997,7 @@ export function registerLiveTourTools(
       title: 'Read the live tour guide',
       description:
         'Admins only. How to write a live tour that needs no editing: finding the path to each control, staging, Autopilot, voice, checks and the hand-back. Read it before create_live_tour or update_live_tour.',
-      inputSchema: {},
+      inputSchema: z.object({}),
       annotations: READ_ONLY,
     },
     () =>
@@ -1014,7 +1013,7 @@ export function registerLiveTourTools(
       title: 'List Help Center categories',
       description:
         'Admins only. Lists the Help Center categories a live tour can be filed under, and who a new item would be shown to. For super admins, scope_options lists the scopes help_center.scope accepts.',
-      inputSchema: {},
+      inputSchema: z.object({}),
       annotations: READ_ONLY,
     },
     () =>
@@ -1048,7 +1047,7 @@ export function registerLiveTourTools(
       title: 'Create a live tour',
       description:
         'Admins only. Creates a live tour that walks a teacher through the real Spartboard board, one step per control. Read get_live_tour_guide first. Every step needs a tour binding (list_tour_anchors). The first step observes "board.whole" and the last is an observe. The Dock starts collapsed: a tour into it gets an Open Tools step first unless one clicks "dock.open-tools", and inserted_steps lists it. The tour is checked the way playback will meet it: problems that would break it refuse the save, others come back as warnings; pass dry_run to check without saving. Saved as an unpublished draft: pass help_center to also add it to the Help Center, hidden until an admin test-runs it and presses Publish on the item in Admin Settings > Help Center. Without help_center, an admin files it from Admin Settings > Help Center > New > Move from library.',
-      inputSchema: {
+      inputSchema: z.object({
         title: z.string().trim().min(1).max(200),
         description: descriptionInput,
         welcome_enabled: z.boolean().optional(),
@@ -1057,7 +1056,7 @@ export function registerLiveTourTools(
         help_center: helpCenterInput,
         steps: z.array(tourStep).min(1).max(MAX_STEPS),
         dry_run: dryRunInput,
-      },
+      }),
       annotations: CREATES,
     },
     (input) =>
@@ -1155,7 +1154,7 @@ export function registerLiveTourTools(
       title: 'Get a live tour',
       description:
         'Admins only. Returns a live tour with every step: its anchor, action, value and text, whether it has a thumbnail, and whether teachers see the latest version (publish_state "draft" never published, "published" up to date, "changed" saved since the last publish). Find the set_id with list_guided_learning, source "building", kind "live_tour". A recorded step with anchor "" works from its English fallback only; anchor_ready on such a step is the anchor its control has since been given, which update_live_tour can put in tour.anchor. Use get_live_tour_step_picture to see what was recorded before writing a step\'s text. review_note (on the tour and on steps) is an admin\'s note for Claude; last_playtest is what each step did when an admin last played it in the editor (found, missing, left to the teacher, not reached), stale once the steps changed; health counts teachers\' runs of the published version.',
-      inputSchema: {
+      inputSchema: z.object({
         set_id: z.string().min(1),
         for_browser_run: z
           .boolean()
@@ -1163,7 +1162,7 @@ export function registerLiveTourTools(
           .describe(
             "Include each sample material's copied content, so scripts/run-live-tour.mjs can seed it. Save this result as the run file."
           ),
-      },
+      }),
       annotations: READ_ONLY,
     },
     ({ set_id, for_browser_run }) =>
@@ -1203,7 +1202,7 @@ export function registerLiveTourTools(
       title: 'Edit a live tour',
       description:
         "Admins only. Edits a live tour; only passed fields change. To change only wording, pass step_text, which leaves every other step and field as stored. `steps` replaces the whole list in play order: send every step to keep, with its id, as get_live_tour returned it; use it to add, remove, reorder or rebind steps. The result is checked like create_live_tour, including the Open Tools step; the opening and closing step rule refuses the save only if the stored tour already met it. Problems that would break playback refuse the save, others come back as warnings; dry_run checks without saving. Thumbnails, narration and notes are kept; resolved_notes clears the notes this save deals with. Saves the draft only: teachers keep the published tour until an admin opens the tour in Spartboard and publishes the changes. A new title or description also changes the tour's Help Center item right away, and help_center changes its category, widgets, audience or scope.",
-      inputSchema: {
+      inputSchema: z.object({
         set_id: z.string().min(1),
         title: z.string().trim().min(1).max(200).optional(),
         description: descriptionInput.optional(),
@@ -1236,7 +1235,7 @@ export function registerLiveTourTools(
             'Notes for Claude this save deals with: step ids, plus "tour" for the tour\'s own note. They are cleared when the save succeeds.'
           ),
         dry_run: dryRunInput,
-      },
+      }),
       annotations: OVERWRITES,
     },
     ({ set_id, ...input }) =>
@@ -1354,10 +1353,10 @@ export function registerLiveTourTools(
       title: "View a live tour step's picture",
       description:
         'Admins only. Returns the screenshot recorded for a live tour step (has_thumbnail true), so its text can describe what the teacher actually sees. A thumbnail_stale picture shows the control the step pointed at before it was rebound.',
-      inputSchema: {
+      inputSchema: z.object({
         set_id: z.string().min(1),
         step_id: z.string().min(1).max(100),
-      },
+      }),
       annotations: READ_ONLY,
     },
     async ({ set_id, step_id }): Promise<CallToolResult> => {
@@ -1399,7 +1398,7 @@ export function registerLiveTourTools(
       title: 'Upload live tour step pictures',
       description:
         "Admins only, Claude Code only. Returns a ticket, good for 30 minutes, for scripts/run-live-tour.mjs, which plays the tour on the dev board and posts each step's picture to upload_url as its thumbnail. Run: node scripts/run-live-tour.mjs <tour.json> --upload <upload_url> --ticket <ticket>. upload_url_fallback is the same endpoint through the web.app rewrite, for when upload_url is unreachable.",
-      inputSchema: { set_id: z.string().min(1) },
+      inputSchema: z.object({ set_id: z.string().min(1) }),
       annotations: CREATES,
     },
     ({ set_id }) =>

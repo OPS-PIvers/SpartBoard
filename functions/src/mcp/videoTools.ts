@@ -1,5 +1,5 @@
 import type * as admin from '../firebaseAdmin';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { PAGE_SIZE } from './config';
@@ -224,11 +224,11 @@ export function registerVideoTools(server: McpServer, ctx: ToolContext): void {
     {
       title: 'List video activities',
       description: `Lists video activities, newest first, ${PAGE_SIZE} per page. Ids and titles only.`,
-      inputSchema: {
+      inputSchema: z.object({
         search: z.string().max(100).optional().describe('Title contains.'),
         folder_id: z.string().optional().describe('Folder id, or "root".'),
         cursor: z.string().optional().describe('From next_cursor.'),
-      },
+      }),
       annotations: READ_ONLY,
     },
     ({ search, folder_id, cursor }) =>
@@ -254,7 +254,7 @@ export function registerVideoTools(server: McpServer, ctx: ToolContext): void {
       title: 'Get a video activity',
       description:
         'Returns a video activity with its link, answer key, timestamps and question ids.',
-      inputSchema: { activity_id: z.string().min(1) },
+      inputSchema: z.object({ activity_id: z.string().min(1) }),
       annotations: READ_ONLY,
       _meta: previewMeta,
     },
@@ -277,7 +277,7 @@ export function registerVideoTools(server: McpServer, ctx: ToolContext): void {
     {
       title: 'Create a video activity',
       description: `Creates a video activity: a YouTube video that pauses to ask questions (saved to Drive). ${QUESTION_HELP}`,
-      inputSchema: {
+      inputSchema: z.object({
         title: z.string().trim().min(1).max(200),
         youtube_url: z.string().max(500),
         folder_id: z
@@ -285,7 +285,7 @@ export function registerVideoTools(server: McpServer, ctx: ToolContext): void {
           .optional()
           .describe('From list_folders; omit for top level.'),
         questions: z.array(questionSchema).min(1).max(MAX_VIDEO_QUESTIONS),
-      },
+      }),
       annotations: CREATES,
       _meta: previewMeta,
     },
@@ -327,7 +327,7 @@ export function registerVideoTools(server: McpServer, ctx: ToolContext): void {
     {
       title: 'Edit a video activity',
       description: `Edits a video activity; only passed fields change. \`questions\` replaces the whole list: send every question to keep, with its id. Existing assignments keep their questions.`,
-      inputSchema: {
+      inputSchema: z.object({
         activity_id: z.string().min(1),
         title: z.string().trim().min(1).max(200).optional(),
         youtube_url: z.string().max(500).optional(),
@@ -341,7 +341,7 @@ export function registerVideoTools(server: McpServer, ctx: ToolContext): void {
           .min(1)
           .max(MAX_VIDEO_QUESTIONS)
           .optional(),
-      },
+      }),
       annotations: OVERWRITES,
       _meta: previewMeta,
     },

@@ -1,8 +1,7 @@
 import { isDeepStrictEqual } from 'util';
 import { isLiveAdmin } from '../authz';
 import * as admin from '../firebaseAdmin';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import type { McpServer, CallToolResult } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { tourConditionRef, tourDoneFact } from './tourConditions';
 import { PAGE_SIZE } from './config';
@@ -964,7 +963,7 @@ export function registerGuidedLearningTools(
     {
       title: 'List Guided Learning sets',
       description: `Lists Guided Learning sets and live tours, newest first, ${PAGE_SIZE} per page. Every live tour, draft or published, is a "building" set (admins only); kind "live_tour" lists only those, and their set_id goes to get_live_tour. source "help_center" lists only sets filed in the Help Center, so a draft tour may be missing there. "building" and "help_center" list only your own district's sets.`,
-      inputSchema: {
+      inputSchema: z.object({
         source: z.enum(['mine', 'building', 'help_center']).default('mine'),
         kind: z
           .enum(['live_tour', 'guided_learning'])
@@ -976,7 +975,7 @@ export function registerGuidedLearningTools(
           .optional()
           .describe('Words that must all appear in the title.'),
         cursor: z.string().optional().describe('From next_cursor.'),
-      },
+      }),
       annotations: READ_ONLY,
     },
     ({ source, kind, search, cursor }) =>
@@ -1039,7 +1038,7 @@ export function registerGuidedLearningTools(
       title: 'List live tour anchors',
       description:
         'Lists the Spartboard controls a live tour step can point at (tour.anchor). With no filter it returns each namespace and its count; pass namespace, surface, search, scope or widget_type for the anchors, 100 at a time (next_cursor). Scope "widget type" refs add ":<type>" (dock.item:clock), "field" refs add ":<type>#<key>"; keys lists every valid suffix when the app spells them all out; otherwise key_pattern (a regex over the suffix) and key_hint describe them. row_wildcard marks a list whose ref also takes "#row-*", which binds a step to whichever row the teacher clicks. cycles marks a button that steps to the next option on each click, so a select step must use the control it names instead. routes give the surface each anchor sits on and its path: the anchors to click, in order, from the board to show it (no path means the way in is not mapped yet; reveal is a tab or menu inside the surface; needs lists what must exist first). persists marks a click that changes the teacher\'s real account; sandboxed marks one a tour with materials keeps in its sandbox. A control not listed can use anchor "" with a fallback role and accessible name, English only; describe it in the step\'s missing_anchor so a developer adds an anchor. To ask for one before writing the step, use request_tour_anchors. widget_type also returns that widget\'s settings drawer refs with their English labels.',
-      inputSchema: {
+      inputSchema: z.object({
         search: z
           .string()
           .max(100)
@@ -1066,7 +1065,7 @@ export function registerGuidedLearningTools(
             'Anchors on this widget, plus its settings drawer refs, e.g. "schedule".'
           ),
         cursor: z.string().max(20).optional(),
-      },
+      }),
       annotations: READ_ONLY,
     },
     (query) =>
@@ -1094,7 +1093,7 @@ export function registerGuidedLearningTools(
       title: 'Get a Guided Learning set',
       description:
         'Returns a set with every step. xPct/yPct and region sizes are % of the slide image. Use get_guided_learning_slide to see a slide before moving a target.',
-      inputSchema: { set_id: z.string().min(1), source: sourceInput },
+      inputSchema: z.object({ set_id: z.string().min(1), source: sourceInput }),
       annotations: READ_ONLY,
     },
     ({ set_id, source }) =>
@@ -1110,11 +1109,11 @@ export function registerGuidedLearningTools(
       title: 'View a Guided Learning slide',
       description:
         'Returns one slide image and the steps placed on it, so targets and callouts can be checked or moved.',
-      inputSchema: {
+      inputSchema: z.object({
         set_id: z.string().min(1),
         source: sourceInput,
         slide_index: z.number().int().min(0),
-      },
+      }),
       annotations: READ_ONLY,
     },
     async ({ set_id, source, slide_index }): Promise<CallToolResult> => {
@@ -1167,7 +1166,7 @@ export function registerGuidedLearningTools(
       title: 'Edit a Guided Learning set',
       description:
         'Edits a set; only passed fields change. `steps` replaces the whole list in play order: send every step to keep, with its id. add_slides and replace_slides change slide pictures. Slides cannot be removed. Text is one paragraph, or a second short caveat paragraph after a blank line. A click step on a full-screen slide wants a region and pan-zoom-spotlight.',
-      inputSchema: {
+      inputSchema: z.object({
         set_id: z.string().min(1),
         source: sourceInput,
         title: z.string().trim().min(1).max(200).optional(),
@@ -1206,7 +1205,7 @@ export function registerGuidedLearningTools(
           .describe(
             "Swaps a slide's picture. Its steps stay where they were. Check their placement after."
           ),
-      },
+      }),
       annotations: OVERWRITES,
     },
     ({ set_id, source, add_slides, replace_slides, ...input }) =>

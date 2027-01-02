@@ -1,6 +1,6 @@
 import { syncedPointsOf, withSyncedPoints } from '../shared/syncedPoints';
 import type * as admin from '../firebaseAdmin';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { ToolError, type ToolContext } from './activity';
 import { driveTokenFor, readDriveJson } from './drive';
@@ -475,10 +475,10 @@ export function registerResultsTools(
     {
       title: 'Summarize quiz results',
       description: `Class-level results for the newest ${MAX_SESSIONS} assignments of a quiz: average, score bands, percent correct and choice counts per question. Hidden under ${MIN_RESPONSES} finishers.`,
-      inputSchema: {
+      inputSchema: z.object({
         quiz_id: z.string().min(1).describe('From list_quizzes.'),
         assignment_id: z.string().optional().describe('Omit for the newest.'),
-      },
+      }),
       annotations: READ_ONLY,
     },
     ({ quiz_id, assignment_id }) =>
@@ -531,10 +531,10 @@ export function registerResultsTools(
     {
       title: 'Summarize video activity results',
       description: `Class-level results for the newest ${MAX_SESSIONS} assignments of a video activity: average, score bands, percent correct and choice counts per question. Live (teacher-paced) assignments cover only the questions the class was asked. Hidden under ${MIN_RESPONSES} finishers.`,
-      inputSchema: {
+      inputSchema: z.object({
         activity_id: z.string().min(1).describe('From list_video_activities.'),
         assignment_id: z.string().optional().describe('Omit for the newest.'),
-      },
+      }),
       annotations: READ_ONLY,
     },
     ({ activity_id, assignment_id }) =>
@@ -582,10 +582,10 @@ export function registerResultsTools(
     {
       title: 'Summarize mini-app results',
       description: `Class-level results for the newest ${MAX_SESSIONS} assignments of a mini-app that collects results: average best score, score bands, attempts and percent correct per question. Hidden under ${MIN_RESPONSES} students.`,
-      inputSchema: {
+      inputSchema: z.object({
         app_id: z.string().min(1).describe('From list_mini_apps.'),
         assignment_id: z.string().optional().describe('Omit for the newest.'),
-      },
+      }),
       annotations: READ_ONLY,
     },
     ({ app_id, assignment_id }) =>

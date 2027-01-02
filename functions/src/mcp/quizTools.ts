@@ -1,5 +1,5 @@
 import type * as admin from '../firebaseAdmin';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { PAGE_SIZE } from './config';
@@ -649,11 +649,11 @@ export function registerQuizTools(server: McpServer, ctx: ToolContext): void {
       {
         title: `List ${KIND[kind].plural}`,
         description: `Lists ${KIND[kind].plural}, newest first, ${PAGE_SIZE} per page. Ids and titles only.`,
-        inputSchema: {
+        inputSchema: z.object({
           search: z.string().max(100).optional().describe('Title contains.'),
           folder_id: z.string().optional().describe('Folder id, or "root".'),
           cursor: z.string().optional().describe('From next_cursor.'),
-        },
+        }),
         annotations: READ_ONLY,
       },
       ({ search, folder_id, cursor }) =>
@@ -678,7 +678,7 @@ export function registerQuizTools(server: McpServer, ctx: ToolContext): void {
       {
         title: `Get a ${label}`,
         description: `Returns a ${label} with its answer key and question ids.`,
-        inputSchema: { [names.idKey]: z.string().min(1) },
+        inputSchema: z.object({ [names.idKey]: z.string().min(1) }),
         annotations: READ_ONLY,
         _meta: previewMeta,
       },
@@ -721,7 +721,7 @@ export function registerQuizTools(server: McpServer, ctx: ToolContext): void {
       {
         title: `Create a ${label}`,
         description: `Creates a ${label} in the teacher's library (saved to Drive). ${QUESTION_HELP}${DOK_HELP}${EXPLANATION_HELP}`,
-        inputSchema: {
+        inputSchema: z.object({
           title: z.string().trim().min(1).max(200),
           folder_id: z
             .string()
@@ -733,7 +733,7 @@ export function registerQuizTools(server: McpServer, ctx: ToolContext): void {
             .optional()
             .describe('BCP 47 tag of the quiz language, e.g. en-US.'),
           questions: z.array(questionSchema).min(1).max(MAX_QUESTIONS),
-        },
+        }),
         annotations: CREATES,
         _meta: previewMeta,
       },
@@ -783,7 +783,7 @@ export function registerQuizTools(server: McpServer, ctx: ToolContext): void {
       {
         title: `Edit a ${label}`,
         description: `Edits a ${label}; only passed fields change. \`questions\` replaces the whole list: send every question to keep, with its id. New questions go in the last section.${label === 'quiz' ? ' Existing assignments keep their questions.' : ''}`,
-        inputSchema: {
+        inputSchema: z.object({
           [names.idKey]: z.string().min(1),
           title: z.string().trim().min(1).max(200).optional(),
           folder_id: z
@@ -796,7 +796,7 @@ export function registerQuizTools(server: McpServer, ctx: ToolContext): void {
             .min(1)
             .max(MAX_QUESTIONS)
             .optional(),
-        },
+        }),
         annotations: OVERWRITES,
         _meta: previewMeta,
       },

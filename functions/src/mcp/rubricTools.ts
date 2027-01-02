@@ -1,5 +1,5 @@
 import type * as admin from '../firebaseAdmin';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { PAGE_SIZE } from './config';
@@ -288,10 +288,10 @@ export function registerRubricTools(server: McpServer, ctx: ToolContext): void {
     {
       title: 'List rubrics',
       description: `Lists rubrics, newest first, ${PAGE_SIZE} per page.`,
-      inputSchema: {
+      inputSchema: z.object({
         search: z.string().max(100).optional(),
         cursor: z.string().optional().describe('From next_cursor.'),
-      },
+      }),
       annotations: READ_ONLY,
     },
     ({ search, cursor }) =>
@@ -314,7 +314,7 @@ export function registerRubricTools(server: McpServer, ctx: ToolContext): void {
     {
       title: 'Get a rubric',
       description: 'Returns a rubric with criterion and level ids.',
-      inputSchema: { rubric_id: z.string().min(1) },
+      inputSchema: z.object({ rubric_id: z.string().min(1) }),
       annotations: READ_ONLY,
       _meta: previewMeta,
     },
@@ -338,13 +338,13 @@ export function registerRubricTools(server: McpServer, ctx: ToolContext): void {
       title: 'Create a rubric',
       description:
         "Creates a scoring rubric in the teacher's library, for free-response quiz questions.",
-      inputSchema: {
+      inputSchema: z.object({
         title: z.string().trim().min(1).max(200),
         description: z.string().max(1000).optional(),
         criteria: z.array(criterionSchema).min(1).max(MAX_CRITERIA),
         total_points: totalPointsSchema.optional(),
         scale: scaleSchema.optional(),
-      },
+      }),
       annotations: CREATES,
       _meta: previewMeta,
     },
@@ -394,7 +394,7 @@ export function registerRubricTools(server: McpServer, ctx: ToolContext): void {
       title: 'Edit a rubric',
       description:
         'Edits a rubric; only passed fields change. `criteria` replaces the whole list: send every criterion to keep, with its id.',
-      inputSchema: {
+      inputSchema: z.object({
         rubric_id: z.string().min(1),
         title: z.string().trim().min(1).max(200).optional(),
         description: z.string().max(1000).optional(),
@@ -411,7 +411,7 @@ export function registerRubricTools(server: McpServer, ctx: ToolContext): void {
           .describe(
             'One percent per possible rubric score, from 0 up, never going down. Pass null to remove the scale. Send it again whenever the criteria total changes.'
           ),
-      },
+      }),
       annotations: OVERWRITES,
       _meta: previewMeta,
     },

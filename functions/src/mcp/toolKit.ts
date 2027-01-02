@@ -1,6 +1,5 @@
 import * as admin from '../firebaseAdmin';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import type { McpServer, CallToolResult } from '@modelcontextprotocol/server';
 import { PAGE_SIZE } from './config';
 import { ToolError, type ToolContext } from './activity';
 import { safeErr } from '../safeLog';
@@ -242,11 +241,9 @@ export function titleAndFolderFilter(
   };
 }
 
-type ListHandler = (request: unknown, extra: unknown) => Promise<unknown>;
 export interface ListedTool {
   name?: string;
   inputSchema?: Record<string, unknown>;
-  execution?: { taskSupport?: string };
   annotations?: Record<string, unknown>;
   [key: string]: unknown;
 }
@@ -258,7 +255,6 @@ export function slimTool(tool: ListedTool): ListedTool {
     delete schema.$schema;
     out.inputSchema = schema;
   }
-  if (out.execution?.taskSupport === 'forbidden') delete out.execution;
   if (out.annotations?.readOnlyHint === true) {
     const annotations = { ...out.annotations };
     delete annotations.destructiveHint;
@@ -271,13 +267,8 @@ export function slimToolListing(
   server: McpServer,
   hidden?: () => Promise<ReadonlySet<string>>
 ): void {
-  const handlers = (
-    server.server as unknown as { _requestHandlers?: Map<string, ListHandler> }
-  )._requestHandlers;
-  const original = handlers?.get('tools/list');
-  if (!handlers || !original) return;
-  handlers.set('tools/list', async (request, extra) => {
-    const result = (await original(request, extra)) as { tools?: ListedTool[] };
+  server.server.use('tools/list', async (request, ctx, next) => {
+    const result = (await next(request, ctx)) as { tools?: ListedTool[] };
     if (!Array.isArray(result.tools)) return result;
     const skip = hidden ? await hidden() : new Set<string>();
     return {
