@@ -333,6 +333,8 @@ export interface StudentVersionStimulus {
   type: 'image' | 'text';
   driveFileId?: string;
   text?: string;
+  width?: number;
+  height?: number;
 }
 
 export interface StudentVersionContent {
@@ -380,6 +382,8 @@ export interface StudentVersionServedStimulus {
   type: 'image' | 'text';
   url: string;
   text?: string;
+  width?: number;
+  height?: number;
 }
 
 export type StudentVersionServed = Record<

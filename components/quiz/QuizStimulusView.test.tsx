@@ -269,6 +269,19 @@ describe('StimulusRenderer image zoom', () => {
     expect(screen.getByRole('img', { name: 'Question stimulus' })).toBeTruthy();
   });
 
+  it('holds the stored box before the picture loads', () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(400);
+    const { container } = render(
+      <StimulusRenderer stimulus={{ ...image, width: 1600, height: 800 }} />
+    );
+    const img = container.querySelector('img') as HTMLImageElement;
+    expect(img.style.width).toBe('400px');
+    expect(img.style.height).toBe('200px');
+    expect(
+      screen.getByTestId('image-stimulus-viewport').className
+    ).not.toContain('min-h-40');
+  });
+
   it('fits the image at 100% and scales it from the original file when zoomed', () => {
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(400);
     const { container } = render(<StimulusRenderer stimulus={image} />);

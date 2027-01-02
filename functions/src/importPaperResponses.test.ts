@@ -1059,6 +1059,23 @@ describe('handleImportPaperResponses, handwritten answers (layoutVersion 2)', ()
   const crop = (scan: string, seat: number, q: string) =>
     `paper_written_crops/${UID}/${scan}/${seat}/${q}.webp`;
 
+  it('stores the crop size worked out from the printed box', async () => {
+    const source = v2Docs();
+    const batch = source[`users/${UID}/paper_batches/${BATCH}`];
+    for (const map of batch.pageMaps as { items: Doc[] }[]) {
+      for (const item of map.items) {
+        if (item.kind === 'written' && item.questionId === 'q2')
+          item.boxMm = { x: 10, y: 20, w: 180, h: 40 };
+      }
+    }
+    const { docs } = await callV2(source, [v2Sheet(1)]);
+    const q2 = (docs[RESP].answers as Doc[]).find((a) => a.questionId === 'q2');
+    expect((q2?.artifacts as Doc[])[0]).toMatchObject({
+      width: 1087,
+      height: 260,
+    });
+  });
+
   it('writes written answers, private subdocs and one queued job per page', async () => {
     const { result, docs } = await callV2(v2Docs(), [v2Sheet(1)]);
     expect(result).toEqual({

@@ -11,6 +11,7 @@ import {
   type GetPaperWrittenCropResponse,
 } from '@/utils/paperCropFetch';
 import { WidgetSkeleton } from '@/components/common/PageSkeleton';
+import { storedImageSize } from '@/utils/imageSize';
 
 const callStudentPaperCrop: GetPaperWrittenCropCall = async (req) => {
   const call = httpsCallable<
@@ -31,6 +32,8 @@ export interface StudentPaperCropProps {
   questionId: string;
   artifactId: string;
   questionNumber: number;
+  width?: number;
+  height?: number;
   loadCrop?: GetPaperWrittenCropCall;
 }
 
@@ -40,6 +43,8 @@ export const StudentPaperCrop: React.FC<StudentPaperCropProps> = ({
   questionId,
   artifactId,
   questionNumber,
+  width,
+  height,
   loadCrop = callStudentPaperCrop,
 }) => {
   const { t } = useTranslation();
@@ -81,13 +86,19 @@ export const StudentPaperCrop: React.FC<StudentPaperCropProps> = ({
 
   const frame = 'border-slate-200 bg-white';
   const muted = 'text-slate-500';
+  const size = storedImageSize({ width, height });
 
   return (
     <div
       className={`max-h-[60vh] overflow-auto rounded-lg border pb-2 ${frame}`}
     >
       {crop.kind === 'loading' && (
-        <div className="h-24">
+        <div
+          className={size ? undefined : 'h-24'}
+          style={
+            size ? { aspectRatio: `${size.width} / ${size.height}` } : undefined
+          }
+        >
           <WidgetSkeleton label={tp('loading')} />
         </div>
       )}
@@ -115,6 +126,8 @@ export const StudentPaperCrop: React.FC<StudentPaperCropProps> = ({
         <img
           src={crop.url}
           alt={tp('cropAlt', { number: questionNumber })}
+          width={size?.width}
+          height={size?.height}
           className="block h-auto w-full bg-white"
         />
       )}

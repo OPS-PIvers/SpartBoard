@@ -6,6 +6,7 @@ import {
   uploadDriveAsset,
   type DriveAssetDrive,
 } from '../driveAssetUpload';
+import { blobImageSize } from '../imageSize';
 
 export const STIMULUS_FOLDER = 'Assets/QuizStimuli';
 
@@ -37,6 +38,7 @@ export function driveStimulusUploader(
       return {
         driveFileId: driveFile.id,
         url: driveViewUrl(driveFile.id),
+        ...(await blobImageSize(picture)),
       };
     },
     remove: async (driveFileId: string) => {

@@ -107,6 +107,7 @@ export interface PaperPrivateAnswer {
     state: 'ink' | 'blank';
     seat?: number;
     blanks?: number;
+    cropSize?: { width: number; height: number };
   };
   noTranscript?: true;
   updatedAt: number;
@@ -234,3 +235,25 @@ export function cleanBlanks(raw: unknown): number | undefined {
     return undefined;
   return Math.min(raw, MAX_FIB_BLANKS);
 }
+
+const PRINTED_SCAN_DPI = 150;
+const WRITTEN_CROP_MARGIN_MM = 2;
+const LANDSCAPE_PAGE_MM = { w: 279.4, h: 215.9 };
+
+const scanPixels = (mm: number) =>
+  Math.max(1, Math.round((mm * PRINTED_SCAN_DPI) / 25.4));
+
+export function writtenCropPixelSize(
+  boxes: readonly PaperRectMm[]
+): { width: number; height: number } | undefined {
+  if (boxes.length === 0) return undefined;
+  const margin = WRITTEN_CROP_MARGIN_MM * 2;
+  const width = Math.max(...boxes.map((b) => scanPixels(b.w + margin)));
+  const height = boxes.reduce((sum, b) => sum + scanPixels(b.h + margin), 0);
+  return Number.isFinite(width + height) ? { width, height } : undefined;
+}
+
+export const LANDSCAPE_KEPT_PAGE_PIXEL_SIZE = {
+  width: scanPixels(LANDSCAPE_PAGE_MM.w),
+  height: scanPixels(LANDSCAPE_PAGE_MM.h),
+};

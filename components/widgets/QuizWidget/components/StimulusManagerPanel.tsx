@@ -32,7 +32,9 @@ import {
   questionsUsingModifiedStimulus,
   questionsUsingStimulus,
   stimulusPickerTitle,
+  stimulusMediaUrl,
 } from '@/utils/quizStimuli';
+import { blobImageSize, urlImageSize } from '@/utils/imageSize';
 import { extractGoogleFileId } from '@/utils/urlHelpers';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import { useGooglePicker } from '@/hooks/useGooglePicker';
@@ -169,6 +171,17 @@ function useStimulusIntake(state: StimulusListState) {
     [driveService, showAlert]
   );
 
+  const { updateStimulus } = state;
+  const recordImageSize = useCallback(
+    (stimulus: QuizStimulus) => {
+      if (stimulus.type !== 'image') return;
+      void urlImageSize(stimulusMediaUrl(stimulus)).then((size) => {
+        if (size) updateStimulus(stimulus.id, size);
+      });
+    },
+    [updateStimulus]
+  );
+
   const addFromFile = useCallback(
     async (file: File): Promise<QuizStimulus | null> => {
       const type = detectStimulusTypeFromFile(file);
@@ -208,6 +221,7 @@ function useStimulusIntake(state: StimulusListState) {
           url: driveViewUrl(driveFile.id),
           driveFileId: driveFile.id,
           label: file.name,
+          ...(type === 'image' ? await blobImageSize(upload) : undefined),
         };
         state.addStimulus(stimulus);
         return stimulus;
@@ -247,12 +261,13 @@ function useStimulusIntake(state: StimulusListState) {
           label: label ?? url.replace(/^https?:\/\//, '').slice(0, 60),
         };
         state.addStimulus(stimulus);
+        recordImageSize(stimulus);
         return stimulus;
       } finally {
         setBusy(false);
       }
     },
-    [shareCopy, state]
+    [shareCopy, state, recordImageSize]
   );
 
   const addFromDrive = useCallback(async (): Promise<QuizStimulus | null> => {
@@ -306,11 +321,20 @@ function useStimulusIntake(state: StimulusListState) {
         label: picked.name,
       };
       state.addStimulus(stimulus);
+      recordImageSize(stimulus);
       return stimulus;
     } finally {
       setBusy(false);
     }
-  }, [ensureGoogleScope, openPicker, addFromUrl, shareCopy, showAlert, state]);
+  }, [
+    ensureGoogleScope,
+    openPicker,
+    addFromUrl,
+    shareCopy,
+    showAlert,
+    state,
+    recordImageSize,
+  ]);
 
   void userDomain;
 

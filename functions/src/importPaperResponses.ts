@@ -31,6 +31,9 @@ import {
   paperPageArtifactId,
   paperPageNumberOf,
   paperPageStoragePath,
+  writtenCropPixelSize,
+  LANDSCAPE_KEPT_PAGE_PIXEL_SIZE,
+  type PaperRectMm,
   paperTranscriptionJobId,
   type PaperPageMap,
   type PaperPrivateAnswer,
@@ -205,6 +208,7 @@ export type ParsedWrittenBox = Omit<PaperWrittenPayloadBox, 'storagePath'> & {
   noTranscript?: true;
   blanks?: number;
   printedTotal?: number;
+  cropSize?: { width: number; height: number };
 };
 
 export interface ImportPaperResponsesInput {
@@ -581,6 +585,9 @@ function seatMapIndex(
     written: new Map(
       [...index.written].map(([id, pages]) => [swap(id), pages] as const)
     ),
+    boxes: new Map(
+      [...index.boxes].map(([id, boxes]) => [swap(id), boxes] as const)
+    ),
     image: new Set([...index.image].map(swap)),
     scored: new Map(
       [...index.scored].map(([id, rows]) => [swap(id), rows] as const)
@@ -635,16 +642,28 @@ function versionedQuestionIds(batch: BatchDoc): Set<string> {
 interface BatchMapIndex {
   mc: Set<string>;
   written: Map<string, number[]>;
+  boxes: Map<string, Map<number, PaperRectMm>>;
   image: Set<string>;
   scored: Map<string, Record<string, unknown>[]>;
   blanks: Map<string, number>;
   rubric: Map<string, RubricPrint>;
 }
 
+function landscapePageNumbers(pageMaps: unknown): Set<number> {
+  const out = new Set<number>();
+  if (!Array.isArray(pageMaps)) return out;
+  for (const map of pageMaps as Partial<PaperPageMap>[]) {
+    if (map?.orientation === 'landscape' && typeof map.page === 'number')
+      out.add(map.page);
+  }
+  return out;
+}
+
 function indexPageMaps(pageMaps: unknown): BatchMapIndex {
   const index: BatchMapIndex = {
     mc: new Set(),
     written: new Map(),
+    boxes: new Map(),
     image: new Set(),
     scored: new Map(),
     blanks: new Map(),
@@ -661,6 +680,12 @@ function indexPageMaps(pageMaps: unknown): BatchMapIndex {
           ...(index.written.get(item.questionId) ?? []),
           map.page,
         ]);
+        if (isRecord(item.boxMm)) {
+          const boxes =
+            index.boxes.get(item.questionId) ?? new Map<number, PaperRectMm>();
+          boxes.set(map.page, item.boxMm);
+          index.boxes.set(item.questionId, boxes);
+        }
         if (item.style === 'image') index.image.add(item.questionId);
         if (isRecord(item.score))
           index.scored.set(item.questionId, [
@@ -774,6 +799,7 @@ export async function handleImportPaperResponses(
       );
   }
   const mapIndex = batchV2 ? indexPageMaps(batch.pageMaps) : null;
+  const landscapePages = landscapePageNumbers(batch.pageMaps);
 
   const versionedIds = versionedQuestionIds(batch);
   const versionBySeat = new Map<number, SeatVersion>();
@@ -822,6 +848,10 @@ export async function handleImportPaperResponses(
       }
       const blanks = seatIndex?.blanks.get(box.questionId);
       if (blanks) box.blanks = blanks;
+      const cropSize = writtenCropPixelSize([
+        ...(seatIndex?.boxes.get(box.questionId)?.values() ?? []),
+      ]);
+      if (cropSize) box.cropSize = cropSize;
     }
     for (const rubric of sheet.rubrics ?? []) {
       if (!questionIds.has(rubric.questionId))
@@ -1001,6 +1031,7 @@ export async function handleImportPaperResponses(
         coveredPages: input.coveredPages
           ? (input.coveredPages.get(r.sheet.seat) ?? new Set<number>())
           : null,
+        landscapePages,
         now,
       })
     )
@@ -1108,6 +1139,7 @@ interface SeatContext {
   rubrics: Map<string, StudentRubric | null>;
   keptPages: KeptPage[] | null;
   coveredPages: ReadonlySet<number> | null;
+  landscapePages: ReadonlySet<number>;
   now: number;
 }
 
@@ -1184,7 +1216,8 @@ async function keptPageFields(
   existing: admin.firestore.DocumentData | null,
   pages: readonly KeptPage[],
   scanId: string | null,
-  covered: ReadonlySet<number> | null = null
+  covered: ReadonlySet<number> | null = null,
+  landscape: ReadonlySet<number> = new Set()
 ): Promise<Record<string, unknown>> {
   const prior: Record<string, unknown>[] = Array.isArray(existing?.paperPages)
     ? (existing.paperPages as unknown[]).filter(isRecord)
@@ -1198,6 +1231,7 @@ async function keptPageFields(
         storagePath: p.storagePath,
         mimeType: p.mimeType,
         uploadState: 'uploaded',
+        ...(landscape.has(p.page) ? LANDSCAPE_KEPT_PAGE_PIXEL_SIZE : {}),
       }))
     : [];
   const replaced = new Set([...(covered ?? []), ...pages.map((p) => p.page)]);
@@ -1539,6 +1573,7 @@ async function importSeat(
               state: box.state,
               seat: sheet.seat,
               ...(box.blanks ? { blanks: box.blanks } : {}),
+              ...(box.cropSize ? { cropSize: box.cropSize } : {}),
             },
             updatedAt: ctx.now,
           },
@@ -1572,6 +1607,7 @@ async function importSeat(
           storagePath,
           mimeType: box.mimeType,
           uploadState: 'uploaded',
+          ...box.cropSize,
         },
       ],
     });
@@ -1623,7 +1659,8 @@ async function importSeat(
     existing,
     ctx.keptPages ?? [],
     ctx.keptPages ? scanId : null,
-    ctx.coveredPages
+    ctx.coveredPages,
+    ctx.landscapePages
   );
   outcome.pagesRecorded = ctx.keptPages?.length ?? 0;
   const gradeFields =

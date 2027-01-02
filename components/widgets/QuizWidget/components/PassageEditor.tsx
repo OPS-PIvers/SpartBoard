@@ -19,6 +19,7 @@ import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import type { QuizPassage, QuizPassageBlock, QuizStimulus } from '@/types';
 import { driveViewUrl, uploadDriveAsset } from '@/utils/driveAssetUpload';
 import { useImageCompression } from '@/hooks/useImageCompression';
+import { blobImageSize } from '@/utils/imageSize';
 import { driveImageUrl } from '@/utils/quizStimuli';
 import { passageUpdates } from '@/utils/quizPassage';
 import { PromptRichEditor } from './PromptRichEditor';
@@ -78,6 +79,7 @@ export const PassageEditor: React.FC<{
       folder: 'Assets/QuizStimuli',
       audience: 'anyone',
     });
+    const size = await blobImageSize(image);
     const now = latest.current;
     now.onChange(
       passageUpdates({
@@ -89,6 +91,7 @@ export const PassageEditor: React.FC<{
             kind: 'image',
             url: driveViewUrl(uploaded.id),
             driveFileId: uploaded.id,
+            ...size,
           },
         ],
       })

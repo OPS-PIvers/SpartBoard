@@ -91,3 +91,35 @@ describe('structured passage rendering', () => {
     expect(onAttach).toHaveBeenCalledWith('s1');
   });
 });
+
+describe('passage pictures', () => {
+  const withImage = (size: { width?: number; height?: number }) => ({
+    ...stimulus,
+    passage: {
+      blocks: [
+        {
+          id: 'i',
+          kind: 'image' as const,
+          url: 'https://example.com/a.png',
+          alt: 'Chart',
+          ...size,
+        },
+      ],
+    },
+  });
+
+  it('holds the stored box, and the old placeholder without one', () => {
+    const sized = render(
+      <StimulusRenderer stimulus={withImage({ width: 800, height: 600 })} />
+    );
+    const img = screen.getByRole('img', { name: 'Chart' });
+    expect(img.getAttribute('width')).toBe('800');
+    expect(img.getAttribute('height')).toBe('600');
+    expect(img.className).not.toContain('min-h-40');
+    sized.unmount();
+    render(<StimulusRenderer stimulus={withImage({})} />);
+    const old = screen.getByRole('img', { name: 'Chart' });
+    expect(old.getAttribute('width')).toBeNull();
+    expect(old.className).toContain('min-h-40');
+  });
+});

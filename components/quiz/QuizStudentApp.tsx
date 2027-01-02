@@ -6459,7 +6459,12 @@ export const PublishedScoreReview: React.FC<{
             .map((a) => paperPageNumberOf(a.id))
             .filter((n): n is number => n !== null)
             .sort((a, b) => a - b)
-        ).map((ref) => ({ page: ref.page, artifactId: ref.artifact.id }))
+        ).map((ref) => ({
+          page: ref.page,
+          artifactId: ref.artifact.id,
+          width: ref.artifact.width,
+          height: ref.artifact.height,
+        }))
       : [];
   const paperReviewFor = (
     ans: (typeof myResponse.answers)[number] | undefined,
@@ -6479,6 +6484,8 @@ export const PublishedScoreReview: React.FC<{
               questionId: ans.questionId,
               artifactId: view.crop.id,
               questionNumber,
+              width: view.crop.width,
+              height: view.crop.height,
               ...(loadPaperCrop ? { loadCrop: loadPaperCrop } : {}),
             }
           : undefined,

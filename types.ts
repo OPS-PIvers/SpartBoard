@@ -3149,6 +3149,8 @@ export interface QuizStimulus {
   calculatorSwitch?: boolean;
   tabLabel?: string;
   alt?: string;
+  width?: number;
+  height?: number;
   wordBankColumns?: 1 | 2 | 3;
   placement?: QuizStimulusPlacement;
   paperPlacement?: QuizStimulusPaperPlacement;
@@ -3164,6 +3166,8 @@ export type QuizPassageBlock =
       url: string;
       driveFileId?: string;
       alt?: string;
+      width?: number;
+      height?: number;
     };
 
 export interface QuizPassage {
@@ -4025,6 +4029,8 @@ export interface ResponseArtifact {
   bytes?: number;
   durationMs?: number;
   uploadState: ArtifactUploadState;
+  width?: number;
+  height?: number;
   part?: WhiteboardArtifactPart;
   teacherUpload?: true;
 }

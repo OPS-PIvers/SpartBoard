@@ -3,9 +3,12 @@ import { driveImageUrl } from '@/utils/quizStimuli';
 import type { ExtractedImage } from './types';
 
 export interface StimulusUploader {
-  upload: (
-    image: ExtractedImage
-  ) => Promise<{ driveFileId: string; url: string }>;
+  upload: (image: ExtractedImage) => Promise<{
+    driveFileId: string;
+    url: string;
+    width?: number;
+    height?: number;
+  }>;
   remove: (driveFileId: string) => Promise<void>;
 }
 
@@ -146,7 +149,7 @@ export async function attachDocumentImages(
 
   try {
     for (const image of toUpload) {
-      const { driveFileId, url } = await uploader.upload(image);
+      const { driveFileId, url, width, height } = await uploader.upload(image);
       uploaded.push(driveFileId);
       urlByImageId.set(image.id, driveImageUrl(driveFileId));
       if (!wanted.has(image.id)) continue;
@@ -156,6 +159,7 @@ export async function attachDocumentImages(
         url,
         driveFileId,
         label: image.name,
+        ...(width && height ? { width, height } : {}),
       };
       stimuli.push(stimulus);
       stimulusIdByImageId.set(image.id, stimulus.id);

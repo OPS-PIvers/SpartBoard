@@ -10,6 +10,7 @@ import {
   type GetPaperPageResponse,
 } from '@/utils/paperWritten';
 import { WidgetSkeleton } from '@/components/common/PageSkeleton';
+import { storedImageSize } from '@/utils/imageSize';
 
 const callStudentPaperPage: GetPaperPageCall = async (req) => {
   const call = httpsCallable<GetPaperPageRequest, GetPaperPageResponse>(
@@ -32,7 +33,12 @@ function isRefusal(err: unknown): boolean {
 export interface StudentPaperPagesProps {
   sessionId: string;
   responseKey: string;
-  pages: { page: number; artifactId: string }[];
+  pages: {
+    page: number;
+    artifactId: string;
+    width?: number;
+    height?: number;
+  }[];
   loadPage?: GetPaperPageCall;
 }
 
@@ -121,7 +127,8 @@ export const StudentPaperPages: React.FC<StudentPaperPagesProps> = ({
         {tp('sheetHeading')}
       </h2>
       <div className="flex flex-col gap-3">
-        {pages.map(({ page }) => {
+        {pages.map(({ page, width, height }) => {
+          const size = storedImageSize({ width, height });
           const state: PageState = current?.byPage[page] ?? { kind: 'loading' };
           return (
             <div
@@ -129,7 +136,14 @@ export const StudentPaperPages: React.FC<StudentPaperPagesProps> = ({
               className={`mx-auto w-full max-w-xl overflow-hidden rounded-lg border ${frame}`}
             >
               {state.kind === 'loading' && (
-                <div className="aspect-[8.5/11]">
+                <div
+                  className={size ? undefined : 'aspect-[8.5/11]'}
+                  style={
+                    size
+                      ? { aspectRatio: `${size.width} / ${size.height}` }
+                      : undefined
+                  }
+                >
                   <WidgetSkeleton label={tp('sheetLoading')} />
                 </div>
               )}
@@ -145,6 +159,8 @@ export const StudentPaperPages: React.FC<StudentPaperPagesProps> = ({
                 <img
                   src={state.url}
                   alt={tp('sheetAlt', { number: page })}
+                  width={size?.width}
+                  height={size?.height}
                   className="block h-auto w-full bg-white"
                 />
               )}
