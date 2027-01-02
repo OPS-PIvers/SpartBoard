@@ -70,6 +70,13 @@ export class AlreadyExistsError extends Error {
   }
 }
 
+function matchesId(id: string, w: StubQueryOpts['where'][number]): boolean {
+  const bound = String(w.value);
+  if (w.op === '>=') return id >= bound;
+  if (w.op === '<') return id < bound;
+  throw new Error(`stub: unsupported __name__ operator ${w.op}`);
+}
+
 function matches(data: StubData, w: StubQueryOpts['where'][number]): boolean {
   const v = w.field
     .split('.')
@@ -190,7 +197,13 @@ export function makeStubFirestore(
   ): StubDocSnap[] => {
     let rows = candidates()
       .map((path) => ({ path, data: store.get(path)! }))
-      .filter((r) => opts.where.every((w) => matches(r.data, w)));
+      .filter((r) =>
+        opts.where.every((w) =>
+          w.field === '__name__'
+            ? matchesId(r.path.split('/').pop()!, w)
+            : matches(r.data, w)
+        )
+      );
     const ob = opts.orderBy;
     if (ob) {
       rows = rows
