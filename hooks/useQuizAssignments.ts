@@ -2077,12 +2077,13 @@ export const useQuizAssignments = (
         }
       }
       const now = Date.now();
-      const syncedPoints = syncPoints.pointsOfSync(
+      const syncedPoints = await syncPoints.pointsOfSync(
         canonical.version,
         now,
         canonicalQuestions,
         previousById,
-        assignment.syncedPoints
+        assignment.syncedPoints,
+        scoreKeyRef(userId, assignmentId)
       );
       const responsesToTag =
         assignment.syncedPoints?.version === canonical.version

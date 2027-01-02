@@ -54,7 +54,9 @@ vi.mock('firebase/firestore', () => ({
       this.segments = segments;
     }
   },
-  getDoc: vi.fn(),
+  getDoc: vi.fn(() =>
+    Promise.resolve({ exists: () => false, data: () => undefined })
+  ),
   getDocs: vi.fn(),
   limit: vi.fn(),
   onSnapshot: vi.fn(),

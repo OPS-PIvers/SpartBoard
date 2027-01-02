@@ -2,6 +2,7 @@ import {
   collection,
   doc,
   FieldPath,
+  getDoc,
   getDocs,
   runTransaction,
   updateDoc,
@@ -39,34 +40,47 @@ import {
 import { quizGradeDoc, quizGradeRef } from './gradeDocs';
 import { applyGradeWrite } from './writers';
 
-export const pointsOfSync = (
+async function keyedPoints(
+  keyRef: DocumentReference
+): Promise<Map<string, number>> {
+  const questions: unknown = (await getDoc(keyRef)).data()?.questions;
+  return new Map(
+    (Array.isArray(questions)
+      ? (questions as Pick<QuizQuestion, 'id' | 'points'>[])
+      : []
+    ).map((q) => [q.id, questionPoints(q.points)])
+  );
+}
+
+export async function pointsOfSync(
   version: number,
   at: number,
   questions: readonly Pick<QuizQuestion, 'id' | 'points'>[],
   served: ReadonlyMap<string, Pick<QuizPublicQuestion, 'type' | 'points'>>,
-  last: SyncedPoints | undefined
-): SyncedPoints => ({
-  version,
-  at,
-  points: Object.fromEntries(
-    questions.map((q) => [q.id, questionPoints(q.points)])
-  ),
-  moved: [
-    ...new Set([
-      ...(last?.moved ?? []),
-      ...questions
-        .filter((q) => {
-          const before = served.get(q.id);
-          if (!before) return false;
-          const old = isFreeResponseType(before.type)
-            ? questionPoints(before.points)
-            : last?.points[q.id];
-          return old !== questionPoints(q.points);
-        })
-        .map((q) => q.id),
-    ]),
-  ],
-});
+  last: SyncedPoints | undefined,
+  keyRef: DocumentReference
+): Promise<SyncedPoints> {
+  const keyed = last ? null : await keyedPoints(keyRef);
+  const before = (id: string): number | undefined => {
+    const question = served.get(id);
+    if (!question) return undefined;
+    return isFreeResponseType(question.type)
+      ? questionPoints(question.points)
+      : (last?.points[id] ?? keyed?.get(id));
+  };
+  const moved = questions.flatMap(({ id, points }) => {
+    const old = before(id);
+    return old === undefined || old === questionPoints(points) ? [] : [id];
+  });
+  return {
+    version,
+    at,
+    points: Object.fromEntries(
+      questions.map((q) => [q.id, questionPoints(q.points)])
+    ),
+    moved: [...new Set([...(last?.moved ?? []), ...moved])],
+  };
+}
 
 export function scaleGradeTo(
   grade: WrittenAnswerGrade,

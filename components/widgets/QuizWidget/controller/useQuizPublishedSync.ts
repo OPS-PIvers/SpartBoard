@@ -65,15 +65,17 @@ export const useQuizPublishedSync = ({
       if (!syncUid || !syncedAssignment) return null;
       const quizData = await loadKeyQuizFor(syncedAssignment);
       if (!quizData) return null;
-      await refreshScoreOnSubmitKey(
-        syncUid,
-        syncedAssignment.id,
-        quizData
-      ).catch((err: unknown) =>
-        logError('QuizWidget.publishedSync.key', err, {
-          assignmentId: syncedAssignment.id,
-        })
-      );
+      const syncedAt = syncedAssignment.syncedPoints?.at;
+      if (syncedAt === undefined || (syncedContentAt ?? 0) > syncedAt)
+        await refreshScoreOnSubmitKey(
+          syncUid,
+          syncedAssignment.id,
+          quizData
+        ).catch((err: unknown) =>
+          logError('QuizWidget.publishedSync.key', err, {
+            assignmentId: syncedAssignment.id,
+          })
+        );
       return quizPublishedSource(
         syncUid,
         syncedAssignment.id,
@@ -84,7 +86,7 @@ export const useQuizPublishedSync = ({
     version: publishedSyncVersion,
   });
 
-  const refreshPublishedScores = async (a: QuizAssignment) => {
+  const refreshScores = async (a: QuizAssignment, refreshKey: boolean) => {
     const uid = user?.uid;
     if (!uid || !a.scoreVisibility || a.scoreVisibility === 'none') return;
     try {
@@ -95,6 +97,7 @@ export const useQuizPublishedSync = ({
           assignmentId: a.id,
           quizData,
           loadedFor: a,
+          refreshKey,
         });
     } catch (err) {
       logError('QuizWidget.refreshPublishedScores', err, {
@@ -106,9 +109,11 @@ export const useQuizPublishedSync = ({
   const syncPublishedAssignmentsOf = (quizId: string) => {
     void (async () => {
       for (const a of assignments)
-        if (a.quizId === quizId) await refreshPublishedScores(a);
+        if (a.quizId === quizId) await refreshScores(a, true);
     })();
   };
+
+  const refreshPublishedScores = (a: QuizAssignment) => refreshScores(a, false);
 
   return { syncPublishedAssignmentsOf, refreshPublishedScores };
 };

@@ -256,6 +256,7 @@ export async function syncPublishedQuizScores(opts: {
   quizData: QuizData;
   responseKeys?: readonly string[];
   loadedFor?: PointsRecord;
+  refreshKey?: boolean;
 }): Promise<number> {
   const { userId, assignmentId, quizData } = opts;
   const source = quizPublishedSource(
@@ -269,7 +270,7 @@ export async function syncPublishedQuizScores(opts: {
     source,
     opts.responseKeys
   );
-  if (changed > 0 || !opts.responseKeys)
+  if (opts.refreshKey !== false && (changed > 0 || !opts.responseKeys))
     await refreshScoreOnSubmitKey(userId, assignmentId, quizData);
   return changed;
 }

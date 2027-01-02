@@ -87,6 +87,7 @@ import { useQuizMerge } from './useQuizMerge';
 import { useQuizPendingOpens } from './useQuizPendingOpens';
 import { useQuizLiveQuiz } from './useQuizLiveQuiz';
 import { useQuizPublishedSync } from './useQuizPublishedSync';
+import { useSyncedPointsReload } from './useSyncedPointsReload';
 import { useQuizScoreboardLink } from './useQuizScoreboardLink';
 import { useQuizAutoReveal } from './useQuizAutoReveal';
 import { useResultsClass } from '@/components/common/library/assigned/resultsClass';
@@ -617,6 +618,13 @@ export const useQuizWidgetController = ({
     loadAnswerKeyQuiz,
     loadAnswerKeyQuizQuietly,
     setView,
+  });
+
+  useSyncedPointsReload({
+    config,
+    assignments,
+    loadKeyQuizFor,
+    setLoadedQuizData,
   });
 
   const { syncPublishedAssignmentsOf, refreshPublishedScores } =

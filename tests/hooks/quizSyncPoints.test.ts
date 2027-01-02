@@ -149,6 +149,10 @@ vi.mock('firebase/firestore', async (importOriginal) => {
             (c.filters ?? []).every((f) => d.data()?.[f.field] === f.value)
           ),
       }),
+    setDoc: vi.fn((r: { path: string }, data: Doc) => {
+      store.set(r.path, data);
+      return Promise.resolve();
+    }),
     updateDoc: async (r: { path: string }, data: Doc) => {
       const w = writer();
       w.update(r, data);
@@ -167,6 +171,9 @@ vi.mock('firebase/firestore', async (importOriginal) => {
   };
 });
 
+import { createElement, type ReactNode } from 'react';
+import { setDoc } from 'firebase/firestore';
+import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
 import { useQuizAssignments } from '@/hooks/useQuizAssignments';
 import { useQuizSyncActions } from '@/hooks/useQuizSyncActions';
 import { useQuizPublishedSync } from '@/components/widgets/QuizWidget/controller/useQuizPublishedSync';
@@ -179,6 +186,7 @@ import {
 
 const ASSIGNMENT = 'users/t1/quiz_assignments/a1';
 const SESSION = 'quiz_sessions/a1';
+const KEY = `${ASSIGNMENT}/key/answers`;
 const files = new Map<string, QuizData>();
 const metas = [
   { id: 'quiz1', driveFileId: 'library', sync: { groupId: 'g1' } },
@@ -513,6 +521,80 @@ describe('published scores after a sync', () => {
     await sync();
     expect(totalOf('s1')).toEqual([4, 5, 80]);
   });
+
+  it('keeps refreshing a hand-marked choice with no maximum after a wording change', async () => {
+    respond('s1', grade(), {
+      ...published(4, 5),
+      grading: {
+        w1: grade(),
+        m1: { pointsAwarded: 1, override: true, gradedBy: 't1', gradedAt: 1 },
+      },
+    });
+    group(2, [essay(4, { text: 'Explain it.' }), pick()]);
+    await sync();
+    expect(assignment().syncedPoints?.moved).toEqual([]);
+    respond('s1', null, {
+      ...responseOf('s1'),
+      grading: { ...responseOf('s1').grading, w1: grade({ pointsAwarded: 4 }) },
+    });
+    vi.useFakeTimers();
+    const { rerender } = renderHook(() => useSyncing(true));
+    for (let i = 0; i < 3; i++) {
+      rerender();
+      await act(() => vi.advanceTimersByTimeAsync(2000));
+    }
+    expect(totalOf('s1')).toEqual([5, 5, 100]);
+  });
+
+  it('knows from the score key which choice questions changed points', async () => {
+    store.set(KEY, { questions: [{ id: 'm1', type: 'MC', points: 1 }] });
+    group(2, [essay(4), pick(6)]);
+    await sync();
+    expect(assignment().syncedPoints?.moved).toEqual(['m1']);
+  });
+
+  it.each([false, true])(
+    'keep the corrected answer the sync put on the score key (results open: %s)',
+    async (opened) => {
+      vi.useFakeTimers();
+      classOf();
+      store.set(KEY, {
+        questions: [
+          { id: 'm1', type: 'MC', points: 1, correctAnswer: 'a' },
+          { id: 'w1', type: 'free-response', points: 4 },
+        ],
+      });
+      group(2, [
+        essay(10),
+        pick(1, { correctAnswer: 'b', incorrectAnswers: ['a'] }),
+      ]);
+      const wrapper = ({ children }: { children: ReactNode }) =>
+        createElement(
+          AuthContext.Provider,
+          {
+            value: {
+              canAccessFeature: (id: string) => id === 'quiz-score-on-submit',
+            } as unknown as AuthContextType,
+          },
+          children
+        );
+      const { result, rerender } = renderHook(() => useSyncing(opened), {
+        wrapper,
+      });
+      await act(() => vi.advanceTimersByTimeAsync(2000));
+      vi.mocked(setDoc).mockClear();
+      await act(() => result.current.onSyncAssignment(assignment()));
+      for (let i = 0; i < 3; i++) {
+        rerender();
+        await act(() => vi.advanceTimersByTimeAsync(2000));
+      }
+      expect(setDoc).not.toHaveBeenCalled();
+      expect(store.get(KEY)?.questions).toContainEqual(
+        expect.objectContaining({ id: 'm1', correctAnswer: 'b' })
+      );
+      expect(totalOf('graded')[1]).toBe(11);
+    }
+  );
 
   it('leaves published scores alone when no points moved', async () => {
     classOf();
