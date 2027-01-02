@@ -882,13 +882,14 @@ service cloud.firestore {
             s.intendedMode in ['synced', 'view-only'] && authUid() in s.participants;
         }
       }
-      // A Synced collaborator writes only the objects they drew; one with no author is the host's.
+      // A Synced collaborator, active staff of their own district, writes only the objects they drew; one with no author is the host's.
       match /drawings/{widgetId}/pages/{pageId}/objects/{objectId} {
         allow write: if drawAuthorOk(authUid());
         function drawAuthorOk(u) {
           return (noDoc() || existing().authorUid == u) &&
             (request.method == 'delete' || incoming().authorUid == u) &&
-            drawCollabOk(dbGet('shared_boards', dbGet4('users', userId, 'dashboards', dashboardId).data.linkedShareId).data, u) && isDistrictStaff();
+            drawCollabOk(dbGet('shared_boards', dbGet4('users', userId, 'dashboards', dashboardId).data.linkedShareId).data, u) &&
+            tok().get('deactivated', false) != true && docStaff({'orgId': tok().get('orgId', 'orono')});
         }
         function drawCollabOk(s, u) {
           return s.originalAuthor == userId && s.hostDashboardId == dashboardId &&

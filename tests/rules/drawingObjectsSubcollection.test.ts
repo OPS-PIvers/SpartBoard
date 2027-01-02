@@ -491,3 +491,176 @@ describe('a collaborator drawing on the host canvas', () => {
     await expectMemberWriteDenied();
   });
 });
+
+const OTHER_ORG = 'riverside';
+const OTHER_ORG_EMAIL = 'member@riverside.edu';
+
+const otherDistrictDb = (claims: Record<string, unknown> = {}) =>
+  testEnv
+    .authenticatedContext(MEMBER_UID, {
+      email: OTHER_ORG_EMAIL,
+      email_verified: true,
+      orgId: OTHER_ORG,
+      firebase: { sign_in_provider: 'google.com' },
+      ...claims,
+    })
+    .firestore();
+
+const seedOtherDistrict = async (
+  share: Record<string, unknown> | null = shareDoc(),
+  member: Record<string, unknown> | null = {
+    status: 'active',
+    roleId: 'teacher',
+  }
+) => {
+  await seedShare(share);
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    if (member)
+      await setDoc(
+        doc(db, `organizations/${OTHER_ORG}/members/${OTHER_ORG_EMAIL}`),
+        member
+      );
+    await setDoc(doc(db, memberObjectPath), memberFields());
+  });
+};
+
+const expectWritesDenied = async (db: ReturnType<typeof otherDistrictDb>) => {
+  await assertFails(setDoc(doc(db, `${objectsPath}/new`), memberFields()));
+  await assertFails(updateDoc(doc(db, memberObjectPath), { color: '#f00' }));
+  await assertFails(deleteDoc(doc(db, memberObjectPath)));
+};
+
+describe("another district's collaborator drawing on the host canvas", () => {
+  it('reads the canvas and adds, changes and removes their own objects', async () => {
+    await seedOtherDistrict();
+    const db = otherDistrictDb();
+    await assertSucceeds(getDocs(collection(db, objectsPath)));
+    await assertSucceeds(setDoc(doc(db, `${objectsPath}/new`), memberFields()));
+    await assertSucceeds(
+      updateDoc(doc(db, memberObjectPath), { color: '#f00' })
+    );
+    await assertSucceeds(deleteDoc(doc(db, memberObjectPath)));
+  });
+
+  it("cannot touch the host's objects, another author's objects or the page", async () => {
+    await seedOtherDistrict();
+    await testEnv.withSecurityRulesDisabled((ctx) =>
+      setDoc(
+        doc(ctx.firestore(), `${objectsPath}/theirs`),
+        memberFields({ authorUid: OTHER_TEACHER_UID })
+      )
+    );
+    const db = otherDistrictDb();
+    for (const ref of [
+      doc(db, objectPath(TEACHER_UID)),
+      doc(db, `${objectsPath}/theirs`),
+    ]) {
+      await assertFails(setDoc(ref, memberFields()));
+      await assertFails(deleteDoc(ref));
+    }
+    await assertFails(
+      setDoc(
+        doc(db, `${objectsPath}/new`),
+        memberFields({ authorUid: TEACHER_UID })
+      )
+    );
+    await assertFails(
+      setDoc(doc(db, pagePath(TEACHER_UID)), {
+        ...pageDocFields(),
+        authorUid: MEMBER_UID,
+      })
+    );
+  });
+
+  it.each([
+    [
+      'a viewer',
+      shareDoc({ participants: { [MEMBER_UID]: { role: 'viewer' } } }),
+    ],
+    ['a removed or never added teacher', shareDoc({ participants: {} })],
+    ['a View-Only share', shareDoc({ intendedMode: 'view-only' })],
+    ['an ended share', null],
+  ])('%s cannot write', async (_label, share) => {
+    await seedOtherDistrict(share);
+    await expectWritesDenied(otherDistrictDb());
+  });
+
+  it.each([
+    ['an inactive member', { status: 'inactive', roleId: 'teacher' }],
+    ['a student member', { status: 'active', roleId: 'student' }],
+    ['a person with no member record', null],
+  ])('%s cannot write', async (_label, member) => {
+    await seedOtherDistrict(shareDoc(), member);
+    await expectWritesDenied(otherDistrictDb());
+  });
+
+  it.each([
+    ['a student', { studentRole: true }],
+    ['a PIN student', { studentRole: true, pinLogin: true }],
+    ['a PIN token with no student claim', { pinLogin: true }],
+    ['an unverified email', { email_verified: false }],
+    ['a token with no district', { orgId: undefined }],
+    ["a token naming a district they don't belong to", { orgId: 'orono' }],
+    ['a district with no license', { unlicensed: true }],
+    ['a deactivated account', { deactivated: true }],
+  ])('%s cannot write', async (_label, claims) => {
+    await seedOtherDistrict();
+    await expectWritesDenied(otherDistrictDb(claims));
+  });
+
+  describe('from a View as tab', () => {
+    const seedViewAs = async (session: Record<string, unknown> = {}) => {
+      await seedOtherDistrict();
+      await testEnv.withSecurityRulesDisabled((ctx) =>
+        setDoc(doc(ctx.firestore(), 'view_as_sessions/s'), {
+          targetUid: MEMBER_UID,
+          ...session,
+        })
+      );
+    };
+    const viewAsDb = (viewAs: Record<string, unknown> = {}) =>
+      otherDistrictDb({
+        viewAs: { sid: 's', exp: Date.now() + 600_000, ro: false, ...viewAs },
+      });
+
+    it('an unlocked, live token writes', async () => {
+      await seedViewAs();
+      const db = viewAsDb();
+      await assertSucceeds(
+        setDoc(doc(db, `${objectsPath}/new`), memberFields())
+      );
+      await assertSucceeds(
+        updateDoc(doc(db, memberObjectPath), { color: '#f00' })
+      );
+      await assertSucceeds(deleteDoc(doc(db, memberObjectPath)));
+    });
+
+    it('a token whose session ended cannot write', async () => {
+      await seedViewAs({ endedAt: Date.now() });
+      await expectWritesDenied(viewAsDb());
+    });
+
+    it('a read-only token cannot write', async () => {
+      await seedViewAs();
+      await expectWritesDenied(viewAsDb({ ro: true }));
+    });
+
+    it('an expired token cannot write', async () => {
+      await seedViewAs();
+      await expectWritesDenied(viewAsDb({ exp: Date.now() - 1000 }));
+    });
+  });
+
+  it('an anonymous or signed-out caller cannot write', async () => {
+    await seedOtherDistrict();
+    await expectWritesDenied(
+      testEnv
+        .authenticatedContext(MEMBER_UID, {
+          firebase: { sign_in_provider: 'anonymous' },
+        })
+        .firestore()
+    );
+    await expectWritesDenied(asUnauth());
+  });
+});
