@@ -596,6 +596,20 @@ describe('published scores after a sync', () => {
     }
   );
 
+  it('keeps the points of a question a later sync removes', async () => {
+    classOf();
+    await sync();
+    group(3, [pick()]);
+    await sync();
+    expect(assignment().syncedPoints?.points).toEqual({ w1: 10, m1: 1 });
+    expect(gradeOf('graded')).toMatchObject({
+      pointsAwarded: 7.5,
+      pointsMax: 10,
+    });
+    expect(totalOf('graded')).toEqual([8.5, 11, 77]);
+    expect(totalOf('blank')).toEqual([1, 11, 9]);
+  });
+
   it('leaves published scores alone when no points moved', async () => {
     classOf();
     group(2, [essay(4, { text: 'Explain it.' }), pick()]);

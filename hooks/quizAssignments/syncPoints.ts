@@ -75,9 +75,12 @@ export async function pointsOfSync(
   return {
     version,
     at,
-    points: Object.fromEntries(
-      questions.map((q) => [q.id, questionPoints(q.points)])
-    ),
+    points: {
+      ...last?.points,
+      ...Object.fromEntries(
+        questions.map((q) => [q.id, questionPoints(q.points)])
+      ),
+    },
     moved: [...new Set([...(last?.moved ?? []), ...moved])],
   };
 }
