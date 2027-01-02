@@ -41,6 +41,11 @@ export type GradeRescorer = (
   grading: QuizResponse['grading']
 ) => Array<[string, WrittenAnswerGrade]>;
 
+export interface KeyedResponse {
+  key: string;
+  response: QuizResponse;
+}
+
 type FieldUpdate = [string | FieldPath, unknown];
 
 export async function rescoreResponseGrades(opts: {
@@ -48,7 +53,8 @@ export async function rescoreResponseGrades(opts: {
   quiz: QuizData;
   regrade: GradeRescorer;
   includes: (response: QuizResponse) => boolean;
-}): Promise<string[]> {
+  keepsScore?: (response: QuizResponse) => boolean;
+}): Promise<KeyedResponse[]> {
   const { sessionId, regrade } = opts;
   const sessionRef = doc(db, QUIZ_SESSIONS_COLLECTION, sessionId);
   const session = (await getDoc(sessionRef)).data() as QuizSession | undefined;
@@ -90,7 +96,7 @@ export async function rescoreResponseGrades(opts: {
             : data;
           let rescored: PublishGrade | null = null;
           let written = next.answers;
-          if (typeof data.score === 'number') {
+          if (typeof data.score === 'number' && !opts.keepsScore?.(data)) {
             const graded = gradeResponseForPublish(next, ctx, d.id);
             if (graded.score !== null) {
               rescored = graded;
@@ -135,10 +141,16 @@ export async function rescoreResponseGrades(opts: {
       if (r.status === 'rejected') failures.push(r.reason);
   }
   if (failures.length) throw failures[0];
-  return responses.docs
-    .filter((d) => hasEarlierAttempts(d.data() as QuizResponse))
-    .map((d) => d.id);
+  return responses.docs.map((d) => ({
+    key: d.id,
+    response: d.data() as QuizResponse,
+  }));
 }
+
+export const retakenKeys = (responses: readonly KeyedResponse[]): string[] =>
+  responses
+    .filter(({ response }) => hasEarlierAttempts(response))
+    .map(({ key }) => key);
 
 export const attemptCopiesOf = async (sessionId: string, responseKey: string) =>
   (

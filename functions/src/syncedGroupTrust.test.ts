@@ -11,6 +11,12 @@ vi.mock('firebase-functions/v2/https', () => ({
   },
 }));
 
+const readDriveJson = vi.hoisted(() => vi.fn<() => Promise<unknown>>());
+vi.mock('./mcp/drive', () => ({
+  driveTokenFor: () => Promise.resolve('token'),
+  readDriveJson,
+}));
+
 import type { Firestore } from 'firebase-admin/firestore';
 import { makeStubFirestore } from './testing/stubFirestore';
 import { syncedGroupHasParticipant } from './syncedGroupTrust';
@@ -66,5 +72,42 @@ describe('frozenQuizQuestions', () => {
       syncGroupId: 'g1',
     });
     expect(questions).toEqual(plantedQuestions);
+  });
+
+  it('uses the points the assignment synced to', async () => {
+    const group = makeStubFirestore({
+      'users/t1/quiz_assignments/s1': {
+        syncedPoints: { q1: { from: [4, 10], to: 10 } },
+      },
+      'synced_quizzes/g1': {
+        participants: { t1: { joinedAt: 1 } },
+        questions: [
+          { id: 'q1', points: 4 },
+          { id: 'q2', points: 4 },
+        ],
+      },
+    }).db as unknown as Firestore;
+    await expect(
+      frozenQuizQuestions(group, 't1', 's1', {
+        teacherUid: 't1',
+        syncGroupId: 'g1',
+      })
+    ).resolves.toEqual([
+      { id: 'q1', points: 10 },
+      { id: 'q2', points: 4 },
+    ]);
+  });
+
+  it("uses the synced points on the teacher's own file", async () => {
+    readDriveJson.mockResolvedValue({ questions: [{ id: 'q1', points: 4 }] });
+    const own = makeStubFirestore({
+      'users/t1/quiz_assignments/s1': {
+        frozenDriveFileId: 'file1',
+        syncedPoints: { q1: { from: [4, 10], to: 10 } },
+      },
+    }).db as unknown as Firestore;
+    await expect(
+      frozenQuizQuestions(own, 't1', 's1', { teacherUid: 't1' })
+    ).resolves.toEqual([{ id: 'q1', points: 10 }]);
   });
 });

@@ -15,6 +15,7 @@ import {
   assignmentFrozenFileId,
   keyFixOptionsFor,
   loadAssignmentAnswerKeyQuiz,
+  withAssignedPoints,
 } from '@/utils/quizAssignBankDraw';
 import { notScoredSectionsOf, sessionSectionsFor } from '@/utils/quizSections';
 
@@ -121,13 +122,16 @@ async function loadGradingQuiz(
           : Promise.resolve(new Map<string, BankContent>()),
     },
     keyFixOptionsFor(assignment)
-  ).catch((err: unknown) => {
+  ).catch(async (err: unknown) => {
     if (!frozenId || frozenId === meta.driveFileId) throw err;
     logError('assignedGradingQuiz.givenCopy', err, {
       assignmentId: assignment.id,
     });
     readGivenCopy = false;
-    return loadFile(meta.driveFileId);
+    return withAssignedPoints(
+      await loadFile(meta.driveFileId),
+      assignment.syncedPoints
+    );
   });
   const library = await loadFile(meta.driveFileId).catch(() => null);
   const own = sessionSectionsFor(given);

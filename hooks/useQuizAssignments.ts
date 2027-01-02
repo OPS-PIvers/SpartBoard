@@ -88,7 +88,7 @@ import {
   QUIZ_READ_ALOUD_DOC,
   type QuizSessionContent,
 } from '@/utils/quizSessionContent';
-import { startPointsSync } from '@/hooks/quizAssignments/syncPoints';
+import * as syncPoints from '@/hooks/quizAssignments/syncPoints';
 import * as modifiedLevels from '@/hooks/quizAssignments/modifiedLevelWrites';
 import {
   normalizeQuizQuestions,
@@ -578,7 +578,7 @@ export const useQuizAssignments = (
           : {}),
         attemptLimit: settings.attemptLimit ?? null,
         ...(targetRosterIds.length > 0 ? { rosterIds: targetRosterIds } : {}),
-        ...(syncedFrom ? { sync: syncedFrom } : {}),
+        ...syncPoints.syncedFromFields(syncedFrom, sessionQuestions),
         mode: assignmentMode,
         ...(targetMode ? { targetMode } : {}),
         ...(targetGroupIds && targetGroupIds.length > 0
@@ -2091,7 +2091,7 @@ export const useQuizAssignments = (
         new Set(canonicalQuestions.map((q) => q.id))
       );
       const firstBatch = writeBatch(db);
-      const points = startPointsSync(firstBatch, assignmentRef, {
+      const points = syncPoints.startPointsSync(firstBatch, assignmentRef, {
         sessionId: assignmentId,
         assignment,
         previous: assignment.sync,

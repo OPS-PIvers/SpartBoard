@@ -138,7 +138,7 @@ async function readFrozenQuizQuestions(
       qs.length > 0 &&
       syncedGroupHasParticipant(synced.data(), teacherUid)
     )
-      return qs as unknown[];
+      return withSyncedPoints(qs as unknown[], assignment.syncedPoints);
   }
   const fileId = [
     assignment.frozenDriveFileId,

@@ -30,7 +30,9 @@ import {
   attemptCopiesOf,
   rescoreEarlierAttemptGrades,
   rescoreResponseGrades,
+  retakenKeys,
   type GradeRescorer,
+  type KeyedResponse,
 } from '@/hooks/quizGradeRescore';
 import {
   QUIZ_CONTENT_COLLECTION,
@@ -575,11 +577,6 @@ function rubricGradeRescorer(opts: {
     });
 }
 
-interface KeyedResponse {
-  key: string;
-  response: QuizResponse;
-}
-
 async function recalculatedKeys(opts: {
   sessionId: string | null;
   responses: KeyedResponse[];
@@ -672,13 +669,15 @@ export async function refreshRubricForSession(opts: {
   if (!rescore) return;
   await recordRubricAttempt(opts.sessionId, opts.rubric);
   const regrade = rubricGradeRescorer({ ...opts, before });
-  const retaken = await rescoreResponseGrades({
-    sessionId: opts.sessionId,
-    quiz: opts.quiz,
-    regrade,
-    includes: (response) =>
-      !!response.grading || typeof response.score === 'number',
-  });
+  const retaken = retakenKeys(
+    await rescoreResponseGrades({
+      sessionId: opts.sessionId,
+      quiz: opts.quiz,
+      regrade,
+      includes: (response) =>
+        !!response.grading || typeof response.score === 'number',
+    })
+  );
   await rescoreEarlierAttemptGrades({
     sessionId: opts.sessionId,
     responseKeys: retaken,

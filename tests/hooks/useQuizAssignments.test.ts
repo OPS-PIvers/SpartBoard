@@ -43,6 +43,7 @@ vi.mock('@/utils/quizFinalizeOpenResponses', () => ({
 }));
 
 vi.mock('firebase/firestore', () => ({
+  arrayUnion: vi.fn((...items: unknown[]) => items),
   collection: vi.fn(),
   deleteField: vi.fn(() => DELETE_FIELD_SENTINEL),
   doc: vi.fn(),
@@ -1572,6 +1573,7 @@ describe('useQuizAssignments - syncAssignmentToLatest', () => {
     batchDelete.mockReset();
     batchCommit.mockReset().mockResolvedValue(undefined);
     mockWriteBatch.mockReturnValue({
+      set: vi.fn(),
       update: batchUpdate,
       delete: batchDelete,
       commit: batchCommit,

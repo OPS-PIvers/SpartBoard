@@ -3,14 +3,24 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import type { ToolContext } from './activity';
+import { makeStubFirestore } from '../testing/stubFirestore';
 import { registerResultsTools } from './resultsTools';
 
 vi.mock('../quizSessionContent', () => ({
   withQuizSessionContent: (_ref: unknown, data: unknown) =>
     Promise.resolve(data),
 }));
-vi.mock('../quizGradeDocs', () => ({
+vi.mock('../quizGradeDocs', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../quizGradeDocs')>()),
   quizGradesOf: () => Promise.resolve(new Map()),
+}));
+
+vi.mock('./drive', () => ({
+  driveTokenFor: () => Promise.resolve('token'),
+  readDriveJson: () =>
+    Promise.resolve({
+      questions: [{ id: 'w1', type: 'free-response', points: 4, text: 'Why?' }],
+    }),
 }));
 
 type Data = Record<string, unknown>;
@@ -73,5 +83,45 @@ describe('get_quiz_results_summary', () => {
       's56',
       's55',
     ]);
+  });
+
+  it('scores out of the points the assignment synced to', async () => {
+    const seed: Record<string, Data> = {
+      'quiz_sessions/s1': {
+        teacherUid: 'u1',
+        quizId: 'q1',
+        publicQuestions: [{ id: 'w1', type: 'free-response', points: 10 }],
+      },
+      'users/u1/quiz_assignments/s1': {
+        quizDriveFileId: 'file1',
+        syncedPoints: { w1: { from: [4, 10], to: 10 } },
+      },
+    };
+    for (let i = 0; i < 5; i += 1)
+      seed[`quiz_sessions/s1/responses/r${i}`] = {
+        studentUid: `r${i}`,
+        status: 'completed',
+        answers: [{ questionId: 'w1', answer: 'Because', answeredAt: 1 }],
+        grading: { w1: { pointsAwarded: 5, pointsMax: 10 } },
+      };
+    const server = new McpServer({ name: 'test', version: '1' });
+    registerResultsTools(server, {
+      db: makeStubFirestore(seed).db,
+      uid: 'u1',
+    } as unknown as ToolContext);
+    const client = new Client({ name: 'c', version: '1' });
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    await Promise.all([server.connect(a), client.connect(b)]);
+    const res = await client.callTool({
+      name: 'get_quiz_results_summary',
+      arguments: { quiz_id: 'q1', assignment_id: 's1' },
+    });
+    const body = JSON.parse((res.content as { text: string }[])[0].text) as {
+      assignments: Data[];
+    };
+    expect(body.assignments[0]).toMatchObject({
+      average_percent: 50,
+      questions: [{ question_id: 'w1', points: 10 }],
+    });
   });
 });
