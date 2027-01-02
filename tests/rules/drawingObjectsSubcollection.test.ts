@@ -604,10 +604,52 @@ describe("another district's collaborator drawing on the host canvas", () => {
     ["a token naming a district they don't belong to", { orgId: 'orono' }],
     ['a district with no license', { unlicensed: true }],
     ['a deactivated account', { deactivated: true }],
-    ['an ended View as token', { viewAs: { sid: 's', exp: 1, ro: false } }],
   ])('%s cannot write', async (_label, claims) => {
     await seedOtherDistrict();
     await expectWritesDenied(otherDistrictDb(claims));
+  });
+
+  describe('from a View as tab', () => {
+    const seedViewAs = async (session: Record<string, unknown> = {}) => {
+      await seedOtherDistrict();
+      await testEnv.withSecurityRulesDisabled((ctx) =>
+        setDoc(doc(ctx.firestore(), 'view_as_sessions/s'), {
+          targetUid: MEMBER_UID,
+          ...session,
+        })
+      );
+    };
+    const viewAsDb = (viewAs: Record<string, unknown> = {}) =>
+      otherDistrictDb({
+        viewAs: { sid: 's', exp: Date.now() + 600_000, ro: false, ...viewAs },
+      });
+
+    it('an unlocked, live token writes', async () => {
+      await seedViewAs();
+      const db = viewAsDb();
+      await assertSucceeds(
+        setDoc(doc(db, `${objectsPath}/new`), memberFields())
+      );
+      await assertSucceeds(
+        updateDoc(doc(db, memberObjectPath), { color: '#f00' })
+      );
+      await assertSucceeds(deleteDoc(doc(db, memberObjectPath)));
+    });
+
+    it('a token whose session ended cannot write', async () => {
+      await seedViewAs({ endedAt: Date.now() });
+      await expectWritesDenied(viewAsDb());
+    });
+
+    it('a read-only token cannot write', async () => {
+      await seedViewAs();
+      await expectWritesDenied(viewAsDb({ ro: true }));
+    });
+
+    it('an expired token cannot write', async () => {
+      await seedViewAs();
+      await expectWritesDenied(viewAsDb({ exp: Date.now() - 1000 }));
+    });
   });
 
   it('an anonymous or signed-out caller cannot write', async () => {
