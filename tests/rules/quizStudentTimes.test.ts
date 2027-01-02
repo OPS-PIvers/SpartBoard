@@ -171,6 +171,108 @@ describe('who reads a student times doc', () => {
   });
 });
 
+describe('admins and PIN students on a student times doc', () => {
+  const HAND_MADE = 'times-site-admin@orono.k12.mn.us';
+  const DOMAIN = 'times-domain-admin@orono.k12.mn.us';
+  const BUILDING = 'times-building-admin@orono.k12.mn.us';
+  const LAKEVIEW = 'times-domain-admin@lakeview.k12.mn.us';
+
+  const admin = (email: string, claims: Record<string, unknown> = {}) =>
+    env
+      .authenticatedContext(`uid-${email}`, {
+        email,
+        email_verified: true,
+        firebase: { sign_in_provider: 'google.com' },
+        ...claims,
+      })
+      .firestore();
+  const lakeviewAdmin = () => admin(LAKEVIEW, { orgId: 'lakeview' });
+
+  const pinStudent = (uid: string, pinSessionId = SID) =>
+    env
+      .authenticatedContext(uid, {
+        studentRole: true,
+        classIds: [CLASS],
+        pinLogin: true,
+        pinSessionId,
+        firebase: { sign_in_provider: 'custom' },
+      })
+      .firestore();
+
+  const fields = pass(MINE, 0, Date.now() + HOUR);
+  const list = `${SESSION}/student_times`;
+
+  const seedTimes = async (session: Record<string, unknown> = {}) => {
+    await seed(
+      { periodAccess: openClass(), ...session },
+      { [MINE]: pass(MINE, Date.now(), Date.now() + HOUR) }
+    );
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, `admins/${HAND_MADE}`), { email: HAND_MADE });
+      for (const [email, orgId, roleId] of [
+        [DOMAIN, 'orono', 'domain_admin'],
+        [BUILDING, 'orono', 'building_admin'],
+        [LAKEVIEW, 'lakeview', 'domain_admin'],
+      ])
+        await setDoc(doc(db, `admins/${email}`), {
+          source: 'organizationMembersSync',
+          orgId,
+          roleId,
+        });
+    });
+  };
+
+  it('a site admin reads them and writes none', async () => {
+    await seedTimes();
+    for (const email of [HAND_MADE, DOMAIN]) {
+      const db = admin(email);
+      await assertSucceeds(getDoc(doc(db, times(MINE))));
+      await assertSucceeds(getDocs(collection(db, list)));
+      await assertFails(setDoc(doc(db, times(MINE)), fields));
+      await assertFails(deleteDoc(doc(db, times(MINE))));
+    }
+  });
+
+  it("a building admin and another district's admin read and write none", async () => {
+    await seedTimes();
+    for (const db of [admin(BUILDING), lakeviewAdmin()]) {
+      await assertFails(getDoc(doc(db, times(MINE))));
+      await assertFails(getDocs(collection(db, list)));
+      await assertFails(setDoc(doc(db, times(MINE)), fields));
+      await assertFails(deleteDoc(doc(db, times(MINE))));
+    }
+  });
+
+  it("only a hand-made admin reaches another district's session", async () => {
+    await seedTimes({ orgId: 'lakeview' });
+    await assertSucceeds(getDoc(doc(admin(HAND_MADE), times(MINE))));
+    for (const db of [admin(DOMAIN), lakeviewAdmin()]) {
+      await assertFails(getDoc(doc(db, times(MINE))));
+      await assertFails(getDocs(collection(db, list)));
+    }
+  });
+
+  it('a PIN token reads only its own, in the session it was proven for', async () => {
+    await seedTimes();
+    await assertSucceeds(getDoc(doc(pinStudent(MINE), times(MINE))));
+    await assertFails(getDoc(doc(pinStudent(CLASSMATE), times(MINE))));
+    await assertFails(getDocs(collection(pinStudent(MINE), list)));
+    await assertFails(
+      getDoc(doc(pinStudent(MINE, 'session-elsewhere'), times(MINE)))
+    );
+  });
+
+  it('a PIN token writes none, its own included', async () => {
+    await seedTimes();
+    await assertFails(setDoc(doc(pinStudent(MINE), times(MINE)), fields));
+    await assertFails(deleteDoc(doc(pinStudent(MINE), times(MINE))));
+    await assertFails(
+      setDoc(doc(pinStudent(CLASSMATE), times(CLASSMATE)), fields)
+    );
+  });
+});
+
 describe('who writes a student times doc', () => {
   beforeEach(() =>
     seed({
