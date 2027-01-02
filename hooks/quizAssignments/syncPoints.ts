@@ -17,13 +17,11 @@ import {
   type SyncedPointsById,
 } from '@/functions/src/shared/syncedPoints';
 import {
-  attemptCopiesOf,
   rescoreEarlierAttemptGrades,
   rescoreResponseGrades,
   retakenKeys,
   type GradeRescorer,
 } from '@/hooks/quizGradeRescore';
-import type { QuizAttemptCopy } from '@/hooks/useQuizResponseAttempts';
 import {
   isFreeResponseType,
   type QuizAssignment,
@@ -34,13 +32,10 @@ import {
   type QuizResponse,
   type WrittenAnswerGrade,
 } from '@/types';
-import { logError } from '@/utils/logError';
-import { mapWithConcurrency } from '@/utils/mapWithConcurrency';
 import {
   questionHasRecordingSlot,
   questionIdOfGradingKey,
 } from '@/utils/mediaGrading';
-import { recomputeQuizAttemptScores } from '@/utils/rescoreQuizAttempts';
 import {
   movePaperWithGrade,
   scalePaperScore,
@@ -138,7 +133,6 @@ function recordSyncedPoints(
   points: SyncedPointsById,
   pending: {
     version: number;
-    tagged: boolean;
     previous: Record<string, number>;
   } | null
 ): void {
@@ -148,7 +142,6 @@ function recordSyncedPoints(
       ...(pending
         ? {
             pendingSyncVersion: pending.version,
-            pendingSyncTagged: pending.tagged,
             pendingSyncFrom: arrayUnion(pending.previous),
           }
         : {}),
@@ -209,8 +202,7 @@ const syncedPointsRescorer =
 
 function unscalableGrades(
   synced: SyncedPointsById,
-  questions: readonly QuizQuestion[],
-  mayHaveMoved: (questionId: string) => boolean = () => false
+  questions: readonly QuizQuestion[]
 ): (grading: QuizResponse['grading']) => boolean {
   const byId = new Map(questions.map((q) => [q.id, q]));
   return (grading) =>
@@ -227,27 +219,13 @@ function unscalableGrades(
       const replaced = replacedPoints(synced[id]);
       const { to } = synced[id];
       if (!counts || grade.pointsMax === to) return false;
-      if (replaced.length === 0 && grade.pointsMax === undefined)
-        return mayHaveMoved(id);
+      if (replaced.length === 0 && grade.pointsMax === undefined) return false;
       return (
         to <= 0 ||
         grade.pointsMax === undefined ||
         !replaced.includes(grade.pointsMax)
       );
     });
-}
-
-async function anyAttemptMatches(
-  sessionId: string,
-  keys: readonly string[],
-  matches: (grading: QuizResponse['grading']) => boolean
-): Promise<boolean> {
-  const found = await mapWithConcurrency(keys, 20, async (key) =>
-    (await attemptCopiesOf(sessionId, key)).some((copy) =>
-      matches((copy.data() as QuizAttemptCopy).grading)
-    )
-  );
-  return found.includes(true);
 }
 
 const withPointsOf = (
@@ -277,17 +255,12 @@ async function finishSyncedPoints(opts: {
     ...opts.quiz,
     questions: opts.quiz.questions.filter((q) => !synced[q.id]?.added),
   };
-  const { added, removed } = assignedQuestionsChanged(
+  const { removed } = assignedQuestionsChanged(
     synced,
     new Set(opts.quiz.questions.map((q) => q.id))
   );
   const regrade = syncedPointsRescorer(synced);
   const unscalable = unscalableGrades(synced, quiz.questions);
-  const unsafeToRescore = unscalableGrades(
-    synced,
-    quiz.questions,
-    (id) => !earlierPoints.every((was) => Object.hasOwn(was, id))
-  );
   const responses = await rescoreResponseGrades({
     sessionId,
     quiz,
@@ -299,27 +272,11 @@ async function finishSyncedPoints(opts: {
       earlier: earlierPoints.map((was) => withPointsOf(quiz, was)),
     },
   });
-  const retaken = retakenKeys(responses);
   await rescoreEarlierAttemptGrades({
     sessionId,
-    responseKeys: retaken,
+    responseKeys: retakenKeys(responses),
     regrade: (grading) => (unscalable(grading) ? [] : regrade(grading)),
   });
-  const changedIds = Object.keys(synced).filter(
-    (id) => replacedPoints(synced[id]).length > 0
-  );
-  if (
-    moved &&
-    !added &&
-    !removed &&
-    retaken.length > 0 &&
-    !responses.some(({ response }) => unsafeToRescore(response.grading)) &&
-    !(await anyAttemptMatches(sessionId, retaken, unsafeToRescore))
-  )
-    await recomputeQuizAttemptScores(sessionId, changedIds).catch(
-      (err: unknown) =>
-        logError('quizSyncPoints.earlierAttempts', err, { sessionId })
-    );
   await runTransaction(db, async (tx) => {
     const current = (await tx.get(assignmentRef)).data() as
       QuizAssignment | undefined;
@@ -328,17 +285,9 @@ async function finishSyncedPoints(opts: {
       sync,
       pendingSyncVersion: deleteField(),
       pendingSyncFrom: deleteField(),
-      pendingSyncTagged: deleteField(),
     });
   });
 }
-
-export const taggedBefore = (
-  assignment: QuizAssignment,
-  version: number
-): boolean =>
-  assignment.pendingSyncVersion === version &&
-  assignment.pendingSyncTagged === true;
 
 export function startPointsSync(
   batch: WriteBatch,
@@ -350,7 +299,6 @@ export function startPointsSync(
     version: number;
     served: ServedQuestions;
     content: Omit<QuizData, 'id' | 'createdAt' | 'updatedAt'>;
-    tagged: boolean;
   }
 ): { sync: QuizAssignmentSyncLinkage; finish: () => Promise<void> } {
   const { sessionId, assignment, previous, version, served, content } = opts;
@@ -368,7 +316,7 @@ export function startPointsSync(
       batch,
       assignmentRef,
       points,
-      rescales ? { version, tagged: opts.tagged, previous: was } : null
+      rescales ? { version, previous: was } : null
     );
   if (!rescales) return { sync, finish: () => Promise.resolve() };
   return {

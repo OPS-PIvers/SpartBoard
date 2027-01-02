@@ -4,8 +4,7 @@ import type { QuizData, QuizQuestion, WrittenAnswerGrade } from '@/types';
 
 type Doc = Record<string, unknown>;
 
-const { store, failOnce, FakeFieldPath, pull, recompute } = vi.hoisted(() => ({
-  recompute: vi.fn<(...args: unknown[]) => Promise<void>>(),
+const { store, failOnce, FakeFieldPath, pull } = vi.hoisted(() => ({
   store: new Map<string, Record<string, unknown>>(),
   failOnce: new Set<string>(),
   pull: vi.fn<() => Promise<unknown>>(),
@@ -22,9 +21,6 @@ vi.mock('@/config/firebase', () => ({
   auth: {},
   functions: {},
   isAuthBypass: false,
-}));
-vi.mock('@/utils/rescoreQuizAttempts', () => ({
-  recomputeQuizAttemptScores: recompute,
 }));
 vi.mock('@/utils/logError', () => ({ logError: vi.fn() }));
 vi.mock('@/hooks/useSyncedQuizGroups', () => ({
@@ -258,7 +254,6 @@ const sync = async () => {
 beforeEach(() => {
   store.clear();
   failOnce.clear();
-  recompute.mockReset().mockResolvedValue(undefined);
   store.set(ASSIGNMENT, {
     id: 'a1',
     quizId: 'quiz1',
@@ -688,9 +683,36 @@ describe('syncing a quiz whose question points changed', () => {
           score: 80,
           grading: { w1: { pointsAwarded: 6, pointsMax: 8 } },
         });
-        expect(recompute).not.toHaveBeenCalled();
       }
     );
+
+    it('still leaves out an added question after its rubric total changed', async () => {
+      const rubric = (points: number) => ({
+        id: 'r2',
+        title: '',
+        createdAt: 0,
+        updatedAt: 0,
+        criteria: [
+          { id: 'c', name: '', levels: [{ id: 'l', label: '', points }] },
+        ],
+      });
+      const w2 = (points: number): QuizQuestion => ({
+        ...essay(points),
+        id: 'w2',
+        rubricSnapshot: rubric(points),
+      });
+      respond('s1', grade(), published(4, 5));
+      await syncTo(2, [essay(4), pick, w2(5)]);
+      await refreshAssignmentRubric({ sessionId: 'a1', rubric: rubric(8) });
+      expect(assignment().syncedPoints?.w2).toEqual({
+        from: [8],
+        to: 8,
+        added: true,
+      });
+      await syncTo(3, [essay(10), pick, w2(8)]);
+      expect(totalOf('s1')).toEqual([8.5, 11, 77]);
+      expect(assignment().syncedPoints?.w2).toMatchObject({ added: true });
+    });
 
     it('does not call work done after the new questions arrived pre-sync on a retry', async () => {
       respond('before', grade(), published(4, 5));
@@ -705,7 +727,6 @@ describe('syncing a quiz whose question points changed', () => {
       version(3, 5);
       await sync();
       expect([tagOf('before'), tagOf('after')]).toEqual([1, 2]);
-      expect(assignment()).not.toHaveProperty('pendingSyncTagged');
     });
 
     it('finishes a second sync of another question that failed partway', async () => {
@@ -735,7 +756,6 @@ describe('syncing a quiz whose question points changed', () => {
       await syncTo(3, [essay(8)]);
       expect(totalOf('s1')).toEqual([4, 5, 80]);
       expect(gradeOf('s1')).toMatchObject({ pointsAwarded: 6 });
-      expect(recompute).not.toHaveBeenCalled();
       expect(store.get(`${SESSION}/responses/s1/attempts/1`)).toMatchObject({
         grading: { w1: { pointsAwarded: 6, pointsMax: 8 } },
       });
@@ -753,69 +773,19 @@ describe('syncing a quiz whose question points changed', () => {
     });
   });
 
-  describe('earlier attempt scores', () => {
-    const attempt = (student: string, w1: unknown) =>
-      store.set(`${SESSION}/responses/${student}/attempts/1`, {
-        n: 1,
-        closed: true,
-        grading: { w1 },
-      });
-    const unknown = { pointsAwarded: 3, gradedBy: 't1', gradedAt: 1 };
-
-    it('asks the server to rescore them for the changed questions', async () => {
-      respond('s1', grade(), { completedAttempts: 2 });
-      attempt('s1', grade());
-      await sync();
-      expect(recompute).toHaveBeenCalledWith('a1', ['w1']);
-      version(3, 10);
-      await sync();
-      expect(recompute).toHaveBeenCalledTimes(1);
-    });
-
-    it('does not when a grade has no recorded maximum', async () => {
-      respond('s1', grade(), { completedAttempts: 2 });
-      store.set(`${SESSION}/responses/s1/attempts/1`, {
-        n: 1,
-        closed: true,
-        grading: { w1: unknown, 'w1::addendum': grade() },
-      });
-      await sync();
-      expect(recompute).not.toHaveBeenCalled();
-      expect(store.get(`${SESSION}/responses/s1/attempts/1`)).toMatchObject({
-        grading: { w1: unknown, 'w1::addendum': grade() },
-      });
-    });
-
-    it('does not when an override may sit on points no one recorded', async () => {
-      respond('s1', grade(), {
-        completedAttempts: 2,
-        grading: {
-          w1: grade(),
-          m1: { pointsAwarded: 1, override: true, gradedBy: 't', gradedAt: 1 },
-        },
-      });
-      attempt('s1', grade());
-      await sync();
-      expect(recompute).not.toHaveBeenCalled();
-      version(3, 8);
-      await sync();
-      expect(recompute).toHaveBeenCalledWith('a1', ['w1']);
-    });
-
-    it("does not when a classmate's grade has no recorded maximum", async () => {
-      respond('s1', grade(), { completedAttempts: 2 });
-      attempt('s1', grade());
-      respond('s2', unknown);
-      await sync();
-      expect(recompute).not.toHaveBeenCalled();
-    });
-
-    it('finishes the sync when the server cannot rescore one', async () => {
-      respond('s1', grade(), { completedAttempts: 2 });
-      recompute.mockRejectedValue(new Error('no key'));
-      await sync();
-      expect(assignment().sync.syncedVersion).toBe(2);
-    });
+  it('leaves an earlier attempt whole when one of its grades has no recorded maximum', async () => {
+    respond('s1', grade(), { completedAttempts: 2 });
+    const copy = {
+      n: 1,
+      closed: true,
+      grading: {
+        w1: { pointsAwarded: 3, gradedBy: 't1', gradedAt: 1 },
+        'w1::addendum': grade(),
+      },
+    };
+    store.set(`${SESSION}/responses/s1/attempts/1`, copy);
+    await sync();
+    expect(store.get(`${SESSION}/responses/s1/attempts/1`)).toEqual(copy);
   });
 
   it('scales closed earlier attempts only', async () => {
@@ -1033,6 +1003,6 @@ describe('the quiz a synced assignment is graded with', () => {
       ],
     });
     await refreshAssignmentRubric({ sessionId: 'a1', rubric: rubric(4) });
-    expect(assignment().syncedPoints).toEqual({});
+    expect(assignment().syncedPoints).toEqual({ w1: { from: [4], to: 4 } });
   });
 });

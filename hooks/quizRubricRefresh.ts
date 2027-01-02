@@ -244,19 +244,16 @@ export async function refreshAssignmentRubric(opts: {
     if (questions.every((q, i) => q === served[i])) return;
     writeServedQuestions(tx, { session, sessionRef, contentRef }, questions);
     const synced = readSyncedPoints(assignmentSnap.data()?.syncedPoints);
+    const total = rubricTotalPoints(opts.rubric);
     for (const id of repointedIds)
       if (Object.hasOwn(synced, id))
-        tx.update(
-          assignmentRef,
-          new FieldPath('syncedPoints', id),
-          deleteField()
-        );
+        tx.update(assignmentRef, new FieldPath('syncedPoints', id), {
+          from: [total],
+          to: total,
+          ...(synced[id].added ? { added: true } : {}),
+        });
     if (!keySnap.exists()) return;
-    const key = repointScoreKey(
-      keySnap.data()?.questions,
-      repointedIds,
-      rubricTotalPoints(opts.rubric)
-    );
+    const key = repointScoreKey(keySnap.data()?.questions, repointedIds, total);
     if (key.changed) tx.update(keyRef, { questions: key.questions });
   });
 }
