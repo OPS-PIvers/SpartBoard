@@ -297,6 +297,10 @@ describe('installIsStale', () => {
       expect(installIsStale(root)).toBe(true);
       write('node_modules/.pnpm/lock.yaml', 'vite: 2\n');
       expect(installIsStale(root)).toBe(false);
+      write('pnpm-lock.yaml', '---\npnpm: 12\n\n---\nvite: 2\n');
+      expect(installIsStale(root)).toBe(false);
+      write('pnpm-lock.yaml', '---\npnpm: 12\n\n---\nvite: 3\n');
+      expect(installIsStale(root)).toBe(true);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

@@ -310,7 +310,10 @@ export function installIsStale(root = '.') {
       : null;
   };
   const installed = read('node_modules/.pnpm/lock.yaml');
-  return installed === null || installed !== read('pnpm-lock.yaml');
+  const committed = read('pnpm-lock.yaml')
+    ?.split(/^---\n/m)
+    .at(-1);
+  return installed === null || installed !== committed;
 }
 
 export function regenerate(step, exec = run, isStale = installIsStale) {
