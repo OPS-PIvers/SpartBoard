@@ -762,6 +762,23 @@ describe('an assignment that runs from its own copy with no stored key', () => {
       expect(stub.get(COPY(1))?.score).toBe(75);
     });
 
+    it('uses the points the assignment synced to while the files are behind', async () => {
+      const stub = setup(
+        publicQuestions,
+        { ...copy, grading: { w1: { pointsAwarded: 5, pointsMax: 10 } } },
+        {
+          frozenDriveFileId: 'frozen1',
+          syncedPoints: { w1: { from: [3, 10], to: 10 } },
+        }
+      );
+      const questions = [mc(), written];
+      await expectScored(
+        stub,
+        { frozen1: { questions }, file1: { questions } },
+        { points: 6, max: 11, state: 'scored' }
+      );
+    });
+
     it('applies an answer fixed in the quiz since', async () => {
       await expectScored(
         frozen(),

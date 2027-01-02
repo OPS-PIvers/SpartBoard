@@ -31,6 +31,7 @@ import {
   modifiedTextFor,
   type ServedModificationLevel,
 } from './shared/quizModificationLevels';
+import { withSyncedPoints } from './shared/syncedPoints';
 import { asRecord, asString, isRecord, stringsIn } from './utils/guards';
 import { isShortId } from './utils/ids';
 
@@ -379,6 +380,7 @@ export async function withDriveKey(
     });
   }
   if (!raw) return unchanged;
+  raw = withSyncedPoints(raw, assignment.syncedPoints);
   const keyed: QuizContext = {
     ...quiz,
     questions: keyQuestions(

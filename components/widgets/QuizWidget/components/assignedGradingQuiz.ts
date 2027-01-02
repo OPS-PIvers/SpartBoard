@@ -70,7 +70,7 @@ export function gradingSourceOf(
   );
   return {
     key,
-    cacheKey: `${key}:${meta.updatedAt ?? 0}:${revision}`,
+    cacheKey: `${key}:${meta.updatedAt ?? 0}:${revision}:${assignment.syncedPoints ? JSON.stringify(assignment.syncedPoints) : ''}`,
     meta,
     assignment,
   };

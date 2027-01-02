@@ -15,7 +15,9 @@ import {
   hasEveryCurrentAnswerKey,
   keyFixOptionsFor,
   loadAssignmentAnswerKeyQuiz,
+  withAssignedPoints,
   withCurrentAnswerKeys,
+  type KeyFixAssignment,
 } from '@/utils/quizAssignBankDraw';
 
 interface UseQuizLoaderArgs {
@@ -162,14 +164,19 @@ export const useQuizLoader = ({
   const loadAnswerKeyQuiz = useCallback(
     (
       meta: QuizMetadata,
-      assignment:
-        | Pick<QuizAssignment, 'resolvedDriveFileId' | 'frozenDriveFileId'>
-        | undefined,
+      assignment: KeyFixAssignment | undefined,
       quiet = false
     ): Promise<QuizData | null> => {
       const frozenId = assignmentFrozenFileId(assignment);
       if (!frozenId || frozenId === meta.driveFileId) {
-        return loadQuiz(meta, undefined, quiet);
+        const syncedPoints = assignment?.syncedPoints;
+        return loadQuiz(
+          meta,
+          syncedPoints
+            ? (data) => Promise.resolve(withAssignedPoints(data, syncedPoints))
+            : undefined,
+          quiet
+        );
       }
       const stamp = assignment?.resolvedDriveFileId
         ? null
@@ -178,6 +185,7 @@ export const useQuizLoader = ({
             driveSnapshotRevision(frozenId),
             meta.driveFileId,
             meta.updatedAt,
+            assignment?.syncedPoints,
           ]);
       const kept = keptFrozenCopy.current;
       if (kept && kept.stamp === stamp) {
@@ -209,10 +217,7 @@ export const useQuizLoader = ({
   const loadAnswerKeyQuizQuietly = useCallback(
     async (
       meta: QuizMetadata,
-      assignment: Pick<
-        QuizAssignment,
-        'resolvedDriveFileId' | 'frozenDriveFileId'
-      >
+      assignment: KeyFixAssignment
     ): Promise<QuizData | null> => {
       try {
         return await loadAssignmentAnswerKeyQuiz(

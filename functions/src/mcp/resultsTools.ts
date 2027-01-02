@@ -1,3 +1,4 @@
+import { withSyncedPoints } from '../shared/syncedPoints';
 import type * as admin from '../firebaseAdmin';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
@@ -502,8 +503,11 @@ export function registerResultsTools(
         const assignments = [];
         for (const doc of sessions) {
           assignments.push(
-            await quizSessionSummary(ctx, doc, (session, assignment) =>
-              quizKey(ctx, session, assignment, keyCache)
+            await quizSessionSummary(ctx, doc, async (session, assignment) =>
+              withSyncedPoints(
+                await quizKey(ctx, session, assignment, keyCache),
+                assignment.syncedPoints
+              )
             )
           );
         }

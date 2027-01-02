@@ -15,6 +15,7 @@ import {
   assignmentFrozenFileId,
   keyFixOptionsFor,
   loadAssignmentAnswerKeyQuiz,
+  type KeyFixOptions,
 } from '@/utils/quizAssignBankDraw';
 import { QuizLiveMonitor } from '@/components/widgets/QuizWidget/components/QuizLiveMonitor';
 import { QuizResults } from '@/components/widgets/QuizWidget/components/QuizResults';
@@ -104,7 +105,7 @@ export const PlcQuizSessionContent: React.FC<PlcSessionContentProps> = ({
 
   const libraryFileId = assignment?.quizDriveFileId;
   const frozenFileId = assignmentFrozenFileId(assignment);
-  const keyFixSameText = keyFixOptionsFor(assignment).sameTextOnly;
+  const keyFixOptions = JSON.stringify(keyFixOptionsFor(assignment));
   const driveFileId = frozenFileId ?? libraryFileId;
   useEffect(() => {
     if (!driveFileId) return;
@@ -115,7 +116,7 @@ export const PlcQuizSessionContent: React.FC<PlcSessionContentProps> = ({
             libraryFileId,
             frozenFileId,
             { loadQuizData, loadBankContentsForQuiz: noBanks },
-            { sameTextOnly: keyFixSameText }
+            JSON.parse(keyFixOptions) as KeyFixOptions
           )
         : loadQuizData(driveFileId)
     )
@@ -140,7 +141,7 @@ export const PlcQuizSessionContent: React.FC<PlcSessionContentProps> = ({
     driveFileId,
     libraryFileId,
     frozenFileId,
-    keyFixSameText,
+    keyFixOptions,
     loadQuizData,
     assignmentId,
     t,

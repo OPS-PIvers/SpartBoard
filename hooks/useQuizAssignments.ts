@@ -88,6 +88,7 @@ import {
   QUIZ_READ_ALOUD_DOC,
   type QuizSessionContent,
 } from '@/utils/quizSessionContent';
+import { startPointsSync } from '@/hooks/quizAssignments/syncPoints';
 import * as modifiedLevels from '@/hooks/quizAssignments/modifiedLevelWrites';
 import {
   normalizeQuizQuestions,
@@ -2090,6 +2091,14 @@ export const useQuizAssignments = (
         new Set(canonicalQuestions.map((q) => q.id))
       );
       const firstBatch = writeBatch(db);
+      const points = startPointsSync(firstBatch, assignmentRef, {
+        sessionId: assignmentId,
+        assignment,
+        previous: assignment.sync,
+        version: canonical.version,
+        served: previousById,
+        content: { ...canonical, questions: canonicalQuestions },
+      });
       const servedPublicQuestions = modifiedLevels.setSyncedModifiedLevels(
         firstBatch,
         assignmentId,
@@ -2101,10 +2110,7 @@ export const useQuizAssignments = (
           Object.keys(syncedFibAnswers).length > 0
             ? syncedFibAnswers
             : deleteField(),
-        sync: {
-          groupId: assignment.sync.groupId,
-          syncedVersion: canonical.version,
-        },
+        sync: points.sync,
         mediaResponseEnabled:
           syncHasRecording || stickyMediaMarker ? true : deleteField(),
         updatedAt: now,
@@ -2195,7 +2201,7 @@ export const useQuizAssignments = (
         );
       const firstChunkSize = Math.min(
         responsesToTag.length,
-        MAX_BATCH_WRITES - (inContent ? 4 : 3)
+        MAX_BATCH_WRITES - (inContent ? 5 : 4)
       );
       for (let i = 0; i < firstChunkSize; i++) {
         firstBatch.update(responsesToTag[i].ref, {
@@ -2227,6 +2233,7 @@ export const useQuizAssignments = (
         }
         await chunkBatch.commit();
       }
+      await points.finish();
 
       return {
         updated: true,

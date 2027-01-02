@@ -2,6 +2,10 @@ import {
   categoriesOf,
   parseCategorizeAnswer,
 } from '@/functions/src/shared/quizCategorize';
+import {
+  withSyncedPoints,
+  type SyncedPointsById,
+} from '@/functions/src/shared/syncedPoints';
 import type {
   QuizAssignment,
   QuizAssignmentSettings,
@@ -9,6 +13,7 @@ import type {
   QuizQuestion,
   QuizSessionBankSlot,
   QuizStimulus,
+  Rubric,
 } from '@/types';
 import type { BankContent } from '@/utils/questionBanks';
 import {
@@ -226,22 +231,64 @@ export function applyCurrentAnswerKeys(
     changed = true;
     return withKeyFrom(withPoints, now);
   });
-  const out = changed ? { ...frozen, questions } : frozen;
+  const out = withAssignedPoints(
+    changed ? { ...frozen, questions } : frozen,
+    opts.syncedPoints
+  );
   if (allBanksLoaded) keyedWithAllBanks.add(out);
   return out;
 }
 
-export type KeyFixOptions = { sameTextOnly?: boolean };
+export type KeyFixOptions = {
+  sameTextOnly?: boolean;
+  syncedPoints?: SyncedPointsById;
+};
+
+function withRubricTotals(q: QuizQuestion): QuizQuestion {
+  const total = q.points ?? 1;
+  if (!Number.isInteger(total) || total < 1) return q;
+  const fit = (rubric: Rubric): Rubric => ({ ...rubric, totalPoints: total });
+  const level2 = q.modifiedLevel2?.rubricSnapshot;
+  return {
+    ...q,
+    ...(q.rubricSnapshot ? { rubricSnapshot: fit(q.rubricSnapshot) } : {}),
+    ...(q.modifiedRubricSnapshot
+      ? { modifiedRubricSnapshot: fit(q.modifiedRubricSnapshot) }
+      : {}),
+    ...(level2
+      ? { modifiedLevel2: { ...q.modifiedLevel2, rubricSnapshot: fit(level2) } }
+      : {}),
+  };
+}
+
+export function withAssignedPoints(
+  quiz: QuizData,
+  syncedPoints: SyncedPointsById | undefined
+): QuizData {
+  if (!syncedPoints) return quiz;
+  const shown = quiz.questions ?? [];
+  const questions = withSyncedPoints(shown, syncedPoints).map((q, i) =>
+    q === shown[i] ? q : withRubricTotals(q)
+  );
+  return questions.every((q, i) => q === shown[i])
+    ? quiz
+    : { ...quiz, questions };
+}
+
+export type KeyFixAssignment = Pick<
+  QuizAssignment,
+  'resolvedDriveFileId' | 'frozenDriveFileId' | 'syncedPoints'
+>;
 
 export function keyFixOptionsFor(
-  assignment:
-    | Pick<QuizAssignmentSettings, 'resolvedDriveFileId' | 'frozenDriveFileId'>
-    | null
-    | undefined
+  assignment: KeyFixAssignment | null | undefined
 ): KeyFixOptions {
   return {
     sameTextOnly:
       !assignment?.resolvedDriveFileId && !!assignment?.frozenDriveFileId,
+    ...(assignment?.syncedPoints
+      ? { syncedPoints: assignment.syncedPoints }
+      : {}),
   };
 }
 
@@ -274,7 +321,7 @@ export async function withCurrentAnswerKeys(
     logError('quizAssignBankDraw.withCurrentAnswerKeys', err, {
       libraryDriveFileId,
     });
-    return frozen;
+    return withAssignedPoints(frozen, opts.syncedPoints);
   }
 }
 
@@ -339,7 +386,10 @@ export async function loadAssignmentAnswerKeyQuiz(
   opts: KeyFixOptions = {}
 ): Promise<QuizData> {
   if (!frozenDriveFileId || frozenDriveFileId === libraryDriveFileId) {
-    return deps.loadQuizData(libraryDriveFileId);
+    return withAssignedPoints(
+      await deps.loadQuizData(libraryDriveFileId),
+      opts.syncedPoints
+    );
   }
   return withCurrentAnswerKeys(
     await deps.loadQuizData(frozenDriveFileId),

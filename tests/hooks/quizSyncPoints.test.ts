@@ -1,0 +1,586 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import type { QuizData, QuizQuestion, WrittenAnswerGrade } from '@/types';
+
+type Doc = Record<string, unknown>;
+
+const { store, failOnce, FakeFieldPath, pull } = vi.hoisted(() => ({
+  store: new Map<string, Record<string, unknown>>(),
+  failOnce: new Set<string>(),
+  pull: vi.fn<() => Promise<unknown>>(),
+  FakeFieldPath: class {
+    segments: string[];
+    constructor(...segments: string[]) {
+      this.segments = segments;
+    }
+  },
+}));
+
+vi.mock('@/config/firebase', () => ({
+  db: {},
+  auth: {},
+  functions: {},
+  isAuthBypass: false,
+}));
+vi.mock('@/hooks/useSyncedQuizGroups', () => ({
+  callJoinSyncedQuizGroup: vi.fn(),
+  callLeaveSyncedQuizGroup: vi.fn(),
+  createSyncedQuizGroup: vi.fn(),
+  isSyncedQuizGroupParticipant: vi.fn(),
+  pullSyncedQuizContent: pull,
+}));
+vi.mock('firebase/firestore', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('firebase/firestore')>();
+  const DELETE = { op: 'delete' };
+  const ref = (base: unknown, ...segments: string[]) => {
+    const path = [
+      ...(typeof base === 'object' && base && 'path' in base
+        ? [(base as { path: string }).path]
+        : []),
+      ...segments,
+    ].join('/');
+    return { path, id: path.split('/').pop() };
+  };
+  const resolve = (old: unknown, value: unknown) => {
+    const op = (value as { op?: string; items?: unknown[] } | null)?.op;
+    return op === 'union'
+      ? [
+          ...new Set([
+            ...(Array.isArray(old) ? (old as unknown[]) : []),
+            ...(value as { items: unknown[] }).items,
+          ]),
+        ]
+      : value;
+  };
+  const put = (target: Doc, [key, ...rest]: string[], value: unknown) => {
+    if (rest.length > 0) {
+      const child = { ...(target[key] as Doc | undefined) };
+      target[key] = child;
+      put(child, rest, value);
+    } else if (value === DELETE) delete target[key];
+    else target[key] = resolve(target[key], value);
+  };
+  const merge = (target: Doc, value: Doc): Doc => {
+    const out = { ...target };
+    for (const [k, v] of Object.entries(value)) {
+      const plain =
+        typeof v === 'object' &&
+        v !== null &&
+        !Array.isArray(v) &&
+        !('op' in v);
+      if (plain) out[k] = merge((out[k] as Doc | undefined) ?? {}, v as Doc);
+      else put(out, [k], v);
+    }
+    return out;
+  };
+  const snap = (path: string) => ({
+    id: path.split('/').pop(),
+    ref: ref({ path }),
+    exists: () => store.has(path),
+    data: () => store.get(path),
+  });
+  const writer = () => {
+    const ops: Array<() => void> = [];
+    const touched: string[] = [];
+    return {
+      update: (r: { path: string }, ...args: unknown[]) => {
+        touched.push(r.path);
+        ops.push(() => {
+          if (!store.has(r.path)) throw new Error(`NOT_FOUND: ${r.path}`);
+          const next = { ...store.get(r.path) };
+          const pairs =
+            args.length === 1
+              ? Object.entries(args[0] as Doc)
+              : args.flatMap((f, i) =>
+                  i % 2 === 0 ? [[f, args[i + 1]] as const] : []
+                );
+          for (const [f, v] of pairs)
+            put(
+              next,
+              f instanceof FakeFieldPath ? f.segments : String(f).split('.'),
+              v
+            );
+          store.set(r.path, next);
+        });
+      },
+      set: (r: { path: string }, data: Doc, opts?: { merge?: boolean }) => {
+        touched.push(r.path);
+        ops.push(() =>
+          store.set(
+            r.path,
+            merge(opts?.merge ? (store.get(r.path) ?? {}) : {}, data)
+          )
+        );
+      },
+      delete: (r: { path: string }) => {
+        ops.push(() => store.delete(r.path));
+      },
+      commit: () => {
+        for (const path of touched)
+          if (failOnce.delete(path))
+            return Promise.reject(new Error('offline'));
+        for (const op of ops) op();
+        return Promise.resolve();
+      },
+    };
+  };
+  return {
+    ...actual,
+    doc: ref,
+    collection: ref,
+    FieldPath: FakeFieldPath,
+    deleteField: () => DELETE,
+    arrayUnion: (...items: unknown[]) => ({ op: 'union', items }),
+    where: (field: string, _op: string, value: unknown) => ({ field, value }),
+    orderBy: () => ({}),
+    query: (c: object, ...filters: unknown[]) => ({ ...c, filters }),
+    onSnapshot: () => () => undefined,
+    getDoc: (r: { path: string }) => Promise.resolve(snap(r.path)),
+    getDocs: (c: {
+      path: string;
+      filters?: Array<{ field: string; value: unknown }>;
+    }) =>
+      Promise.resolve({
+        docs: [...store.keys()]
+          .filter(
+            (p) =>
+              p.startsWith(`${c.path}/`) &&
+              !p.slice(c.path.length + 1).includes('/')
+          )
+          .map(snap)
+          .filter((d) =>
+            (c.filters ?? []).every((f) => d.data()?.[f.field] === f.value)
+          ),
+      }),
+    writeBatch: writer,
+    runTransaction: async (_db: unknown, fn: (tx: unknown) => unknown) => {
+      const w = writer();
+      const out = await fn({
+        get: (r: { path: string }) => Promise.resolve(snap(r.path)),
+        ...w,
+      });
+      await w.commit();
+      return out;
+    },
+  };
+});
+
+import { useQuizAssignments } from '@/hooks/useQuizAssignments';
+import { refreshAssignmentRubric } from '@/hooks/quizRubricRefresh';
+import {
+  planSyncedPoints,
+  scaleGradeToSyncedPoints,
+} from '@/hooks/quizAssignments/syncPoints';
+import {
+  keyFixOptionsFor,
+  loadAssignmentAnswerKeyQuiz,
+} from '@/utils/quizAssignBankDraw';
+
+const ASSIGNMENT = 'users/t1/quiz_assignments/a1';
+const SESSION = 'quiz_sessions/a1';
+
+const essay = (points: number): QuizQuestion => ({
+  id: 'w1',
+  type: 'free-response',
+  text: 'Explain.',
+  timeLimit: 0,
+  correctAnswer: '',
+  incorrectAnswers: [],
+  points,
+});
+const pick: QuizQuestion = {
+  id: 'm1',
+  type: 'MC',
+  text: 'Pick',
+  timeLimit: 0,
+  correctAnswer: 'a',
+  incorrectAnswers: ['b'],
+};
+
+const version = (v: number, points: number) =>
+  pull.mockResolvedValue({
+    title: 'Essay',
+    questions: [essay(points), pick],
+    version: v,
+  });
+
+const grade = (over: Partial<WrittenAnswerGrade> = {}): WrittenAnswerGrade => ({
+  pointsAwarded: 3,
+  pointsMax: 4,
+  gradedBy: 't1',
+  gradedAt: 1,
+  ...over,
+});
+
+const respond = (id: string, w1: WrittenAnswerGrade, extra: Doc = {}) =>
+  store.set(`${SESSION}/responses/${id}`, {
+    studentUid: id,
+    status: 'completed',
+    preSyncVersion: 0,
+    answers: [
+      { questionId: 'w1', answer: 'Because', answeredAt: 1 },
+      { questionId: 'm1', answer: 'a', answeredAt: 1 },
+    ],
+    grading: { w1 },
+    ...extra,
+  });
+
+const responseOf = (id: string) =>
+  store.get(`${SESSION}/responses/${id}`) as {
+    grading: Record<string, WrittenAnswerGrade>;
+    score?: number;
+    scorePoints?: { earned: number; possible: number };
+  };
+const gradeOf = (id: string) => responseOf(id).grading.w1;
+const assignment = () =>
+  store.get(ASSIGNMENT) as {
+    sync: { syncedVersion: number };
+    pendingSyncVersion?: number;
+    syncedPoints?: Record<string, { from: number[]; to: number }>;
+  };
+
+const sync = async () => {
+  const { result } = renderHook(() => useQuizAssignments('t1'));
+  await act(async () => {
+    await result.current.syncAssignmentToLatest('a1');
+  });
+};
+
+beforeEach(() => {
+  store.clear();
+  failOnce.clear();
+  store.set(ASSIGNMENT, {
+    id: 'a1',
+    quizId: 'quiz1',
+    teacherUid: 't1',
+    status: 'active',
+    sessionMode: 'student',
+    sessionOptions: {},
+    sync: { groupId: 'g1', syncedVersion: 1 },
+  });
+  store.set(SESSION, {
+    teacherUid: 't1',
+    assignmentId: 'a1',
+    sessionMode: 'student',
+    publicQuestions: [
+      { id: 'w1', type: 'free-response', text: 'Explain.', points: 4 },
+      { id: 'm1', type: 'MC', text: 'Pick', choices: ['a', 'b'] },
+    ],
+  });
+  version(2, 10);
+});
+
+describe('syncing a quiz whose question points changed', () => {
+  it('scales a typed grade and keeps its exact source', async () => {
+    respond('s1', grade());
+    await sync();
+    expect(gradeOf('s1')).toEqual(
+      grade({
+        pointsAwarded: 7.5,
+        pointsMax: 10,
+        scaledFrom: { points: 3, max: 4 },
+      })
+    );
+    expect(assignment().sync.syncedVersion).toBe(2);
+    expect(assignment().pendingSyncVersion).toBeUndefined();
+    expect(assignment().syncedPoints).toEqual({
+      w1: { from: [4, 10], to: 10 },
+    });
+  });
+
+  it('scales a paper grade and its paper score together', async () => {
+    const paperScore = {
+      scanId: 'x',
+      score: 3,
+      max: 4,
+      bubbled: { points: 3, max: 4 },
+    };
+    respond('s1', grade({ paperScore }));
+    await sync();
+    expect(gradeOf('s1')).toMatchObject({
+      pointsAwarded: 7.5,
+      pointsMax: 10,
+      scaledFrom: { points: 3, max: 4 },
+      paperScore: { ...paperScore, score: 7.5, max: 10 },
+    });
+  });
+
+  it("scales a teacher's own score apart from the paper score beside it", async () => {
+    respond(
+      's1',
+      grade({
+        pointsAwarded: 2,
+        paperScore: {
+          scanId: 'x',
+          score: 3,
+          max: 4,
+          bubbled: { points: 3, max: 4 },
+        },
+      })
+    );
+    await sync();
+    expect(gradeOf('s1')).toMatchObject({
+      pointsAwarded: 5,
+      scaledFrom: { points: 2, max: 4 },
+      paperScore: { score: 7.5, max: 10 },
+    });
+  });
+
+  it('scales the added-note slot of a question too', async () => {
+    respond('s1', grade(), {
+      grading: { w1: grade(), 'w1::addendum': grade({ pointsAwarded: 1 }) },
+    });
+    await sync();
+    expect(responseOf('s1').grading['w1::addendum']).toMatchObject({
+      pointsAwarded: 2.5,
+      pointsMax: 10,
+    });
+  });
+
+  it('leaves excused grades and grades with no recorded maximum alone', async () => {
+    const excused = grade({ excused: true });
+    const unknown = { pointsAwarded: 3, gradedBy: 't1', gradedAt: 1 };
+    const other = grade({ pointsMax: 6 });
+    respond('s1', excused);
+    respond('s2', unknown, { score: 80 });
+    respond('s3', other);
+    await sync();
+    expect(gradeOf('s1')).toEqual(excused);
+    expect(gradeOf('s2')).toEqual(unknown);
+    expect(responseOf('s2').score).toBe(80);
+    expect(gradeOf('s3')).toEqual(other);
+  });
+
+  it('updates a published result and its grade doc', async () => {
+    store.set(SESSION, {
+      ...store.get(SESSION),
+      scoreVisibility: 'score-and-responses',
+    });
+    respond('s1', grade(), {
+      score: 80,
+      scorePoints: { earned: 4, possible: 5, attempt: 1 },
+      completedAttempts: 1,
+    });
+    await sync();
+    expect(responseOf('s1')).toMatchObject({
+      score: 77,
+      scorePoints: { earned: 8.5, possible: 11, attempt: 1 },
+    });
+    expect(store.get(`${SESSION}/grades/s1`)).toMatchObject({
+      score: 77,
+      scorePoints: { earned: 8.5, possible: 11 },
+      grading: { w1: { pointsAwarded: 7.5, pointsMax: 10 } },
+    });
+  });
+
+  it('scales closed earlier attempts only', async () => {
+    respond('s1', grade(), { completedAttempts: 3 });
+    const copy = (n: number, closed: boolean) =>
+      store.set(`${SESSION}/responses/s1/attempts/${n}`, {
+        n,
+        closed,
+        grading: { w1: grade({ pointsAwarded: 1 }) },
+      });
+    copy(1, true);
+    copy(2, false);
+    await sync();
+    const attempt = (n: number) =>
+      (
+        store.get(`${SESSION}/responses/s1/attempts/${n}`) as {
+          grading: Record<string, WrittenAnswerGrade>;
+        }
+      ).grading.w1.pointsAwarded;
+    expect(attempt(1)).toBe(2.5);
+    expect(attempt(2)).toBe(1);
+  });
+
+  it('finishes on a retry without scaling twice', async () => {
+    respond('s1', grade());
+    respond('s2', grade({ pointsAwarded: 1 }));
+    failOnce.add(`${SESSION}/responses/s2`);
+    store.set(`${SESSION}/responses/s2`, {
+      ...store.get(`${SESSION}/responses/s2`),
+      preSyncVersion: 1,
+    });
+    await expect(sync()).rejects.toThrow('offline');
+    expect(gradeOf('s1').pointsAwarded).toBe(7.5);
+    expect(gradeOf('s2').pointsAwarded).toBe(1);
+    expect(assignment().sync.syncedVersion).toBe(1);
+
+    await sync();
+    expect(gradeOf('s1').pointsAwarded).toBe(7.5);
+    expect(gradeOf('s2').pointsAwarded).toBe(2.5);
+    expect(assignment().sync.syncedVersion).toBe(2);
+  });
+
+  it('scales every grade when the quiz changes again before the retry', async () => {
+    respond('s1', grade());
+    respond('s2', grade(), { preSyncVersion: 1 });
+    failOnce.add(`${SESSION}/responses/s2`);
+    await expect(sync()).rejects.toThrow('offline');
+    version(3, 5);
+    await sync();
+    for (const id of ['s1', 's2'])
+      expect(gradeOf(id)).toMatchObject({ pointsAwarded: 3.75, pointsMax: 5 });
+  });
+
+  it('returns the exact score when the points go back', async () => {
+    respond('s1', grade({ pointsAwarded: 1, pointsMax: 3 }));
+    store.set(SESSION, {
+      ...store.get(SESSION),
+      publicQuestions: [{ id: 'w1', type: 'free-response', points: 3 }],
+    });
+    await sync();
+    version(3, 3);
+    await sync();
+    expect(gradeOf('s1')).toEqual(grade({ pointsAwarded: 1, pointsMax: 3 }));
+  });
+
+  it('picks up a grade saved on the old points at the next sync', async () => {
+    await sync();
+    respond('s1', grade());
+    version(3, 10);
+    await sync();
+    expect(gradeOf('s1').pointsAwarded).toBe(7.5);
+  });
+
+  it('gives the same grades when two tabs sync at once', async () => {
+    respond('s1', grade());
+    const { result } = renderHook(() => useQuizAssignments('t1'));
+    await act(async () => {
+      await Promise.all([
+        result.current.syncAssignmentToLatest('a1'),
+        result.current.syncAssignmentToLatest('a1'),
+      ]);
+    });
+    expect(gradeOf('s1').pointsAwarded).toBe(7.5);
+    expect(assignment().sync.syncedVersion).toBe(2);
+  });
+
+  it('writes no points record when no points changed', async () => {
+    respond('s1', grade());
+    version(2, 4);
+    await sync();
+    expect(gradeOf('s1')).toEqual(grade());
+    expect(assignment().syncedPoints).toBeUndefined();
+    expect(assignment().sync.syncedVersion).toBe(2);
+  });
+});
+
+describe('planSyncedPoints', () => {
+  it('treats a question served without points as worth one', () => {
+    expect(
+      planSyncedPoints(
+        new Map([['q', {}]]),
+        [{ id: 'q' }, { id: 'new', points: 5 }],
+        undefined
+      )
+    ).toBeNull();
+  });
+
+  it('remembers the last real points through a spell at zero', () => {
+    const atZero = planSyncedPoints(
+      new Map([['q', { points: 4 }]]),
+      [{ id: 'q', points: 0 }],
+      undefined
+    );
+    expect(atZero?.q.to).toBe(0);
+    expect(
+      scaleGradeToSyncedPoints(grade(), atZero?.q ?? { from: [], to: 0 })
+    ).toBeNull();
+    const back = planSyncedPoints(
+      new Map([['q', {}]]),
+      [{ id: 'q', points: 8 }],
+      atZero
+    );
+    expect(back?.q.from).toContain(4);
+    expect(
+      scaleGradeToSyncedPoints(grade(), back?.q ?? { from: [], to: 0 })
+    ).toMatchObject({ pointsAwarded: 6, pointsMax: 8 });
+  });
+});
+
+describe('the quiz a synced assignment is graded with', () => {
+  const quizOf = (q: QuizQuestion): QuizData => ({
+    id: 'quiz1',
+    title: 'Essay',
+    createdAt: 0,
+    updatedAt: 0,
+    questions: [q],
+  });
+  const load = (
+    library: QuizQuestion,
+    frozen?: QuizQuestion,
+    syncedPoints = { w1: { from: [4, 10], to: 10 } }
+  ) =>
+    loadAssignmentAnswerKeyQuiz(
+      'lib',
+      frozen ? 'frozen' : undefined,
+      {
+        loadQuizData: (id) =>
+          Promise.resolve(quizOf(id === 'frozen' && frozen ? frozen : library)),
+        loadBankContentsForQuiz: () => Promise.resolve(new Map()),
+      },
+      keyFixOptionsFor({
+        syncedPoints,
+        ...(frozen ? { frozenDriveFileId: 'frozen' } : {}),
+      })
+    );
+
+  it('uses the synced points while the library copy is behind', async () => {
+    expect((await load(essay(4))).questions[0].points).toBe(10);
+    expect((await load(essay(4), essay(4))).questions[0].points).toBe(10);
+  });
+
+  it('uses the synced points for a question reworded since it was assigned', async () => {
+    const reworded = { ...essay(10), text: 'Explain why.' };
+    expect((await load(reworded, essay(4))).questions[0].points).toBe(10);
+  });
+
+  it('keeps newer library points', async () => {
+    expect((await load(essay(12), essay(4))).questions[0].points).toBe(12);
+  });
+
+  it('makes an old rubric total the synced points', async () => {
+    const rubric = {
+      id: 'r1',
+      title: '',
+      createdAt: 0,
+      updatedAt: 0,
+      criteria: [
+        { id: 'c', name: '', levels: [{ id: 'l', label: '', points: 4 }] },
+      ],
+    };
+    const shown = await load({ ...essay(4), rubricSnapshot: rubric });
+    expect(shown.questions[0].rubricSnapshot?.totalPoints).toBe(10);
+  });
+
+  it('forgets the synced points once a rubric edit sets new ones', async () => {
+    const rubric = (points: number) => ({
+      id: 'r1',
+      title: '',
+      createdAt: 0,
+      updatedAt: 0,
+      criteria: [
+        { id: 'c', name: '', levels: [{ id: 'l', label: '', points }] },
+      ],
+    });
+    store.set(ASSIGNMENT, {
+      ...store.get(ASSIGNMENT),
+      syncedPoints: { w1: { from: [4, 10], to: 10 } },
+    });
+    store.set(SESSION, {
+      ...store.get(SESSION),
+      publicQuestions: [
+        {
+          id: 'w1',
+          type: 'free-response',
+          points: 10,
+          rubricSnapshot: rubric(10),
+        },
+      ],
+    });
+    await refreshAssignmentRubric({ sessionId: 'a1', rubric: rubric(4) });
+    expect(assignment().syncedPoints).toEqual({});
+  });
+});
