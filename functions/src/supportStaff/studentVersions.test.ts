@@ -104,6 +104,27 @@ describe('sanitizeStudentVersionContent', () => {
       })
     ).toThrow();
   });
+
+  it.each([
+    [
+      { width: 800, height: 600 },
+      { width: 800, height: 600 },
+    ],
+    [{ width: 0, height: 600 }, {}],
+    [{ width: -5, height: 600 }, {}],
+    [{ width: 800.5, height: 600 }, {}],
+    [{ width: 20001, height: 600 }, {}],
+    [{ width: '800', height: 600 }, {}],
+    [{ width: 800 }, {}],
+  ])('keeps a picture size only when it is valid: %j', (sent, kept) => {
+    const picture = { id: 'p1', type: 'image', driveFileId: 'abcdefghijk' };
+    expect(
+      sanitizeStudentVersionContent({
+        text: 'Hi',
+        stimuli: [{ ...picture, ...sent }],
+      }).stimuli
+    ).toEqual([{ ...picture, ...kept }]);
+  });
 });
 
 describe('save, list and remove', () => {

@@ -62,6 +62,7 @@ import {
 } from '@/utils/youtube';
 import { tourAttr } from '@/config/tourAnchors';
 import { countOf } from '@/utils/countOf';
+import { storedImageSize } from '@/utils/imageSize';
 
 export interface StimulusReadAloud {
   text: string;
@@ -273,17 +274,20 @@ const ImageStimulus: React.FC<InnerProps> = ({
 
   if (failed) return null;
 
+  const stored = storedImageSize(stimulus);
+  const dims =
+    natural ?? (stored ? { w: stored.width, h: stored.height } : null);
   const fit =
-    natural && natural.w > 0 && natural.h > 0 && box && box.w > 0
+    dims && dims.w > 0 && dims.h > 0 && box && box.w > 0
       ? fill
-        ? panelImageFit(natural, box)
-        : Math.min(1, box.w / natural.w, box.maxH / natural.h)
+        ? panelImageFit(dims, box)
+        : Math.min(1, box.w / dims.w, box.maxH / dims.h)
       : null;
   const size =
-    natural && fit !== null
+    dims && fit !== null
       ? {
-          width: Math.floor(natural.w * fit * zoom),
-          height: Math.floor(natural.h * fit * zoom),
+          width: Math.floor(dims.w * fit * zoom),
+          height: Math.floor(dims.h * fit * zoom),
         }
       : null;
   const capCls = cqScaled
@@ -309,17 +313,26 @@ const ImageStimulus: React.FC<InnerProps> = ({
         ref={scrollerRef}
         {...{ [LINE_READER_TARGET_ATTR]: '' }}
         data-testid="image-stimulus-viewport"
-        className={`overflow-auto ${fill ? 'flex flex-1 min-h-0 [scrollbar-gutter:stable]' : ''} ${!natural && !fill && !cqScaled ? 'min-h-40' : ''} ${capCls}`}
+        className={`overflow-auto ${fill ? 'flex flex-1 min-h-0 [scrollbar-gutter:stable]' : ''} ${!dims && !fill && !cqScaled ? 'min-h-40' : ''} ${capCls}`}
         style={{
           touchAction: 'pan-x pan-y',
           ...(cqScaled ? { maxHeight: 'min(50vh, 60cqh)' } : undefined),
         }}
       >
+        {waiting && size && (
+          <div
+            data-testid="image-stimulus-reserved"
+            className={`shrink-0 ${fill ? 'm-auto' : 'mx-auto'}`}
+            style={size}
+          />
+        )}
         {!waiting && (
           <img
             key={`${retryNonce}-${attempt}`}
             src={stimulusMediaUrl(stimulus)}
             alt={stimulusAltText(stimulus)}
+            width={dims?.w}
+            height={dims?.h}
             draggable={false}
             className={`block object-contain ${fill ? 'm-auto shrink-0' : 'mx-auto'} ${
               size ? 'max-w-none' : `max-w-full ${capCls}`
@@ -327,12 +340,10 @@ const ImageStimulus: React.FC<InnerProps> = ({
             style={
               size ?? (cqScaled ? { maxHeight: 'min(50vh, 60cqh)' } : undefined)
             }
-            onLoad={(e) =>
-              setNatural({
-                w: e.currentTarget.naturalWidth,
-                h: e.currentTarget.naturalHeight,
-              })
-            }
+            onLoad={(e) => {
+              const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+              if (w > 0 && h > 0) setNatural({ w, h });
+            }}
             onError={() => {
               const next = errors + 1;
               setErrors(next);

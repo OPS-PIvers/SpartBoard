@@ -1,3 +1,5 @@
+import { paperPixels, writtenCropBoxPixels } from './shared/paperScanPixels';
+
 export type PaperGrid = 1 | 2 | 'questions';
 
 export type PaperRowGroup = 'all' | 'match' | 'order' | 'blank';
@@ -107,6 +109,7 @@ export interface PaperPrivateAnswer {
     state: 'ink' | 'blank';
     seat?: number;
     blanks?: number;
+    cropSize?: { width: number; height: number };
   };
   noTranscript?: true;
   updatedAt: number;
@@ -234,3 +237,20 @@ export function cleanBlanks(raw: unknown): number | undefined {
     return undefined;
   return Math.min(raw, MAX_FIB_BLANKS);
 }
+
+const LANDSCAPE_PAGE_MM = { w: 279.4, h: 215.9 };
+
+export function writtenCropPixelSize(
+  boxes: readonly PaperRectMm[]
+): { width: number; height: number } | undefined {
+  if (boxes.length === 0) return undefined;
+  const sizes = boxes.map(writtenCropBoxPixels);
+  const width = Math.max(...sizes.map((s) => s.width));
+  const height = sizes.reduce((sum, s) => sum + s.height, 0);
+  return Number.isFinite(width + height) ? { width, height } : undefined;
+}
+
+export const LANDSCAPE_KEPT_PAGE_PIXEL_SIZE = {
+  width: paperPixels(LANDSCAPE_PAGE_MM.w),
+  height: paperPixels(LANDSCAPE_PAGE_MM.h),
+};

@@ -1049,6 +1049,7 @@ export async function handleApplyPaperNewerScan(
                 storagePath,
                 mimeType: cropMime(stat.contentType),
                 uploadState: 'uploaded',
+                ...(isRec(newer.cropSize) ? newer.cropSize : {}),
               },
               ...otherArtifacts,
             ],

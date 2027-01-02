@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { TextAreaField } from '@/components/common/TextField';
 import { ImagePlus, TextQuote, Trash2 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
@@ -23,6 +23,7 @@ import type { ServedModificationLevel } from '@/functions/src/shared/quizModific
 import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
 import { formatMonthDayTime } from '@/utils/formatDates';
+import { blobImageSize, type ImageSize } from '@/utils/imageSize';
 import { BusyLabel } from '@/components/common/BusyLabel';
 
 export interface StudentVersionEditorProps {
@@ -93,6 +94,7 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
     });
   }
   const [busy, setBusy] = useState<string | null>(null);
+  const pictureSizes = useRef(new Map<string, ImageSize>());
   const [error, setError] = useState<string | null>(null);
   const question = questions.find((q) => q.id === questionId);
   const canAdd = draft.stimuli.length < STUDENT_VERSION_MAX_STIMULI;
@@ -356,7 +358,10 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
               setBusy('upload');
               setError(null);
               try {
-                return studentVersionImageUrl(await uploadPicture(file));
+                const size = await blobImageSize(file);
+                const url = studentVersionImageUrl(await uploadPicture(file));
+                if (size) pictureSizes.current.set(url, size);
+                return url;
               } catch {
                 setError('Picture not added. Try again.');
                 return null;
@@ -371,7 +376,12 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
                 ...d,
                 stimuli: [
                   ...d.stimuli,
-                  { id: newId(), type: 'image', driveFileId },
+                  {
+                    id: newId(),
+                    type: 'image',
+                    driveFileId,
+                    ...pictureSizes.current.get(url),
+                  },
                 ],
               }));
             }}

@@ -8,6 +8,7 @@ import type {
   StudentOverride,
 } from '@/types';
 import type { StudentVersionServed } from '@/functions/src/shared/supportStaff';
+import { storedImageSize } from './imageSize';
 import { isTranslatableQuestionType } from '@/config/quizTranslation';
 import { reindexChoiceArray } from './quizLocalizedArrays';
 import {
@@ -201,6 +202,7 @@ export function withStudentVersionStimuli(
       url: s.url,
       label: '',
       ...(s.type === 'text' ? { text: s.text ?? '' } : {}),
+      ...storedImageSize(s),
     }))
   );
   return extra.length ? [...(stimuli ?? []), ...extra] : stimuli;

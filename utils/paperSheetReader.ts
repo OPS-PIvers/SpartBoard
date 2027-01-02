@@ -5,6 +5,11 @@ import type {
   PaperScoreRow,
 } from '@/types';
 import {
+  WRITTEN_CROP_DPI,
+  WRITTEN_CROP_MARGIN_MM,
+  writtenCropBoxPixels,
+} from '@/functions/src/shared/paperScanPixels';
+import {
   itemBubbleRectMm,
   itemChoiceCount,
   itemRowRectMm,
@@ -83,8 +88,8 @@ export const READER_THRESHOLDS = {
   writtenFitMarginMm: 0.75,
   writtenBoxInsetMm: 1.2,
   writtenMinInkMm2: 1.5,
-  writtenCropMarginMm: 2,
-  writtenCropDpi: 150,
+  writtenCropMarginMm: WRITTEN_CROP_MARGIN_MM,
+  writtenCropDpi: WRITTEN_CROP_DPI,
 };
 
 export interface AffineMmToPx {
@@ -724,10 +729,7 @@ export function cropWrittenBox(
 }
 
 export function blankWrittenCrop(boxMm: RectMm): GrayCrop {
-  const margin = READER_THRESHOLDS.writtenCropMarginMm;
-  const scale = READER_THRESHOLDS.writtenCropDpi / 25.4;
-  const width = Math.max(1, Math.round((boxMm.w + margin * 2) * scale));
-  const height = Math.max(1, Math.round((boxMm.h + margin * 2) * scale));
+  const { width, height } = writtenCropBoxPixels(boxMm);
   return { width, height, data: new Uint8Array(width * height).fill(255) };
 }
 

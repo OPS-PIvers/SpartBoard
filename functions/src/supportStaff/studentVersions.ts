@@ -58,6 +58,15 @@ const ID_RE = /^[\w-]{1,64}$/;
 const DRIVE_ID_RE = /^[\w-]{10,200}$/;
 const str = (v: unknown): v is string => typeof v === 'string' && v !== '';
 
+function pictureSize(
+  width: unknown,
+  height: unknown
+): { width: number; height: number } | undefined {
+  const ok = (n: unknown): n is number =>
+    typeof n === 'number' && Number.isInteger(n) && n > 0 && n <= 20000;
+  return ok(width) && ok(height) ? { width, height } : undefined;
+}
+
 export function sanitizeStudentVersionContent(
   raw: unknown
 ): StudentVersionContent {
@@ -90,7 +99,12 @@ export function sanitizeStudentVersionContent(
       ) {
         throw bad('Bad picture.');
       }
-      return { id: o.id, type: 'image', driveFileId: o.driveFileId };
+      return {
+        id: o.id,
+        type: 'image',
+        driveFileId: o.driveFileId,
+        ...pictureSize(o.width, o.height),
+      };
     }
     if (o.type === 'text') {
       const t = typeof o.text === 'string' ? o.text.trim() : '';
@@ -139,6 +153,7 @@ export function servedFor(
               id: `sv_${d.questionId}_${s.id}`,
               type: 'image',
               url: studentVersionImageUrl(s.driveFileId ?? ''),
+              ...pictureSize(s.width, s.height),
             }
           : {
               id: `sv_${d.questionId}_${s.id}`,

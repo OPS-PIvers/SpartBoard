@@ -3,24 +3,28 @@ import { MathText } from '@/components/common/MathText';
 import type { QuizPassage } from '@/types';
 import { driveImageUrl } from '@/utils/quizStimuli';
 import { isNumberedPassage, type PassageRow } from '@/utils/quizPassage';
+import { storedImageSize, type ImageSize } from '@/utils/imageSize';
 
 const NUMBER_MARGIN =
   'before:absolute before:left-0 before:w-[1.9em] before:pr-[0.2em] before:text-right before:text-[0.8em] before:font-bold before:tabular-nums before:opacity-60 before:content-[attr(data-paragraph)]';
 
-const PassageImage: React.FC<{ src: string | undefined; alt: string }> = ({
-  src,
-  alt,
-}) => {
+const PassageImage: React.FC<{
+  src: string | undefined;
+  alt: string;
+  size: ImageSize | undefined;
+}> = ({ src, alt, size }) => {
   const [settledSrc, setSettledSrc] = useState<string>();
   const loading = settledSrc !== src;
   return (
     <img
       src={src}
       alt={alt}
+      width={loading ? size?.width : undefined}
+      height={loading ? size?.height : undefined}
       draggable={false}
       onLoad={() => setSettledSrc(src)}
       onError={() => setSettledSrc(src)}
-      className={`max-w-full h-auto rounded-lg ${loading ? 'min-h-40' : ''}`}
+      className={`max-w-full h-auto rounded-lg ${loading && !size ? 'min-h-40' : ''}`}
     />
   );
 };
@@ -44,6 +48,7 @@ export const PassageBlocks: React.FC<{
                     : block.url
                 }
                 alt={block.alt ?? ''}
+                size={storedImageSize(block)}
               />
             </div>
           );
