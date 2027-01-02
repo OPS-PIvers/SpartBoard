@@ -278,7 +278,7 @@ jobs:
         run: |
           set -o pipefail
           git diff --name-only --diff-filter=d HEAD^1 HEAD -- '*.ts' '*.tsx' \
-            | xargs -d '\n' -r node scripts/lintApp.mjs --files
+            | NODE_OPTIONS=--max-old-space-size=7168 xargs -d '\n' -r -n 400 node scripts/lintApp.mjs --files
       - if: startsWith(matrix.check, 'type-check')
         run: pnpm run type-check:all
       # Content-keyed Prettier cache: unchanged files skip formatting checks.
