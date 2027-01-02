@@ -250,6 +250,7 @@ describe('WebTourHubPage with an extension that opens tours itself (H4)', () => 
     h.open.mockResolvedValue({ ok: true, tabId: 7 });
     render(<WebTourHubPage />);
     await screen.findByText('Your tour is open in the other tab');
+    await waitFor(() => expect(h.onEvent).not.toBeNull());
     const step = (stepIndex: number) =>
       act(() => {
         h.onEvent?.({
@@ -291,6 +292,7 @@ describe('WebTourHubPage with an extension that opens tours itself (H4)', () => 
       .mockResolvedValueOnce({ ok: true, tabId: 8 });
     render(<WebTourHubPage />);
     await screen.findByText('Your tour is open in the other tab');
+    await waitFor(() => expect(h.onEvent).not.toBeNull());
     act(() => {
       h.onEvent?.({ type: 'web-tour/closed', setId: 's1', stepIndex: 1 });
     });
@@ -329,7 +331,9 @@ describe('WebTourHubPage with an extension that opens tours itself (H4)', () => 
       .mockResolvedValueOnce({ ok: true, tabId: 7 })
       .mockReturnValueOnce(new Promise((r) => (release = r)));
     render(<WebTourHubPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Start over' }));
+    const startOver = await screen.findByRole('button', { name: 'Start over' });
+    await waitFor(() => expect(h.onEvent).not.toBeNull());
+    fireEvent.click(startOver);
     return (result: unknown) =>
       act(async () => {
         release(result);
@@ -414,11 +418,13 @@ describe('WebTourHubPage with an extension that keeps the step (protocol 25)', (
   const opened = { ok: true, tabId: 7, title: 'Post grades', steps: 14 };
   const refused = (why: string) => ({ ok: false, error: 'unavailable', why });
   const heading = () => screen.getByRole('heading').textContent;
-  const post = (event: WebTourPortEvent) =>
-    act(async () => {
+  const post = async (event: WebTourPortEvent) => {
+    await waitFor(() => expect(h.onEvent).not.toBeNull());
+    await act(async () => {
       h.onEvent?.(event);
       await Promise.resolve();
     });
+  };
   const press = (name: string) =>
     act(async () => {
       fireEvent.click(screen.getByRole('button', { name }));
