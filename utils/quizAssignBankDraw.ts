@@ -3,8 +3,9 @@ import {
   parseCategorizeAnswer,
 } from '@/functions/src/shared/quizCategorize';
 import {
+  syncedPointsOf,
   withSyncedPoints,
-  type SyncedPointsById,
+  type SyncedPoints,
 } from '@/functions/src/shared/syncedPoints';
 import type {
   QuizAssignment,
@@ -231,17 +232,14 @@ export function applyCurrentAnswerKeys(
     changed = true;
     return withKeyFrom(withPoints, now);
   });
-  const out = withAssignedPoints(
-    changed ? { ...frozen, questions } : frozen,
-    opts.syncedPoints
-  );
+  const out = changed ? { ...frozen, questions } : frozen;
   if (allBanksLoaded) keyedWithAllBanks.add(out);
   return out;
 }
 
 export type KeyFixOptions = {
   sameTextOnly?: boolean;
-  syncedPoints?: SyncedPointsById;
+  syncedPoints?: SyncedPoints;
 };
 
 function withRubricTotals(q: QuizQuestion): QuizQuestion {
@@ -263,32 +261,33 @@ function withRubricTotals(q: QuizQuestion): QuizQuestion {
 
 export function withAssignedPoints(
   quiz: QuizData,
-  syncedPoints: SyncedPointsById | undefined
+  synced: SyncedPoints | undefined
 ): QuizData {
-  if (!syncedPoints) return quiz;
   const shown = quiz.questions ?? [];
-  const questions = withSyncedPoints(shown, syncedPoints).map((q, i) =>
-    q === shown[i] ? q : withRubricTotals(q)
-  );
+  const questions = withSyncedPoints(shown, quiz.updatedAt, synced);
   return questions.every((q, i) => q === shown[i])
     ? quiz
-    : { ...quiz, questions };
+    : {
+        ...quiz,
+        questions: questions.map((q, i) =>
+          q === shown[i] ? q : withRubricTotals(q)
+        ),
+      };
 }
 
 export type KeyFixAssignment = Pick<
   QuizAssignment,
-  'resolvedDriveFileId' | 'frozenDriveFileId' | 'syncedPoints'
+  'resolvedDriveFileId' | 'frozenDriveFileId' | 'syncedPoints' | 'sync'
 >;
 
 export function keyFixOptionsFor(
   assignment: KeyFixAssignment | null | undefined
 ): KeyFixOptions {
+  const syncedPoints = syncedPointsOf(assignment);
   return {
     sameTextOnly:
       !assignment?.resolvedDriveFileId && !!assignment?.frozenDriveFileId,
-    ...(assignment?.syncedPoints
-      ? { syncedPoints: assignment.syncedPoints }
-      : {}),
+    ...(syncedPoints ? { syncedPoints } : {}),
   };
 }
 
@@ -299,7 +298,7 @@ export function hasEveryCurrentAnswerKey(quiz: QuizData): boolean {
 }
 
 export async function withCurrentAnswerKeys(
-  frozen: QuizData,
+  given: QuizData,
   libraryDriveFileId: string,
   deps: {
     loadQuizData: (driveFileId: string) => Promise<QuizData>;
@@ -309,8 +308,12 @@ export async function withCurrentAnswerKeys(
   },
   opts: KeyFixOptions = {}
 ): Promise<QuizData> {
+  const frozen = withAssignedPoints(given, opts.syncedPoints);
   try {
-    const library = await deps.loadQuizData(libraryDriveFileId);
+    const library = withAssignedPoints(
+      await deps.loadQuizData(libraryDriveFileId),
+      opts.syncedPoints
+    );
     return applyCurrentAnswerKeys(
       frozen,
       library,
@@ -321,7 +324,7 @@ export async function withCurrentAnswerKeys(
     logError('quizAssignBankDraw.withCurrentAnswerKeys', err, {
       libraryDriveFileId,
     });
-    return withAssignedPoints(frozen, opts.syncedPoints);
+    return frozen;
   }
 }
 

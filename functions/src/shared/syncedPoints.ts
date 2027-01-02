@@ -1,64 +1,43 @@
 export interface SyncedPoints {
-  from: number[];
-  to: number;
-  added?: boolean;
+  version: number;
+  at: number;
+  points: Record<string, number>;
 }
 
-export type SyncedPointsById = Record<string, SyncedPoints>;
-
-const isPoints = (n: unknown): n is number =>
+const isNumber = (n: unknown): n is number =>
   typeof n === 'number' && Number.isFinite(n);
 
+const fields = (value: unknown): Record<string, unknown> =>
+  typeof value === 'object' && value !== null
+    ? (value as Record<string, unknown>)
+    : {};
+
 export const questionPoints = (points: unknown): number =>
-  isPoints(points) ? points : 1;
+  isNumber(points) ? points : 1;
 
-export const servedPoints = (points: unknown): number =>
-  isPoints(points) && points > 0 ? points : 1;
-
-export const replacedPoints = ({ from, to }: SyncedPoints): number[] =>
-  from.filter((p) => p > 0 && p !== to);
-
-export function readSyncedPoints(raw: unknown): SyncedPointsById {
-  const out: SyncedPointsById = {};
-  if (typeof raw !== 'object' || raw === null) return out;
-  for (const [id, value] of Object.entries(raw as Record<string, unknown>)) {
-    if (typeof value !== 'object' || value === null) continue;
-    const { from, to, added } = value as Record<string, unknown>;
-    if (Array.isArray(from) && isPoints(to))
-      out[id] = {
-        from: from.filter(isPoints),
-        to,
-        ...(added === true ? { added } : {}),
-      };
-  }
-  return out;
-}
-
-export function assignedQuestionsChanged(
-  raw: unknown,
-  shownIds: ReadonlySet<unknown>
-): { added: boolean; removed: boolean } {
-  const entries = Object.entries(readSyncedPoints(raw));
-  return {
-    added: entries.some(([id, p]) => p.added === true && shownIds.has(id)),
-    removed: entries.some(([id, p]) => !p.added && !shownIds.has(id)),
-  };
+export function syncedPointsOf(assignment: unknown): SyncedPoints | undefined {
+  const { syncedPoints, sync } = fields(assignment);
+  const { version, at, points } = fields(syncedPoints);
+  const { syncedVersion } = fields(sync);
+  if (!isNumber(version) || !isNumber(at)) return undefined;
+  if (isNumber(syncedVersion) && syncedVersion > version) return undefined;
+  return { version, at, points: fields(points) as Record<string, number> };
 }
 
 export function withSyncedPoints<Q>(
   questions: readonly Q[],
-  raw: unknown
-): Q[] {
-  const synced = readSyncedPoints(raw);
+  savedAt: unknown,
+  synced: SyncedPoints | undefined
+): readonly Q[] {
+  if (!synced || (isNumber(savedAt) && savedAt > synced.at)) return questions;
   return questions.map((q) => {
-    if (typeof q !== 'object' || q === null) return q;
-    const { id, points } = q as { id?: unknown; points?: unknown };
-    const entry =
-      typeof id === 'string' && Object.hasOwn(synced, id)
-        ? synced[id]
+    const { id, points } = fields(q);
+    const now =
+      typeof id === 'string' && Object.hasOwn(synced.points, id)
+        ? synced.points[id]
         : undefined;
-    return entry && replacedPoints(entry).includes(questionPoints(points))
-      ? { ...q, points: entry.to }
+    return isNumber(now) && now !== questionPoints(points)
+      ? { ...q, points: now }
       : q;
   });
 }

@@ -702,7 +702,7 @@ export async function applyAttemptGradeWrite(
       const loaded = await loadSessionContext(db, 'quiz', w.sessionId);
       if (!loaded) return;
       const automatic = keepsGraderStamps(before, after);
-      if (automatic && loaded.questionsChanged) return;
+      if (automatic && loaded.pointsSynced) return;
       const fallback =
         drive && lacksAnswerKeys(loaded)
           ? await withDriveKey(drive, loaded)

@@ -1,4 +1,4 @@
-import { withSyncedPoints } from '../shared/syncedPoints';
+import { syncedPointsOf, withSyncedPoints } from '../shared/syncedPoints';
 import {
   onCall,
   HttpsError,
@@ -138,7 +138,7 @@ async function readFrozenQuizQuestions(
       qs.length > 0 &&
       syncedGroupHasParticipant(synced.data(), teacherUid)
     )
-      return withSyncedPoints(qs as unknown[], assignment.syncedPoints);
+      return qs as unknown[];
   }
   const fileId = [
     assignment.frozenDriveFileId,
@@ -154,7 +154,13 @@ async function readFrozenQuizQuestions(
       )) as Doc | null;
       const fromFile: unknown = file?.questions;
       if (Array.isArray(fromFile) && fromFile.length > 0)
-        return withSyncedPoints(fromFile as unknown[], assignment.syncedPoints);
+        return [
+          ...withSyncedPoints(
+            fromFile as unknown[],
+            file?.updatedAt,
+            syncedPointsOf(assignment)
+          ),
+        ];
     } catch {
       // No stored Drive grant or the file is gone; fall back to the session copy.
     }

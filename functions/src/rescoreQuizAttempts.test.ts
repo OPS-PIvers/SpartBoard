@@ -768,7 +768,7 @@ describe('an assignment that runs from its own copy with no stored key', () => {
         { ...copy, grading: { w1: { pointsAwarded: 5, pointsMax: 10 } } },
         {
           frozenDriveFileId: 'frozen1',
-          syncedPoints: { w1: { from: [3, 10], to: 10 } },
+          syncedPoints: { version: 2, at: 5, points: { w1: 10 } },
         }
       );
       const questions = [mc(), written];

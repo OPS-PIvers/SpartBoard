@@ -12,7 +12,7 @@ it('rescores a new scan out of the points the assignment synced to', async () =>
     'users/t1/quizzes/quiz1': { driveFileId: 'file1' },
     'users/t1/quiz_assignments/s1': {
       quizId: 'quiz1',
-      syncedPoints: { w1: { from: [4, 10], to: 10 } },
+      syncedPoints: { version: 2, at: 5, points: { w1: 10 } },
     },
     'quiz_sessions/s1/responses/r1': {
       studentUid: 'r1',

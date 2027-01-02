@@ -619,15 +619,16 @@ export const useQuizWidgetController = ({
     setView,
   });
 
-  const { syncPublishedAssignmentsOf } = useQuizPublishedSync({
-    user,
-    config,
-    quizzes,
-    assignments,
-    editingQuiz,
-    responses,
-    loadKeyQuizFor,
-  });
+  const { syncPublishedAssignmentsOf, refreshPublishedScores } =
+    useQuizPublishedSync({
+      user,
+      config,
+      quizzes,
+      assignments,
+      editingQuiz,
+      responses,
+      loadKeyQuizFor,
+    });
 
   const scoreboard = useQuizScoreboardLink({
     widget,
@@ -755,6 +756,7 @@ export const useQuizWidgetController = ({
     detachSyncedQuiz,
     previewSyncRemovals,
     syncAssignmentToLatest,
+    refreshPublishedScores,
   });
   const resultsActions = useQuizResultsActions({
     user,

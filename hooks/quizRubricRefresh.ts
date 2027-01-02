@@ -27,13 +27,16 @@ import {
 } from '@/hooks/quizSession/collections';
 import { QUIZ_ASSIGNMENTS_COLLECTION } from '@/hooks/quizAssignments/writers';
 import {
-  attemptCopiesOf,
-  rescoreEarlierAttemptGrades,
-  rescoreResponseGrades,
-  retakenKeys,
-  type GradeRescorer,
-  type KeyedResponse,
-} from '@/hooks/quizGradeRescore';
+  buildResponseGradingContext,
+  gradeResponseForPublish,
+  publishScoreFields,
+  refreshedKeyFields,
+  rescoreReveals,
+  verdictsPatch,
+  type PublishGrade,
+} from '@/hooks/quizAssignments/publishGrading';
+import { quizGradeDoc, quizGradeRef } from '@/hooks/quizAssignments/gradeDocs';
+import { applyGradeWrite } from '@/hooks/quizAssignments/writers';
 import {
   QUIZ_CONTENT_COLLECTION,
   QUIZ_CONTENT_DOC,
@@ -47,6 +50,7 @@ import {
   servesModifiedVersion,
   withModifiedParts,
 } from '@/functions/src/shared/quizModifiedLevelDocs';
+import { syncedPointsOf } from '@/functions/src/shared/syncedPoints';
 import { SCORE_ON_SUBMIT_KEY_DOC } from '@/utils/quizScoreOnSubmit';
 import { assignmentFrozenFileId } from '@/utils/quizAssignBankDraw';
 import {
@@ -60,7 +64,6 @@ import {
   sameRubric,
   sameRubricContent,
 } from '@/utils/rubricPoints';
-import { readSyncedPoints } from '@/functions/src/shared/syncedPoints';
 import { mapWithConcurrency } from '@/utils/mapWithConcurrency';
 import { isTemporaryReadError } from '@/utils/temporaryReadError';
 import {
@@ -243,15 +246,15 @@ export async function refreshAssignmentRubric(opts: {
     );
     if (questions.every((q, i) => q === served[i])) return;
     writeServedQuestions(tx, { session, sessionRef, contentRef }, questions);
-    const synced = readSyncedPoints(assignmentSnap.data()?.syncedPoints);
     const total = rubricTotalPoints(opts.rubric);
+    const synced = syncedPointsOf(assignmentSnap.data());
     for (const id of repointedIds)
-      if (Object.hasOwn(synced, id))
-        tx.update(assignmentRef, new FieldPath('syncedPoints', id), {
-          from: [total],
-          to: total,
-          ...(synced[id].added ? { added: true } : {}),
-        });
+      if (synced && Object.hasOwn(synced.points, id))
+        tx.update(
+          assignmentRef,
+          new FieldPath('syncedPoints', 'points', id),
+          total
+        );
     if (!keySnap.exists()) return;
     const key = repointScoreKey(keySnap.data()?.questions, repointedIds, total);
     if (key.changed) tx.update(keyRef, { questions: key.questions });
@@ -435,6 +438,8 @@ async function readServedRubric(
   };
 }
 
+type FieldUpdate = [string | FieldPath, unknown];
+
 const questionRubrics = (q: QuizData['questions'][number]): Rubric[] =>
   [
     q.rubricSnapshot,
@@ -545,7 +550,7 @@ function rubricGradeRescorer(opts: {
   rubric: Rubric;
   before: Rubric[];
   quiz: QuizData;
-}): GradeRescorer {
+}) {
   const worthRubricTotal = new Set(
     opts.quiz.questions
       .filter(
@@ -563,7 +568,9 @@ function rubricGradeRescorer(opts: {
       })
       .map((q) => q.id)
   );
-  return (grading) =>
+  return (
+    grading: QuizResponse['grading']
+  ): Array<[string, WrittenAnswerGrade]> =>
     Object.entries(grading ?? {}).flatMap(([key, grade]) => {
       const id = questionIdOfGradingKey(key);
       if (others.has(id)) return [];
@@ -572,6 +579,162 @@ function rubricGradeRescorer(opts: {
       const rescored = rescoreQuizGrade(opts.before, opts.rubric, grade);
       return rescored ? [[key, rescored]] : [];
     });
+}
+
+async function rescoreSessionResponses(opts: {
+  sessionId: string;
+  rubric: Rubric;
+  before: Rubric[];
+  quiz: QuizData;
+}): Promise<string[]> {
+  const sessionRef = doc(db, QUIZ_SESSIONS_COLLECTION, opts.sessionId);
+  const session = (await getDoc(sessionRef)).data() as QuizSession | undefined;
+  if (!session) return [];
+  const regrade = rubricGradeRescorer(opts);
+  const assignmentSnap = await getDoc(
+    doc(
+      db,
+      'users',
+      session.teacherUid,
+      QUIZ_ASSIGNMENTS_COLLECTION,
+      session.assignmentId ?? opts.sessionId
+    )
+  );
+  const ctx = {
+    ...buildResponseGradingContext(opts.quiz, assignmentSnap.data()),
+    sections: session.sections?.length ? session.sections : undefined,
+  };
+  const responses = await getDocs(collection(sessionRef, RESPONSES_COLLECTION));
+  const touched = responses.docs.filter((d) => {
+    const data = d.data() as QuizResponse;
+    return !!data.grading || typeof data.score === 'number';
+  });
+  const failures: unknown[] = [];
+  for (let i = 0; i < touched.length; i += 20) {
+    const results = await Promise.allSettled(
+      touched.slice(i, i + 20).map((d) =>
+        runTransaction(db, async (tx) => {
+          const data = (await tx.get(d.ref)).data() as QuizResponse | undefined;
+          if (!data) return;
+          const regraded = regrade(data.grading);
+          const fields: FieldUpdate[] = regraded.map(([key, grade]) => [
+            new FieldPath('grading', key),
+            grade,
+          ]);
+          const next: QuizResponse = regraded.length
+            ? {
+                ...data,
+                grading: { ...data.grading, ...Object.fromEntries(regraded) },
+              }
+            : data;
+          let rescored: PublishGrade | null = null;
+          let written = next.answers;
+          if (typeof data.score === 'number') {
+            const graded = gradeResponseForPublish(next, ctx, d.id);
+            if (graded.score !== null) {
+              rescored = graded;
+              const shown = rescoreReveals(data, session, Date.now());
+              if (data.scoreClearedBy) fields.push(['scoreClearedBy', null]);
+              fields.push(
+                ...Object.entries({
+                  ...publishScoreFields(graded),
+                  ...refreshedKeyFields(
+                    next,
+                    graded,
+                    opts.quiz,
+                    d.id,
+                    ctx,
+                    shown.classKey
+                  ),
+                })
+              );
+              const answers = verdictsPatch(data, graded, shown.verdicts);
+              if (answers) {
+                fields.push(['answers', answers]);
+                written = answers;
+              }
+            }
+          }
+          if (fields.length === 0) return;
+          const [[field, value], ...rest] = fields;
+          tx.update(d.ref, field, value, ...rest.flat());
+          applyGradeWrite(tx, {
+            ref: quizGradeRef(opts.sessionId, d.id),
+            data: quizGradeDoc(
+              { ...next, answers: written },
+              rescored,
+              session.scoreVisibility,
+              Date.now()
+            ),
+          });
+        })
+      )
+    );
+    for (const r of results)
+      if (r.status === 'rejected') failures.push(r.reason);
+  }
+  if (failures.length) throw failures[0];
+  return responses.docs
+    .filter((d) => hasEarlierAttempts(d.data() as QuizResponse))
+    .map((d) => d.id);
+}
+
+const attemptCopiesOf = async (sessionId: string, responseKey: string) =>
+  (
+    await getDocs(
+      collection(
+        db,
+        QUIZ_SESSIONS_COLLECTION,
+        sessionId,
+        RESPONSES_COLLECTION,
+        responseKey,
+        'attempts'
+      )
+    )
+  ).docs.filter((d) => (d.data() as QuizAttemptCopy).closed === true);
+
+async function rescoreEarlierAttemptGrades(opts: {
+  sessionId: string;
+  responseKeys: string[];
+  rubric: Rubric;
+  before: Rubric[];
+  quiz: QuizData;
+}): Promise<void> {
+  const regrade = rubricGradeRescorer(opts);
+  const rescoreCopy = (ref: DocumentReference) =>
+    runTransaction(db, async (tx) => {
+      const data = (await tx.get(ref)).data() as QuizAttemptCopy | undefined;
+      if (data?.closed !== true) return;
+      const regraded = regrade(data.grading);
+      if (regraded.length === 0) return;
+      const [[field, value], ...rest] = regraded.map(
+        ([gradeKey, grade]): FieldUpdate => [
+          new FieldPath('grading', gradeKey),
+          grade,
+        ]
+      );
+      tx.update(ref, field, value, ...rest.flat());
+    });
+  const failures: unknown[] = [];
+  for (let i = 0; i < opts.responseKeys.length; i += 20) {
+    const results = await Promise.allSettled(
+      opts.responseKeys.slice(i, i + 20).map(async (key) => {
+        const copies = await attemptCopiesOf(opts.sessionId, key);
+        const written = await Promise.allSettled(
+          copies.map((copy) => rescoreCopy(copy.ref))
+        );
+        for (const w of written) if (w.status === 'rejected') throw w.reason;
+      })
+    );
+    for (const r of results)
+      if (r.status === 'rejected') failures.push(r.reason);
+  }
+  if (failures.length) throw failures[0];
+}
+
+interface KeyedResponse {
+  key: string;
+  response: QuizResponse;
 }
 
 async function recalculatedKeys(opts: {
@@ -665,20 +828,14 @@ export async function refreshRubricForSession(opts: {
   );
   if (!rescore) return;
   await recordRubricAttempt(opts.sessionId, opts.rubric);
-  const regrade = rubricGradeRescorer({ ...opts, before });
-  const retaken = retakenKeys(
-    await rescoreResponseGrades({
-      sessionId: opts.sessionId,
-      quiz: opts.quiz,
-      regrade,
-      includes: (response) =>
-        !!response.grading || typeof response.score === 'number',
-    })
-  );
+  const retaken = await rescoreSessionResponses({
+    ...opts,
+    before,
+  });
   await rescoreEarlierAttemptGrades({
-    sessionId: opts.sessionId,
+    ...opts,
+    before,
     responseKeys: retaken,
-    regrade,
   });
   if (stale) await refreshAssignmentRubric(opts);
   if (retaken.length > 0)

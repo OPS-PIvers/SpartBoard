@@ -109,7 +109,7 @@ describe('useQuizLoader (the quiz shared by preview, results and monitor)', () =
     await act(
       async () =>
         void (await result.current.loadAnswerKeyQuiz(meta, {
-          syncedPoints: { x: { from: [1, 5], to: 5 } },
+          syncedPoints: { version: 2, at: 1e15, points: { x: 5 } },
         }))
     );
     expect(result.current.loadedQuizData?.questions[0].points).toBe(5);

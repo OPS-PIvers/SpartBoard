@@ -1,171 +1,65 @@
 import {
-  arrayUnion,
-  deleteField,
-  getDoc,
+  collection,
+  doc,
+  FieldPath,
+  getDocs,
   runTransaction,
+  updateDoc,
   type DocumentReference,
-  type WriteBatch,
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import {
-  assignedQuestionsChanged,
   questionPoints,
-  readSyncedPoints,
-  replacedPoints,
-  servedPoints,
   type SyncedPoints,
-  type SyncedPointsById,
 } from '@/functions/src/shared/syncedPoints';
 import {
-  rescoreEarlierAttemptGrades,
-  rescoreResponseGrades,
-  retakenKeys,
-  type GradeRescorer,
-} from '@/hooks/quizGradeRescore';
+  QUIZ_SESSIONS_COLLECTION,
+  RESPONSES_COLLECTION,
+} from '@/hooks/quizSession/collections';
 import {
-  isFreeResponseType,
-  type QuizAssignment,
-  type QuizAssignmentSyncLinkage,
-  type QuizData,
-  type QuizPublicQuestion,
-  type QuizQuestion,
-  type QuizResponse,
-  type WrittenAnswerGrade,
+  hasEarlierAttempts,
+  type QuizAttemptCopy,
+} from '@/hooks/useQuizResponseAttempts';
+import type {
+  QuizQuestion,
+  QuizResponse,
+  QuizSession,
+  WrittenAnswerGrade,
 } from '@/types';
-import {
-  questionHasRecordingSlot,
-  questionIdOfGradingKey,
-} from '@/utils/mediaGrading';
+import { mapWithConcurrency } from '@/utils/mapWithConcurrency';
+import { questionIdOfGradingKey } from '@/utils/mediaGrading';
 import {
   movePaperWithGrade,
   scalePaperScore,
   scaleScore,
   withScaledFrom,
 } from '@/utils/scaleScore';
+import { quizGradeDoc, quizGradeRef } from './gradeDocs';
+import { applyGradeWrite } from './writers';
 
-type ServedQuestions = ReadonlyMap<
-  string,
-  Pick<QuizPublicQuestion, 'type' | 'points'>
->;
-type PointsQuestion = Pick<QuizQuestion, 'id' | 'type' | 'points'>;
-
-export const assignedPoints = (
-  questions: readonly PointsQuestion[]
-): { syncedPoints: SyncedPointsById } => ({
-  syncedPoints: Object.fromEntries(
-    questions.map((q) => {
-      const to = questionPoints(q.points);
-      return [q.id, { from: [to], to }];
-    })
+export const pointsOfSync = (
+  version: number,
+  at: number,
+  questions: readonly Pick<QuizQuestion, 'id' | 'points'>[]
+): SyncedPoints => ({
+  version,
+  at,
+  points: Object.fromEntries(
+    questions.map((q) => [q.id, questionPoints(q.points)])
   ),
 });
 
-export const syncedFromFields = (
-  sync: QuizAssignmentSyncLinkage | undefined,
-  questions: readonly PointsQuestion[]
-): Partial<Pick<QuizAssignment, 'sync' | 'syncedPoints'>> =>
-  sync ? { sync, ...assignedPoints(questions) } : {};
-
-interface PointsPlan {
-  points: SyncedPointsById;
-  previous: Record<string, number>;
-  moved: boolean;
-}
-
-const removedPoints = (
-  served: ServedQuestions,
-  ...recorded: SyncedPointsById[]
-): SyncedPointsById =>
-  Object.fromEntries(
-    [...served]
-      .filter(([id]) => !recorded.some((points) => Object.hasOwn(points, id)))
-      .map(([id, shown]) => {
-        const to = servedPoints(shown.points);
-        return [id, { from: [to], to }];
-      })
-  );
-
-export function planSyncedPoints(
-  served: ServedQuestions,
-  questions: readonly PointsQuestion[],
-  recorded: unknown
-): PointsPlan {
-  const known = readSyncedPoints(recorded);
-  const assignedBefore = served.size > 0 || Object.keys(known).length > 0;
-  const points: SyncedPointsById = {};
-  const previous: Record<string, number> = {};
-  let moved = false;
-  for (const q of questions) {
-    const to = questionPoints(q.points);
-    const before = Object.hasOwn(known, q.id) ? known[q.id] : undefined;
-    const shown = served.get(q.id);
-    const servesPoints =
-      isFreeResponseType(q.type) && !!shown && isFreeResponseType(shown.type);
-    const old = servesPoints ? servedPoints(shown.points) : before?.to;
-    if (old !== undefined) {
-      moved ||= servesPoints ? old !== servedPoints(to) : old !== to;
-      previous[q.id] = old;
-    }
-    points[q.id] = {
-      from: [
-        ...new Set([
-          ...(before ? [...before.from, before.to] : []),
-          ...(old !== undefined ? [old] : []),
-          to,
-        ]),
-      ],
-      to,
-      ...(before?.added || (assignedBefore && !before && !shown)
-        ? { added: true }
-        : {}),
-    };
-  }
-  return {
-    points: { ...removedPoints(served, points, known), ...points },
-    previous,
-    moved,
-  };
-}
-
-function recordSyncedPoints(
-  batch: WriteBatch,
-  assignmentRef: DocumentReference,
-  points: SyncedPointsById,
-  pending: {
-    version: number;
-    previous: Record<string, number>;
-  } | null
-): void {
-  batch.set(
-    assignmentRef,
-    {
-      ...(pending
-        ? {
-            pendingSyncVersion: pending.version,
-            pendingSyncFrom: arrayUnion(pending.previous),
-          }
-        : {}),
-      syncedPoints: Object.fromEntries(
-        Object.entries(points).map(([id, { from, ...rest }]) => [
-          id,
-          { ...rest, from: arrayUnion(...from) },
-        ])
-      ),
-    },
-    { merge: true }
-  );
-}
-
-export function scaleGradeToSyncedPoints(
+export function scaleGradeTo(
   grade: WrittenAnswerGrade,
-  synced: SyncedPoints
+  to: number
 ): WrittenAnswerGrade | null {
-  const { to } = synced;
   const { pointsMax, pointsAwarded, paperScore } = grade;
   if (to <= 0 || grade.excused || pointsMax === undefined) return null;
-  const replaced = replacedPoints(synced);
-  const scaledPaper = paperScore && scalePaperScore(paperScore, replaced, to);
-  if (!replaced.includes(pointsMax) || !Number.isFinite(pointsAwarded))
+  const scaledPaper =
+    paperScore?.max === undefined
+      ? null
+      : scalePaperScore(paperScore, [paperScore.max], to);
+  if (pointsMax <= 0 || pointsMax === to || !Number.isFinite(pointsAwarded))
     return scaledPaper ? { ...grade, paperScore: scaledPaper } : null;
   const next = scaleScore(
     { points: pointsAwarded, scaledFrom: grade.scaledFrom },
@@ -190,149 +84,70 @@ export function scaleGradeToSyncedPoints(
   );
 }
 
-const syncedPointsRescorer =
-  (synced: SyncedPointsById): GradeRescorer =>
-  (grading) =>
-    Object.entries(grading ?? {}).flatMap(([key, grade]) => {
-      const id = questionIdOfGradingKey(key);
-      if (!Object.hasOwn(synced, id)) return [];
-      const scaled = scaleGradeToSyncedPoints(grade, synced[id]);
-      return scaled ? [[key, scaled]] : [];
-    });
+function scaledGrading(
+  grading: QuizResponse['grading'],
+  points: SyncedPoints['points']
+): Record<string, WrittenAnswerGrade> | null {
+  const scaled = Object.entries(grading ?? {}).flatMap(([key, grade]) => {
+    const id = questionIdOfGradingKey(key);
+    const next = Object.hasOwn(points, id)
+      ? scaleGradeTo(grade, points[id])
+      : null;
+    return next ? [[key, next] as const] : [];
+  });
+  return scaled.length > 0 ? Object.fromEntries(scaled) : null;
+}
 
-function unscalableGrades(
-  synced: SyncedPointsById,
-  questions: readonly QuizQuestion[]
-): (grading: QuizResponse['grading']) => boolean {
-  const byId = new Map(questions.map((q) => [q.id, q]));
-  return (grading) =>
-    Object.entries(grading ?? {}).some(([key, grade]) => {
-      const id = questionIdOfGradingKey(key);
-      const question = byId.get(id);
-      if (!question || grade.excused || !Object.hasOwn(synced, id))
-        return false;
-      const counts =
-        grade.override === true ||
-        isFreeResponseType(question.type) ||
-        question.type === 'FIB' ||
-        questionHasRecordingSlot(question);
-      const replaced = replacedPoints(synced[id]);
-      const { to } = synced[id];
-      if (!counts || grade.pointsMax === to) return false;
-      if (replaced.length === 0 && grade.pointsMax === undefined) return false;
-      return (
-        to <= 0 ||
-        grade.pointsMax === undefined ||
-        !replaced.includes(grade.pointsMax)
+async function scaleSavedGrades(
+  sessionId: string,
+  points: SyncedPoints['points'],
+  scoreVisibility: QuizSession['scoreVisibility']
+): Promise<void> {
+  const sessionRef = doc(db, QUIZ_SESSIONS_COLLECTION, sessionId);
+  const scaleIn = (ref: DocumentReference, isResponse: boolean) =>
+    runTransaction(db, async (tx) => {
+      const data = (await tx.get(ref)).data() as QuizResponse | undefined;
+      const scaled = scaledGrading(data?.grading, points);
+      if (!data || !scaled) return;
+      const [[field, value], ...rest] = Object.entries(scaled).map(
+        ([key, grade]) => [new FieldPath('grading', key), grade] as const
       );
+      tx.update(ref, field, value, ...rest.flat());
+      if (!isResponse) return;
+      applyGradeWrite(tx, {
+        ref: quizGradeRef(sessionId, ref.id),
+        data: quizGradeDoc(
+          { ...data, grading: { ...data.grading, ...scaled } },
+          null,
+          scoreVisibility,
+          Date.now()
+        ),
+      });
     });
-}
-
-const withPointsOf = (
-  quiz: QuizData,
-  points: Record<string, number>
-): QuizData => ({
-  ...quiz,
-  questions: quiz.questions.map((q) => ({
-    ...q,
-    points: points[q.id] ?? q.points,
-  })),
-});
-
-async function finishSyncedPoints(opts: {
-  assignmentRef: DocumentReference;
-  sessionId: string;
-  quiz: QuizData;
-  sync: QuizAssignmentSyncLinkage;
-  moved: boolean;
-}): Promise<void> {
-  const { assignmentRef, sessionId, sync, moved } = opts;
-  const stored = (await getDoc(assignmentRef)).data() as
-    QuizAssignment | undefined;
-  const synced = readSyncedPoints(stored?.syncedPoints);
-  const earlierPoints = stored?.pendingSyncFrom ?? [];
-  const quiz = {
-    ...opts.quiz,
-    questions: opts.quiz.questions.filter((q) => !synced[q.id]?.added),
-  };
-  const { removed } = assignedQuestionsChanged(
-    synced,
-    new Set(opts.quiz.questions.map((q) => q.id))
-  );
-  const regrade = syncedPointsRescorer(synced);
-  const unscalable = unscalableGrades(synced, quiz.questions);
-  const responses = await rescoreResponseGrades({
-    sessionId,
-    quiz,
-    regrade,
-    includes: ({ grading, score }) =>
-      regrade(grading).length > 0 || (moved && typeof score === 'number'),
-    pointsOnly: {
-      keepsScore: ({ grading }) => removed || unscalable(grading),
-      earlier: earlierPoints.map((was) => withPointsOf(quiz, was)),
-    },
-  });
-  await rescoreEarlierAttemptGrades({
-    sessionId,
-    responseKeys: retakenKeys(responses),
-    regrade: (grading) => (unscalable(grading) ? [] : regrade(grading)),
-  });
-  await runTransaction(db, async (tx) => {
-    const current = (await tx.get(assignmentRef)).data() as
-      QuizAssignment | undefined;
-    if (current?.pendingSyncVersion !== sync.syncedVersion) return;
-    tx.update(assignmentRef, {
-      sync,
-      pendingSyncVersion: deleteField(),
-      pendingSyncFrom: deleteField(),
-    });
+  const responses = (
+    await getDocs(collection(sessionRef, RESPONSES_COLLECTION))
+  ).docs;
+  await mapWithConcurrency(responses, 20, async (d) => {
+    const data = d.data() as QuizResponse;
+    if (scaledGrading(data.grading, points)) await scaleIn(d.ref, true);
+    if (!hasEarlierAttempts(data)) return;
+    const copies = await getDocs(collection(d.ref, 'attempts'));
+    for (const copy of copies.docs) {
+      const { closed, grading } = copy.data() as QuizAttemptCopy;
+      if (closed === true && scaledGrading(grading, points))
+        await scaleIn(copy.ref, false);
+    }
   });
 }
 
-export function startPointsSync(
-  batch: WriteBatch,
+export async function finishSync(
   assignmentRef: DocumentReference,
-  opts: {
-    sessionId: string;
-    assignment: QuizAssignment;
-    previous: QuizAssignmentSyncLinkage;
-    version: number;
-    served: ServedQuestions;
-    content: Omit<QuizData, 'id' | 'createdAt' | 'updatedAt'>;
-  }
-): { sync: QuizAssignmentSyncLinkage; finish: () => Promise<void> } {
-  const { sessionId, assignment, previous, version, served, content } = opts;
-  const sync = { groupId: previous.groupId, syncedVersion: version };
-  const {
-    points,
-    previous: was,
-    moved,
-  } = planSyncedPoints(served, content.questions, assignment.syncedPoints);
-  const resumes = assignment.pendingSyncVersion !== undefined;
-  const rescales =
-    resumes || Object.values(points).some((p) => replacedPoints(p).length > 0);
-  if (content.questions.length > 0)
-    recordSyncedPoints(
-      batch,
-      assignmentRef,
-      points,
-      rescales ? { version, previous: was } : null
-    );
-  if (!rescales) return { sync, finish: () => Promise.resolve() };
-  return {
-    sync: previous,
-    finish: () =>
-      finishSyncedPoints({
-        assignmentRef,
-        sessionId,
-        quiz: {
-          ...content,
-          id: assignment.quizId,
-          createdAt: assignment.createdAt,
-          updatedAt: Date.now(),
-        },
-        sync,
-        moved: moved || resumes,
-      }),
-  };
+  { version, points }: SyncedPoints,
+  {
+    groupId,
+    scoreVisibility,
+  }: { groupId: string } & Pick<QuizSession, 'scoreVisibility'>
+): Promise<void> {
+  await scaleSavedGrades(assignmentRef.id, points, scoreVisibility);
+  await updateDoc(assignmentRef, { sync: { groupId, syncedVersion: version } });
 }

@@ -578,7 +578,7 @@ export const useQuizAssignments = (
           : {}),
         attemptLimit: settings.attemptLimit ?? null,
         ...(targetRosterIds.length > 0 ? { rosterIds: targetRosterIds } : {}),
-        ...syncPoints.syncedFromFields(syncedFrom, sessionQuestions),
+        ...(syncedFrom ? { sync: syncedFrom } : {}),
         mode: assignmentMode,
         ...(targetMode ? { targetMode } : {}),
         ...(targetGroupIds && targetGroupIds.length > 0
@@ -2077,8 +2077,13 @@ export const useQuizAssignments = (
         }
       }
       const now = Date.now();
+      const syncedPoints = syncPoints.pointsOfSync(
+        canonical.version,
+        now,
+        canonicalQuestions
+      );
       const responsesToTag =
-        assignment.pendingSyncVersion === canonical.version
+        assignment.syncedPoints?.version === canonical.version
           ? []
           : responsesSnap.docs;
 
@@ -2094,14 +2099,6 @@ export const useQuizAssignments = (
         new Set(canonicalQuestions.map((q) => q.id))
       );
       const firstBatch = writeBatch(db);
-      const points = syncPoints.startPointsSync(firstBatch, assignmentRef, {
-        sessionId: assignmentId,
-        assignment,
-        previous: assignment.sync,
-        version: canonical.version,
-        served: previousById,
-        content: { ...canonical, questions: canonicalQuestions },
-      });
       const servedPublicQuestions = modifiedLevels.setSyncedModifiedLevels(
         firstBatch,
         assignmentId,
@@ -2113,7 +2110,7 @@ export const useQuizAssignments = (
           Object.keys(syncedFibAnswers).length > 0
             ? syncedFibAnswers
             : deleteField(),
-        sync: points.sync,
+        syncedPoints,
         mediaResponseEnabled:
           syncHasRecording || stickyMediaMarker ? true : deleteField(),
         updatedAt: now,
@@ -2204,7 +2201,7 @@ export const useQuizAssignments = (
         );
       const firstChunkSize = Math.min(
         responsesToTag.length,
-        MAX_BATCH_WRITES - (inContent ? 5 : 4)
+        MAX_BATCH_WRITES - (inContent ? 4 : 3)
       );
       for (let i = 0; i < firstChunkSize; i++) {
         firstBatch.update(responsesToTag[i].ref, { preSyncVersion: tagValue });
@@ -2232,12 +2229,16 @@ export const useQuizAssignments = (
         }
         await chunkBatch.commit();
       }
-      await points.finish();
+      await syncPoints.finishSync(assignmentRef, syncedPoints, {
+        groupId: assignment.sync.groupId,
+        scoreVisibility: rawSessionData?.scoreVisibility,
+      });
 
       return {
         updated: true,
         version: canonical.version,
         taggedResponseCount: responsesToTag.length,
+        syncedPoints,
       };
     },
     [

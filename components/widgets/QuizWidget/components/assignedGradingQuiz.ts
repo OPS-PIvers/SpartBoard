@@ -7,10 +7,6 @@ import type {
   QuizQuestion,
   QuizSessionSection,
 } from '@/types';
-import {
-  readSyncedPoints,
-  replacedPoints,
-} from '@/functions/src/shared/syncedPoints';
 import { loadBankContentsOnce } from '@/hooks/useBankSources';
 import { driveSnapshotRevision } from '@/utils/driveSnapshotRevision';
 import { logError } from '@/utils/logError';
@@ -62,16 +58,8 @@ export interface GradingSource {
   assignment: QuizAssignment;
 }
 
-function syncedPointsKey(a: QuizAssignment): string {
-  const changed = Object.entries(readSyncedPoints(a.syncedPoints))
-    .map(([id, p]) => ({ id, to: p.to, from: replacedPoints(p).sort() }))
-    .filter(({ from }) => from.length > 0)
-    .sort((x, y) => (x.id < y.id ? -1 : 1));
-  return changed.length > 0 ? JSON.stringify(changed) : '';
-}
-
 export const gradingKeyOf = (a: QuizAssignment): string =>
-  `${a.quizId}:${assignmentFrozenFileId(a) ?? ''}:${syncedPointsKey(a)}`;
+  `${a.quizId}:${assignmentFrozenFileId(a) ?? ''}:${a.syncedPoints?.at ?? ''}`;
 
 export function gradingSourceOf(
   assignment: QuizAssignment,
@@ -142,7 +130,7 @@ async function loadGradingQuiz(
     readGivenCopy = false;
     return withAssignedPoints(
       await loadFile(meta.driveFileId),
-      assignment.syncedPoints
+      keyFixOptionsFor(assignment).syncedPoints
     );
   });
   const library = await loadFile(meta.driveFileId).catch(() => null);

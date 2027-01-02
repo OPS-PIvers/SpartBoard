@@ -1,4 +1,4 @@
-import { withSyncedPoints } from '../shared/syncedPoints';
+import { syncedPointsOf, withSyncedPoints } from '../shared/syncedPoints';
 import type * as admin from '../firebaseAdmin';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
@@ -224,9 +224,10 @@ async function quizKey(
       : typeof assignment.quizDriveFileId === 'string'
         ? assignment.quizDriveFileId
         : '';
+  const synced = syncedPointsOf(assignment);
   const cacheKey = syncGroupId
-    ? `sync:${syncGroupId}:${String(session.teacherUid)}:${fileId}`
-    : `drive:${fileId}`;
+    ? `sync:${syncGroupId}:${String(session.teacherUid)}:${fileId}:${synced?.at ?? ''}`
+    : `drive:${fileId}:${synced?.at ?? ''}`;
   const hit = cache.get(cacheKey);
   if (hit) return hit;
   let questions: unknown[] = [];
@@ -237,9 +238,10 @@ async function quizKey(
   }
   if (questions.length === 0 && fileId) {
     const token = await driveTokenFor(ctx.uid);
-    questions = asArray(
-      ((await readDriveJson(token, fileId)) as Data)?.questions
-    );
+    const file = (await readDriveJson(token, fileId)) as Data | null;
+    questions = [
+      ...withSyncedPoints(asArray(file?.questions), file?.updatedAt, synced),
+    ];
   }
   cache.set(cacheKey, questions);
   return questions;
@@ -503,11 +505,8 @@ export function registerResultsTools(
         const assignments = [];
         for (const doc of sessions) {
           assignments.push(
-            await quizSessionSummary(ctx, doc, async (session, assignment) =>
-              withSyncedPoints(
-                await quizKey(ctx, session, assignment, keyCache),
-                assignment.syncedPoints
-              )
+            await quizSessionSummary(ctx, doc, (session, assignment) =>
+              quizKey(ctx, session, assignment, keyCache)
             )
           );
         }

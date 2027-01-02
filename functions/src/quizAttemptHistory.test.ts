@@ -1192,30 +1192,22 @@ describe('applyAttemptGradeWrite', () => {
   });
 
   it.each([
-    ['the same questions', {}, 'teacher', 70],
+    ['a points sync scaled its grade', 'teacher', {}, 80],
+    ['a teacher graded it after a points sync', 'later', {}, 70],
     [
-      'an added question',
-      { w2: { from: [5], to: 5, added: true } },
+      'a grade moved with no points synced',
       'teacher',
-      80,
-    ],
-    ['a removed question', { gone: { from: [1], to: 1 } }, 'teacher', 80],
-    [
-      'an added question, graded by hand since',
-      { w2: { from: [5], to: 5, added: true } },
-      'later',
-      47,
+      { syncedPoints: null },
+      70,
     ],
   ])(
-    'scores a copy whose grade a points sync scaled, with %s',
-    async (name, changed, gradedBy, expected) => {
-      const written = (id: string, points: number) => ({
-        id,
-        type: 'free-response',
-        text: id,
-        points,
-      });
-      const added = 'w2' in changed;
+    'keeps or rescores a stored score when %s',
+    async (_name, gradedBy, over, expected) => {
+      const graded = (
+        pointsAwarded: number,
+        pointsMax: number,
+        gradedBy: string
+      ) => ({ w1: { pointsAwarded, pointsMax, gradedBy, gradedAt: 1 } });
       const before = {
         n: 1,
         closed: true,
@@ -1223,32 +1215,20 @@ describe('applyAttemptGradeWrite', () => {
         submittedAt: T,
         score: 80,
         answers: [{ questionId: 'w1', answer: 'Because' }],
-        grading: {
-          w1: {
-            pointsAwarded: 3.2,
-            pointsMax: 4,
-            gradedBy: 'teacher',
-            gradedAt: 1,
-          },
-        },
+        grading: graded(3.2, 4, 'teacher'),
       };
-      const after = {
-        ...before,
-        grading: {
-          w1: { pointsAwarded: 7, pointsMax: 10, gradedBy, gradedAt: 1 },
-        },
-      };
+      const after = { ...before, grading: graded(7, 10, gradedBy) };
       const stub = makeStubFirestore({
         'quiz_sessions/qs1': {
           ...session,
           publicQuestions: [
-            written('w1', 10),
-            ...(added ? [written('w2', 5)] : []),
+            { id: 'w1', type: 'free-response', text: 'w1', points: 10 },
           ],
         },
         'users/t1/quiz_assignments/qs1': {
           questionSnapshot: [],
-          syncedPoints: { w1: { from: [4, 10], to: 10 }, ...changed },
+          syncedPoints: { version: 2, at: 5, points: { w1: 10 } },
+          ...over,
         },
         [RESPONSE]: reset(),
         [COPY]: after,
@@ -1260,7 +1240,7 @@ describe('applyAttemptGradeWrite', () => {
         before,
         after,
       });
-      expect([name, stub.get(COPY)?.score]).toEqual([name, expected]);
+      expect(stub.get(COPY)?.score).toBe(expected);
     }
   );
 

@@ -169,7 +169,7 @@ export const useQuizLoader = ({
     ): Promise<QuizData | null> => {
       const frozenId = assignmentFrozenFileId(assignment);
       if (!frozenId || frozenId === meta.driveFileId) {
-        const syncedPoints = assignment?.syncedPoints;
+        const { syncedPoints } = keyFixOptionsFor(assignment);
         return loadQuiz(
           meta,
           syncedPoints
@@ -185,7 +185,7 @@ export const useQuizLoader = ({
             driveSnapshotRevision(frozenId),
             meta.driveFileId,
             meta.updatedAt,
-            assignment?.syncedPoints,
+            keyFixOptionsFor(assignment).syncedPoints?.at,
           ]);
       const kept = keptFrozenCopy.current;
       if (kept && kept.stamp === stamp) {

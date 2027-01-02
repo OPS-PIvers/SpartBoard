@@ -13,7 +13,7 @@ it('keeps the synced points when the assigned copy cannot be read', async () => 
     id: 'a1',
     quizId: 'quiz1',
     frozenDriveFileId: 'frozen',
-    syncedPoints: { w1: { from: [4, 10], to: 10 } },
+    syncedPoints: { version: 2, at: 5, points: { w1: 10 } },
   } as unknown as QuizAssignment;
   const meta = { id: 'quiz1', driveFileId: 'library' } as QuizMetadata;
   const source = gradingSourceOf(assignment, meta);

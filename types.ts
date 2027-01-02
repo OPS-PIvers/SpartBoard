@@ -14,7 +14,7 @@ import type { ImportAttribution } from '@/functions/src/shared/import/contract';
 import type { TourAnchorId } from '@/config/tourAnchors';
 import type { TourConditionRef, TourDoneFact } from '@/config/tourConditions';
 
-import type { SyncedPointsById } from '@/functions/src/shared/syncedPoints';
+import type { SyncedPoints } from '@/functions/src/shared/syncedPoints';
 import type { WidgetType } from '@/functions/src/shared/widgetType';
 import type { GlobalFeature } from '@/functions/src/shared/globalFeature';
 import type { FurnitureItem } from '@/functions/src/shared/seatingLayouts';
@@ -4900,9 +4900,7 @@ export interface QuizAssignment
   exportedResponseIds?: string[];
   exportedAttempts?: Record<string, number>;
   sync?: QuizAssignmentSyncLinkage;
-  syncedPoints?: SyncedPointsById;
-  pendingSyncVersion?: number;
-  pendingSyncFrom?: Array<Record<string, number>>;
+  syncedPoints?: SyncedPoints;
   mode?: AssignmentMode;
   mediaResponseEnabled?: boolean;
   scoreVisibility?: QuizScoreVisibility;

@@ -94,7 +94,7 @@ describe('get_quiz_results_summary', () => {
       },
       'users/u1/quiz_assignments/s1': {
         quizDriveFileId: 'file1',
-        syncedPoints: { w1: { from: [4, 10], to: 10 } },
+        syncedPoints: { version: 2, at: 5, points: { w1: 10 } },
       },
     };
     for (let i = 0; i < 5; i += 1)

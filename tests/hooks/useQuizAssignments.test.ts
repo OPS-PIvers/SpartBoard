@@ -13,6 +13,7 @@ import {
   runTransaction,
   serverTimestamp,
   Timestamp,
+  updateDoc,
   writeBatch,
 } from 'firebase/firestore';
 import { useQuizAssignments } from '@/hooks/useQuizAssignments';
@@ -43,7 +44,6 @@ vi.mock('@/utils/quizFinalizeOpenResponses', () => ({
 }));
 
 vi.mock('firebase/firestore', () => ({
-  arrayUnion: vi.fn((...items: unknown[]) => items),
   collection: vi.fn(),
   deleteField: vi.fn(() => DELETE_FIELD_SENTINEL),
   doc: vi.fn(),
@@ -1573,7 +1573,6 @@ describe('useQuizAssignments - syncAssignmentToLatest', () => {
     batchDelete.mockReset();
     batchCommit.mockReset().mockResolvedValue(undefined);
     mockWriteBatch.mockReturnValue({
-      set: vi.fn(),
       update: batchUpdate,
       delete: batchDelete,
       commit: batchCommit,
@@ -2418,7 +2417,7 @@ describe('useQuizAssignments - syncAssignmentToLatest', () => {
       outcome = await result.current.syncAssignmentToLatest(ASSIGNMENT_ID);
     });
 
-    expect(outcome).toEqual({
+    expect(outcome).toMatchObject({
       updated: true,
       version: 4,
       taggedResponseCount: 2,
@@ -2433,6 +2432,9 @@ describe('useQuizAssignments - syncAssignmentToLatest', () => {
       throw new Error('expected batch.update on assignment doc');
     }
     expect(assignmentCall[1]).toMatchObject({
+      syncedPoints: { version: 4, points: { q0: 1, q1: 1 } },
+    });
+    expect(updateDoc as Mock).toHaveBeenCalledWith(assignmentCall[0], {
       sync: { groupId: 'group-1', syncedVersion: 4 },
     });
     expect(assignmentCall[1]).not.toHaveProperty('quizTitle');
@@ -2839,7 +2841,7 @@ describe('useQuizAssignments - syncAssignmentToLatest', () => {
       await result.current.syncAssignmentToLatest(ASSIGNMENT_ID);
     });
 
-    expect(mockGetDocs).toHaveBeenCalledTimes(1);
+    expect(mockGetDocs).toHaveBeenCalledTimes(2);
   });
 
   it('strands committed takes on a pre-existing assignment doc with no mirror field', async () => {

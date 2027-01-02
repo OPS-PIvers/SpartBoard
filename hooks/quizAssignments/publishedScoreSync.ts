@@ -9,12 +9,18 @@ import {
   type DocumentData,
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
-import type {
-  QuizData,
-  QuizResponse,
-  QuizScoreVisibility,
-  QuizSessionOptions,
+import {
+  isFreeResponseType,
+  type QuizData,
+  type QuizResponse,
+  type QuizScoreVisibility,
+  type QuizSessionOptions,
 } from '@/types';
+import { questionPoints } from '@/functions/src/shared/syncedPoints';
+import {
+  questionHasRecordingSlot,
+  questionIdOfGradingKey,
+} from '@/utils/mediaGrading';
 import { readAllDocsPaged } from '@/utils/firestorePaging';
 import { logError } from '@/utils/logError';
 import {
@@ -132,6 +138,27 @@ export async function syncPublishedResponses<T extends object>(
   return changed;
 }
 
+function gradesFitPoints(
+  quizData: QuizData,
+  { grading }: QuizResponse,
+  synced: boolean
+): boolean {
+  const byId = new Map(quizData.questions.map((q) => [q.id, q]));
+  return Object.entries(grading ?? {}).every(([key, grade]) => {
+    const question = byId.get(questionIdOfGradingKey(key));
+    if (!question || grade.excused) return true;
+    const counts =
+      grade.override === true ||
+      isFreeResponseType(question.type) ||
+      question.type === 'FIB' ||
+      questionHasRecordingSlot(question);
+    if (!counts) return true;
+    return grade.pointsMax === undefined
+      ? !synced
+      : grade.pointsMax === questionPoints(question.points);
+  });
+}
+
 export async function loadPublishedPatcher(
   userId: string,
   assignmentId: string,
@@ -167,6 +194,8 @@ export async function loadPublishedPatcher(
   return {
     visibility,
     patch: (data, key, live = session) => {
+      if (!gradesFitPoints(quizData, data, !!assignment.syncedPoints))
+        return {};
       const { patch } = write(data, key, live as AnswerHoldSession);
       if (
         data.status === 'completed' &&
