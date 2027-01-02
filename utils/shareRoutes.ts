@@ -4,6 +4,7 @@ export type LibraryShareKind =
   | 'videoActivity'
   | 'videoActivityCopy'
   | 'flashcards'
+  | 'questionBank'
   | 'rubric'
   | 'miniApp'
   | 'folder';
@@ -19,6 +20,7 @@ export const LIBRARY_SHARE_PREFIXES: Record<LibraryShareKind, string> = {
   videoActivity: '/share/video-activity/',
   videoActivityCopy: '/share/video/',
   flashcards: '/share/flashcards/',
+  questionBank: '/share/question-bank/',
   rubric: '/share/rubric/',
   miniApp: '/share/mini-app/',
   folder: '/share/folder/',

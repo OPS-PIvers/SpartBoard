@@ -4,7 +4,12 @@ import { shareVideoActivity } from '@/utils/libraryItemShare';
 import { logError } from '@/utils/logError';
 import { isSandboxed } from '@/utils/tourSandbox';
 
-type Notify = (message: string, type: 'success' | 'error' | 'info') => void;
+export type Notify = (
+  message: string,
+  type: 'success' | 'error' | 'info'
+) => void;
+
+export class ShareRefusedError extends Error {}
 
 export interface LibraryCopyLink<T> {
   create: (item: T) => Promise<string>;
@@ -23,6 +28,10 @@ export function libraryCopyLink<T extends { id: string }>(
       try {
         url = await create(item);
       } catch (err) {
+        if (err instanceof ShareRefusedError) {
+          notify(err.message, 'error');
+          return;
+        }
         logError(logScope, err, { itemId: item.id });
         notify("Couldn't create a share link. Try again.", 'error');
         return;

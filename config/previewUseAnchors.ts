@@ -21,6 +21,10 @@ export const PREVIEW_USE_ANCHORS: Partial<
     'video-activity.card-share-link',
     'flashcards.card-share-copy',
   ],
+  'question-bank-links': [
+    'quiz-banks.card-share',
+    'quiz-banks.card-share-link',
+  ],
   'library-page': ['sidebar.library'],
   'mini-app-delete-attempt': ['assignment-monitor.student-delete-attempt-pick'],
   'need-do-put-then-redesign': ['need-do-put-then.*'],

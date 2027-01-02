@@ -75,6 +75,29 @@ describe('shared_folders create', () => {
       );
     }
   );
+  it('lets a folder link carry a question bank share', async () => {
+    await assertSucceeds(
+      setDoc(doc(author(), 'shared_quizzes/bank'), {
+        title: 'Cells bank',
+        bank: { questions: [] },
+        sourceIds: ['b1'],
+        originalAuthor: AUTHOR,
+        sharedAt: 1,
+      })
+    );
+    await assertSucceeds(getDoc(doc(colleague(), 'shared_quizzes/bank')));
+    await assertSucceeds(
+      setDoc(
+        doc(author(), 'shared_folders/with-bank'),
+        share({
+          items: [
+            { shareId: 's1', folderId: 'f1', title: 'Cells' },
+            { bankShareId: 'bank', folderId: 'f1', title: 'Cells bank' },
+          ],
+        })
+      )
+    );
+  });
   it('refuses a link written under another author', async () => {
     await assertFails(setDoc(doc(colleague(), 'shared_folders/c'), share()));
   });

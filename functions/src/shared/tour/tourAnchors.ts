@@ -6570,6 +6570,24 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     persists: true,
   },
+  'quiz-banks.card-share': {
+    label: 'Share item in a question bank menu, with no PLC sharing there',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
+  'quiz-banks.card-share-menu': {
+    label: 'Share row in a question bank menu; opens the share side menu',
+    perWidgetType: true,
+    panel: true,
+    sideMenu: true,
+  },
+  'quiz-banks.card-share-link': {
+    label: 'Get link item in the Share submenu of a question bank menu',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
   'quiz-banks.bulk-share-plc': {
     label: 'Share with PLC button in the Quiz banks bulk action bar',
     perWidgetType: true,

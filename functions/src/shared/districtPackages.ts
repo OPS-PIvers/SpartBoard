@@ -108,6 +108,7 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'dice-modes': 'basic',
   'widget-face-edit': 'basic',
   'library-copy-links': 'basic',
+  'question-bank-links': 'basic',
   'widget-links': 'basic',
   'note-auto-text': 'basic',
   'board-arranging': 'basic',

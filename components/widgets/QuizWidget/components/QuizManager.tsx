@@ -882,6 +882,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     onDuplicateBank: onDuplicateBank ?? noop,
     onDeleteBank: onDeleteBank ?? noop,
     onShareBankWithPlc,
+    bankCopyLink: folderPlcShare?.bankCopyLink,
     onUnshareBankFromPlc,
   });
   const banksOpen = banksInLibrary && managerTab === 'banks';
@@ -2515,6 +2516,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         folderDeleteActions={bankFolderDeleteActions}
         onReorderBanks={onReorderBanks}
         onShareBankWithPlc={onShareBankWithPlc}
+        bankCopyLink={folderPlcShare?.bankCopyLink}
         onBulkShareBanksWithPlc={
           onBulkShareWithPlc
             ? (picked) => onBulkShareWithPlc([], picked)

@@ -208,7 +208,12 @@ export const useQuizWidgetController = ({
     stampOwner: (uid) =>
       updateWidget(widget.id, { config: { selectedQuizOwnerUid: uid } }),
   });
-  const bankLibrary = useQuizBankLibrary({ user, districtLibraryOn, addToast });
+  const bankLibrary = useQuizBankLibrary({
+    user,
+    districtLibraryOn,
+    bankLinksOn: canAccessFeature('question-bank-links'),
+    addToast,
+  });
   const {
     bankSources,
     bankSourcesLoading,
@@ -219,6 +224,7 @@ export const useQuizWidgetController = ({
     moveBankToLibraryFolder,
     shareBankWithPlc,
     sharedBankSources,
+    bankCopyLink,
   } = bankLibrary;
 
   const bankAiAllowed = canAccessFeature('question-bank-ai') && canUseQuizAi;
@@ -446,6 +452,7 @@ export const useQuizWidgetController = ({
     setSharePlcResultsTarget,
     shareQuiz,
     loadBankContentsForQuiz,
+    bankCopyLink,
   });
 
   const setView = useCallback(

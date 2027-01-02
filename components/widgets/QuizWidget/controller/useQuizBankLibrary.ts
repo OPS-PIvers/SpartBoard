@@ -6,6 +6,7 @@ import { useLibraryDuplicate } from '@/components/common/library/useLibraryDupli
 import { useLibraryDelete } from '@/components/common/library/useLibraryDelete';
 import { LIBRARY_ITEM_NOUNS } from '@/components/common/library/useLibraryDeleteConfirm';
 import { useFolders } from '@/hooks/useFolders';
+import { questionBankCopyLink } from '@/utils/questionBankLink';
 import { removeDistrictBank } from '@/hooks/useDistrictLibrary';
 
 import type { DashboardContextValue } from '@/context/DashboardContextValue';
@@ -14,12 +15,14 @@ import type { AuthContextType } from '@/context/AuthContextValue';
 interface UseQuizBankLibraryArgs {
   user: AuthContextType['user'];
   districtLibraryOn: boolean;
+  bankLinksOn: boolean;
   addToast: DashboardContextValue['addToast'];
 }
 
 export const useQuizBankLibrary = ({
   user,
   districtLibraryOn,
+  bankLinksOn,
   addToast,
 }: UseQuizBankLibraryArgs) => {
   const {
@@ -42,6 +45,14 @@ export const useQuizBankLibrary = ({
     appendQuestionsToBank,
     editBankQuestions,
   } = useQuestionBanks(user?.uid);
+  const uid = user?.uid;
+  const bankCopyLink = useMemo(
+    () =>
+      uid && bankLinksOn
+        ? questionBankCopyLink(uid, loadBankData, addToast)
+        : undefined,
+    [uid, bankLinksOn, loadBankData, addToast]
+  );
   const sharedBankSources = useMemo(
     () => bankSources.filter((s) => s.kind === 'plc'),
     [bankSources]
@@ -103,6 +114,7 @@ export const useQuizBankLibrary = ({
     reorderBanks,
     moveBankToLibraryFolder,
     shareBankWithPlc,
+    bankCopyLink,
     unshareBankFromPlc,
     editBankQuestions,
     sharedBankSources,

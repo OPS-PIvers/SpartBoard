@@ -12,7 +12,11 @@ vi.mock('@/utils/libraryItemShare', () => ({ shareVideoActivity }));
 vi.mock('@/utils/logError', () => ({ logError }));
 vi.mock('@/utils/tourSandbox', () => ({ isSandboxed }));
 
-import { libraryCopyLink, videoActivityCopyLink } from './libraryCopyLink';
+import {
+  libraryCopyLink,
+  ShareRefusedError,
+  videoActivityCopyLink,
+} from './libraryCopyLink';
 
 const URL_1 = 'https://example.test/share/video/share-1';
 const item = { id: 'item-1' };
@@ -39,6 +43,16 @@ describe('libraryCopyLink', () => {
       item
     );
     expect(notify.mock.calls).toEqual([[`Share link: ${URL_1}`, 'info']]);
+  });
+
+  it('says why a refused item has no link', async () => {
+    await libraryCopyLink(
+      () => Promise.reject(new ShareRefusedError('Not this one.')),
+      notify,
+      'scope'
+    ).copy(item);
+    expect(logError).not.toHaveBeenCalled();
+    expect(notify.mock.calls).toEqual([['Not this one.', 'error']]);
   });
 
   it('reports a link that could not be created', async () => {

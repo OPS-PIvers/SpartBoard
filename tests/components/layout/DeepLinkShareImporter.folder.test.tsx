@@ -12,9 +12,10 @@ const importSharedQuiz = vi.fn();
 
 const importSharedVideoActivity = vi.fn();
 const importSharedFlashcardSet = vi.fn();
+const importSharedQuestionBank = vi.fn();
 
 let pendingLibraryShare: {
-  kind: 'folder' | 'flashcards' | 'videoActivityCopy';
+  kind: 'folder' | 'flashcards' | 'videoActivityCopy' | 'questionBank';
   shareId: string;
 } | null = {
   kind: 'folder',
@@ -57,6 +58,12 @@ vi.mock('@/utils/libraryItemShare', () => ({
     importSharedVideoActivity(...args) as unknown,
   importSharedFlashcardSet: (...args: unknown[]): unknown =>
     importSharedFlashcardSet(...args) as unknown,
+}));
+
+vi.mock('@/utils/questionBankLink', () => ({
+  SHARED_QUESTION_BANKS_COLLECTION: 'shared_quizzes',
+  importSharedQuestionBank: (...args: unknown[]): unknown =>
+    importSharedQuestionBank(...args) as unknown,
 }));
 
 vi.mock('@/hooks/useQuiz', () => ({
@@ -143,6 +150,7 @@ describe('DeepLinkShareImporter: folder link', () => {
     importSharedMiniApp.mockReset();
     importSharedVideoActivity.mockReset();
     importSharedFlashcardSet.mockReset();
+    importSharedQuestionBank.mockReset();
     pendingLibraryShare = { kind: 'folder', shareId: 'folder-abc' };
   });
 
@@ -177,6 +185,31 @@ describe('DeepLinkShareImporter: folder link', () => {
       expect.anything(),
       expect.any(Map)
     );
+  });
+
+  it('gives the bank and quiz imports one record of saved banks', async () => {
+    readFolderLink.mockResolvedValue(shared('quiz'));
+    importSharedQuiz.mockResolvedValue('new-quiz');
+    importSharedQuestionBank.mockResolvedValue({ id: 'bank-1', title: 'B' });
+    importFolderLink.mockImplementation(
+      async (
+        _uid: string,
+        _shared: unknown,
+        importOne: (id: string) => Promise<string>,
+        importBank: (id: string) => Promise<string>
+      ) => {
+        expect(await importBank('b1')).toBe('bank-1');
+        await importOne('s1');
+        return { added: 2, failed: [] };
+      }
+    );
+    render(<DeepLinkShareImporter />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Import' }));
+    await waitFor(() => expect(importSharedQuiz).toHaveBeenCalled());
+    const savedBanks: unknown = importSharedQuestionBank.mock.calls[0][2];
+    expect(savedBanks).toBeInstanceOf(Map);
+    expect(importSharedQuiz.mock.calls[0][2]).toBe(savedBanks);
   });
 
   it('imports mini apps through the mini app import and names the skipped ones', async () => {
@@ -240,6 +273,12 @@ describe('DeepLinkShareImporter: folder link', () => {
       importSharedFlashcardSet,
       'flashcard set',
       'flashcards',
+    ],
+    [
+      'questionBank' as const,
+      importSharedQuestionBank,
+      'question bank',
+      'quiz',
     ],
   ])('imports one %s link', async (kind, importer, noun, widget) => {
     pendingLibraryShare = { kind, shareId: 's1' };

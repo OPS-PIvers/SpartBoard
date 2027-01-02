@@ -6,6 +6,9 @@ export const DISTRICT_READ_ONLY_MESSAGE =
 export const DISTRICT_SHARE_REFUSAL =
   "This quiz uses District library questions, which stay inside the district, so it can't go on a share link. Share it with your PLC instead.";
 
+export const DISTRICT_BANK_SHARE_REFUSAL =
+  "District library questions can't go on a share link. Share the question bank with your PLC instead.";
+
 export const districtLinkedQuizId = (itemId: string): string =>
   `district-${itemId}`;
 

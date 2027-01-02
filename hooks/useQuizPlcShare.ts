@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import type { LibraryCopyLink } from '@/utils/libraryCopyLink';
 import type {
   Plc,
   QuestionBankMetadata,
@@ -52,6 +53,7 @@ interface UseQuizPlcShareArgs {
   setSharePlcResultsTarget: (target: QuizAssignment | null) => void;
   shareQuiz?: UseQuizResult['shareQuiz'];
   loadBankContentsForQuiz?: UseBankSourcesResult['loadBankContentsForQuiz'];
+  bankCopyLink?: LibraryCopyLink<QuestionBankMetadata>;
 }
 
 export const useQuizPlcShare = ({
@@ -72,6 +74,7 @@ export const useQuizPlcShare = ({
   setSharePlcResultsTarget,
   shareQuiz,
   loadBankContentsForQuiz,
+  bankCopyLink,
 }: UseQuizPlcShareArgs) => {
   const [shareWithPlcTargets, setShareWithPlcTargets] = useState<
     QuizMetadata[]
@@ -337,6 +340,7 @@ export const useQuizPlcShare = ({
             plcs,
             shareQuiz: handleShareWithPlc,
             shareBank: shareBankWithPlc,
+            bankCopyLink,
             shareLink: shareQuiz
               ? async (meta: QuizMetadata, carried: Set<string>) => {
                   const drawn: string[] = [];
@@ -362,6 +366,7 @@ export const useQuizPlcShare = ({
       shareBankWithPlc,
       shareQuiz,
       loadBankContentsForQuiz,
+      bankCopyLink,
     ]
   );
 

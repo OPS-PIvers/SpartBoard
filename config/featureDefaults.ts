@@ -1475,6 +1475,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'question-bank-links': {
+    label: 'Share links: Question banks',
+    icon: Link2,
+    description:
+      'Teachers copy a link to a question bank. A Quiz folder link includes the question banks in the folder.',
+    previewWidgets: ['quiz'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'flashcard-matching': {
     label: 'Flashcards: Matching',
     icon: Shuffle,
