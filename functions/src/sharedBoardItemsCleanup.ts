@@ -2,6 +2,7 @@ import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
+import { keepMemberDrawings } from './keepMemberDrawings';
 
 export const SHARED_BOARD_ITEMS = 'items';
 
@@ -111,25 +112,34 @@ export async function cleanupSharedBoardItems(
 }
 
 export const sharedBoardItemsCleanup = onDocumentWritten(
-  { document: 'shared_boards/{shareId}', maxInstances: 10, retry: true },
+  {
+    document: 'shared_boards/{shareId}',
+    maxInstances: 10,
+    retry: true,
+    timeoutSeconds: 300,
+  },
   async (event) => {
     const before = event.data?.before?.data();
     const after = event.data?.after?.data();
     const plan = orphanedCopies(before, after);
     if (!plan.all && plan.ownerUids.length === 0) return;
     const { shareId } = event.params;
-    const removed = await cleanupSharedBoardItems(
-      admin.firestore(),
-      shareId,
-      before,
-      after
-    );
-    if (removed > 0) {
-      logger.info('[sharedBoardItemsCleanup] removed copies', {
+    const db = admin.firestore();
+    const [cleanup, drawings] = await Promise.allSettled([
+      cleanupSharedBoardItems(db, shareId, before, after),
+      keepMemberDrawings(db, shareId, before, after),
+    ]);
+    const removed = cleanup.status === 'fulfilled' ? cleanup.value : 0;
+    const copied = drawings.status === 'fulfilled' ? drawings.value : 0;
+    if (removed > 0 || copied > 0) {
+      logger.info('[sharedBoardItemsCleanup] tidied a share', {
         shareId,
         removed,
+        copiedDrawings: copied,
         ended: plan.all,
       });
     }
+    if (cleanup.status === 'rejected') throw cleanup.reason;
+    if (drawings.status === 'rejected') throw drawings.reason;
   }
 );
