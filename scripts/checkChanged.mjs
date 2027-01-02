@@ -175,7 +175,7 @@ export function planChecks(
       cmd: ['node', 'scripts/lintFast.mjs', ...app],
     });
   const typed = app.filter((f) => /\.tsx?$/.test(f));
-  if (lint && !quick && typed.length)
+  if (lint && cloud && !quick && typed.length)
     steps.push({
       name: 'full lint (app)',
       cmd: ['node', 'scripts/lintApp.mjs', '--files', ...typed],

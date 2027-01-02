@@ -44,16 +44,18 @@ describe('planChecks', () => {
       'generated files',
       'prettier',
       'lint (app)',
-      'full lint (app)',
       'unit tests (related)',
       'guard tests',
     ]);
   });
 
-  it('leaves the slower full lint out of a quick run', () => {
-    const quick = names(['utils/time.ts'], { quick: true });
-    expect(quick).toContain('lint (app)');
-    expect(quick).not.toContain('full lint (app)');
+  it('runs the memory-heavy full lint only in a cloud session, and not in a quick run', () => {
+    const files = ['utils/time.ts'];
+    expect(names(files, { cloud: true })).toContain('full lint (app)');
+    expect(names(files)).not.toContain('full lint (app)');
+    expect(names(files, { cloud: true, quick: true })).not.toContain(
+      'full lint (app)'
+    );
   });
 
   it('type-checks any app change in a cloud session', () => {
