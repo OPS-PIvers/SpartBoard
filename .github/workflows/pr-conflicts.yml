@@ -2,20 +2,17 @@ name: PR Conflicts
 
 # GitHub runs no pull_request checks while a PR conflicts with its base, so a conflicted PR just sits with no checks.
 # This labels and comments on any open PR into dev-paul or main that can't merge, and clears the label once it can.
-# pull_request_target runs from the base branch even when the PR conflicts. It never checks out or runs PR code.
+# It checks every open PR after each base push and once an hour. Don't add pull_request_target: GitHub has refused
+# to start every such run in this repo since Dec 3 2026.
 on:
-  pull_request_target:
-    types: [opened, reopened, synchronize, edited, ready_for_review]
-    branches: [dev-paul, main]
   push:
     branches: [dev-paul, main]
   schedule:
     - cron: '23 * * * *'
   workflow_dispatch:
 
-# A PR event checks that PR; a base push or the schedule sweeps every PR.
 concurrency:
-  group: pr-conflicts-${{ github.event.pull_request.number || 'sweep' }}
+  group: pr-conflicts-sweep
   cancel-in-progress: false
 
 permissions:
@@ -36,7 +33,6 @@ jobs:
             const MARKER = '<!-- pr-conflicts -->';
             const BASES = new Set(['dev-paul', 'main']);
             const { owner, repo } = context.repo;
-            const only = context.payload.pull_request?.number ?? null;
 
             try {
               await github.rest.issues.getLabel({ owner, repo, name: LABEL });
@@ -68,7 +64,7 @@ jobs:
                 out.push(...page.nodes);
                 cursor = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null;
               } while (cursor);
-              return out.filter((p) => BASES.has(p.baseRefName) && (only === null || p.number === only));
+              return out.filter((p) => BASES.has(p.baseRefName));
             };
 
             // GitHub computes mergeability lazily after a push; UNKNOWN means ask again shortly.
@@ -81,7 +77,7 @@ jobs:
             for (const pr of prs) {
               const labelled = pr.labels.nodes.some((l) => l.name === LABEL);
               if (pr.mergeable === 'CONFLICTING' && !labelled) {
-                // Re-read just before labelling; a PR run and a sweep can overlap.
+                // Re-read just before labelling; someone may have labelled it since the sweep began.
                 const { data: fresh } = await github.rest.issues.listLabelsOnIssue({ owner, repo, issue_number: pr.number });
                 if (fresh.some((l) => l.name === LABEL)) continue;
                 await github.rest.issues.addLabels({ owner, repo, issue_number: pr.number, labels: [LABEL] });

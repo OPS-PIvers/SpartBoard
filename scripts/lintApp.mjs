@@ -41,15 +41,17 @@ export function parseShard(arg) {
 
 const ROOT_CONFIG = 'eslint.config.js';
 
-/** Tracked files `eslint .` would lint: ESLint reports unmatched and ignored files alike as ignored. */
-export async function lintableFiles() {
-  const { ESLint } = await import('eslint');
-  const eslint = new ESLint({ overrideConfigFile: ROOT_CONFIG });
-  const tracked = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' })
+const trackedFiles = () =>
+  execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' })
     .split('\0')
     .filter(Boolean);
+
+/** The files `eslint .` would lint, from a list or all tracked ones: ESLint reports unmatched and ignored files alike as ignored. */
+export async function lintableFiles(files = trackedFiles()) {
+  const { ESLint } = await import('eslint');
+  const eslint = new ESLint({ overrideConfigFile: ROOT_CONFIG });
   const kept = [];
-  for (const file of tracked) {
+  for (const file of files) {
     if (!(await eslint.isPathIgnored(file))) kept.push(file);
   }
   return kept;
@@ -61,6 +63,11 @@ async function main() {
     ? parseShard(args.shift())
     : null;
   let targets = ['.'];
+  if (args[0] === '--files') {
+    targets = await lintableFiles(args.splice(0).slice(1));
+    console.log(`Full lint of ${targets.length} changed files`);
+    if (targets.length === 0) return;
+  }
   if (shard) {
     const files = await lintableFiles();
     targets = partition(files, shard.count, (f) =>

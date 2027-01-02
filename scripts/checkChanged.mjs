@@ -124,6 +124,7 @@ export function planChecks(
   files,
   {
     lint = true,
+    quick = false,
     cloud = false,
     deleted = /** @type {string[]} */ ([]),
     tests = /** @type {string[] | null} */ (null),
@@ -172,6 +173,12 @@ export function planChecks(
     steps.push({
       name: 'lint (app)',
       cmd: ['node', 'scripts/lintFast.mjs', ...app],
+    });
+  const typed = app.filter((f) => /\.tsx?$/.test(f));
+  if (lint && !quick && typed.length)
+    steps.push({
+      name: 'full lint (app)',
+      cmd: ['node', 'scripts/lintApp.mjs', '--files', ...typed],
     });
   if (lint && fns.length)
     steps.push({
@@ -397,6 +404,7 @@ async function main() {
     const { files, deleted } = changedFiles(base);
     const steps = planChecks(files, {
       lint: !argv.includes('--no-lint'),
+      quick: argv.includes('--quick'),
       cloud: process.env.CLAUDE_CODE_REMOTE === 'true',
       deleted,
       tests: pickTests(files),

@@ -303,7 +303,7 @@ describe('WebTourHubPage with an extension that opens tours itself (H4)', () => 
     expect(
       screen.getByText("The tour couldn't start. Try again.")
     ).toBeTruthy();
-    expect(screen.getByText('Step 2')).toBeTruthy();
+    expect(await screen.findByText('Step 2')).toBeTruthy();
     await startOver();
     expect(screen.queryByText('Step 2')).toBeNull();
     expect(screen.getByRole('heading').textContent).toBe(

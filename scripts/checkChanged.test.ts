@@ -22,7 +22,12 @@ import {
 
 const names = (
   files: string[],
-  opts?: { lint?: boolean; cloud?: boolean; deleted?: string[] }
+  opts?: {
+    lint?: boolean;
+    quick?: boolean;
+    cloud?: boolean;
+    deleted?: string[];
+  }
 ) => planChecks(files, opts).map((s: { name: string }) => s.name);
 
 describe('planChecks', () => {
@@ -39,9 +44,16 @@ describe('planChecks', () => {
       'generated files',
       'prettier',
       'lint (app)',
+      'full lint (app)',
       'unit tests (related)',
       'guard tests',
     ]);
+  });
+
+  it('leaves the slower full lint out of a quick run', () => {
+    const quick = names(['utils/time.ts'], { quick: true });
+    expect(quick).toContain('lint (app)');
+    expect(quick).not.toContain('full lint (app)');
   });
 
   it('type-checks any app change in a cloud session', () => {
