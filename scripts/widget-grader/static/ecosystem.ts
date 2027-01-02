@@ -1,4 +1,5 @@
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
+import { literalPropertyName } from '../../parseTypescript.ts';
 import type { Level } from '../types.ts';
 import {
   parseSource,
@@ -29,12 +30,8 @@ export function parseTourAnchorIds(text: string): TourAnchorIndex {
       }
       if (init && ts.isObjectLiteralExpression(init)) {
         for (const p of init.properties) {
-          if (
-            p.name &&
-            (ts.isIdentifier(p.name) || ts.isStringLiteralLike(p.name))
-          ) {
-            ids.add(p.name.text);
-          }
+          const name = literalPropertyName(p);
+          if (name !== null) ids.add(name);
         }
       }
     }

@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'fs';
 import { join, relative, resolve, dirname, sep } from 'path';
 import { fileURLToPath } from 'url';
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
+import { parseTypescript } from '@/scripts/parseTypescript';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BASELINE_PATH = join(repoRoot, 'tests/fixtures/fieldGuardBaseline.json');
@@ -46,13 +47,7 @@ const sourceFiles = (): string[] => {
 };
 
 const parse = (text: string, tsx = true) =>
-  ts.createSourceFile(
-    'f.tsx',
-    text,
-    ts.ScriptTarget.Latest,
-    true,
-    tsx ? ts.ScriptKind.TSX : ts.ScriptKind.TS
-  );
+  parseTypescript(tsx ? 'f.tsx' : 'f.ts', text);
 
 const typeOf = (el: ts.JsxOpeningLikeElement): string | null => {
   for (const attr of el.attributes.properties) {
@@ -63,7 +58,7 @@ const typeOf = (el: ts.JsxOpeningLikeElement): string | null => {
     if (
       ts.isJsxExpression(init) &&
       init.expression &&
-      ts.isStringLiteralLike(init.expression)
+      ts.isStringLiteralLikeNode(init.expression)
     ) {
       return init.expression.text;
     }
@@ -83,7 +78,7 @@ export const countRawFields = (text: string): number => {
         if (type === null || TEXT_TYPES.has(type)) n += 1;
       }
     }
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(parse(text));
   return n;
@@ -97,14 +92,14 @@ export const countFieldClassConstants = (text: string): number => {
       ts.isIdentifier(node.name) &&
       CLASS_CONST_RE.test(node.name.text) &&
       node.initializer &&
-      (ts.isStringLiteralLike(node.initializer) ||
+      (ts.isStringLiteralLikeNode(node.initializer) ||
         ts.isTemplateExpression(node.initializer) ||
         ts.isCallExpression(node.initializer) ||
         ts.isBinaryExpression(node.initializer))
     ) {
       n += 1;
     }
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(parse(text));
   return n;

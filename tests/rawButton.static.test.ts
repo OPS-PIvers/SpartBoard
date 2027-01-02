@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'fs';
 import { join, relative, resolve, dirname, sep } from 'path';
 import { fileURLToPath } from 'url';
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
+import { parseTypescript } from '@/scripts/parseTypescript';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BASELINE_PATH = join(repoRoot, 'tests/fixtures/rawButtonBaseline.json');
@@ -151,13 +152,7 @@ const isAiButton = (el: ts.JsxElement): boolean => {
 };
 
 const scanFile = (abs: string): Record<string, number> => {
-  const src = ts.createSourceFile(
-    abs,
-    readFileSync(abs, 'utf8'),
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TSX
-  );
+  const src = parseTypescript(abs, readFileSync(abs, 'utf8'));
   const consts = new Map<string, ts.Expression>();
   const counts: Record<string, number> = {};
   const lucide = new Set<string>();

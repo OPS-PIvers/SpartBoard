@@ -1,7 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
+import { parseTypescript } from '@/scripts/parseTypescript';
 import { describe, expect, it } from 'vitest';
 
 const repoRoot = resolve(import.meta.dirname, '..');
@@ -21,7 +22,7 @@ const isTagStrip = (node: ts.Node): node is ts.CallExpression => {
     ts.isRegularExpressionLiteral(pattern) &&
     WHOLE_TAG.test(pattern.text) &&
     !!replacement &&
-    ts.isStringLiteralLike(replacement) &&
+    ts.isStringLiteralLikeNode(replacement) &&
     replacement.text === ''
   );
 };
@@ -40,13 +41,7 @@ const repeatsUntilStable = (node: ts.Node): boolean => {
 };
 
 const tagStrips = (source: string): number[] => {
-  const file = ts.createSourceFile(
-    'sample.tsx',
-    source,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TSX
-  );
+  const file = parseTypescript('sample.tsx', source);
   const lines: number[] = [];
   const visit = (node: ts.Node) => {
     if (isTagStrip(node) && !repeatsUntilStable(node))
@@ -54,7 +49,7 @@ const tagStrips = (source: string): number[] => {
         file.getLineAndCharacterOfPosition(node.arguments[0].getStart()).line +
           1
       );
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(file);
   return lines;

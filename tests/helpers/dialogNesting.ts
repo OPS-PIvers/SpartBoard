@@ -1,6 +1,6 @@
 import { existsSync, statSync } from 'fs';
 import { dirname, join } from 'path';
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
 import { isAllowed, repoRoot, toRel, type Counts } from './uiShapeGuard';
 
 const SHELLS = new Set([
@@ -89,14 +89,14 @@ const lazyTarget = (init: ts.Expression) => {
 
 const isExported = (n: ts.Statement) =>
   ts.canHaveModifiers(n) &&
-  !!ts.getModifiers(n)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
+  !!n.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
 
 const isDefault = (n: ts.Statement) =>
   ts.canHaveModifiers(n) &&
-  !!ts.getModifiers(n)?.some((m) => m.kind === ts.SyntaxKind.DefaultKeyword);
+  !!n.modifiers?.some((m) => m.kind === ts.SyntaxKind.DefaultKeyword);
 
 const readModule = (source: ts.SourceFile, paths: Set<string>): Module => {
-  const path = source.fileName;
+  const path = toRel(source.fileName);
   const mod: Module = {
     components: new Map(),
     imports: new Map(),
@@ -190,9 +190,9 @@ const isStyled = (el: ts.JsxElement) =>
   );
 
 export const findNestedDialogs = (sources: ts.SourceFile[]): Counts => {
-  const paths = new Set(sources.map((s) => s.fileName));
-  const modules = new Map(
-    sources.map((s) => [s.fileName, readModule(s, paths)])
+  const paths = new Set(sources.map((s) => toRel(s.fileName)));
+  const modules = new Map<string, Module>(
+    sources.map((s) => [toRel(s.fileName), readModule(s, paths)])
   );
 
   const exported = (ref: Ref, seen = new Set<string>()): string | null => {

@@ -40,6 +40,7 @@ export default tseslint.config(
       'dist-devpreview',
       '.claude',
       'node_modules',
+      '.pnpmfile.cjs',
       '**/*.config.js',
       '**/*.config.ts',
       'scripts',

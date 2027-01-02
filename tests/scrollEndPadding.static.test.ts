@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'fs';
 import { join, relative, resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
+import { parseTypescript } from '@/scripts/parseTypescript';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SCAN_ROOTS = ['components', 'App.tsx'];
@@ -25,7 +26,7 @@ const listFiles = (path: string): string[] => {
 const classNameOf = (el: ts.JsxOpeningLikeElement): string => {
   const parts: string[] = [];
   const collect = (n: ts.Node) => {
-    if (ts.isStringLiteralLike(n)) parts.push(n.text);
+    if (ts.isStringLiteralLikeNode(n)) parts.push(n.text);
     else if (ts.isTemplateExpression(n)) {
       parts.push(n.head.text, ...n.templateSpans.map((s) => s.literal.text));
       n.templateSpans.forEach((s) => collect(s.expression));
@@ -83,13 +84,7 @@ const findViolations = (): string[] => {
   for (const file of SCAN_ROOTS.flatMap(listFiles)) {
     const text = readFileSync(join(repoRoot, file), 'utf8');
     if (!text.includes('overflow')) continue;
-    const source = ts.createSourceFile(
-      file,
-      text,
-      ts.ScriptTarget.Latest,
-      true,
-      ts.ScriptKind.TSX
-    );
+    const source = parseTypescript(file, text);
     const walk = (node: ts.Node) => {
       if (
         ts.isJsxElement(node) &&
@@ -111,7 +106,7 @@ const findViolations = (): string[] => {
           }
         }
       }
-      ts.forEachChild(node, walk);
+      node.forEachChild(walk);
     };
     walk(source);
   }

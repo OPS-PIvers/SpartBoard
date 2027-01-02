@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'fs';
 import { join, relative, resolve, dirname, sep } from 'path';
 import { fileURLToPath } from 'url';
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
+import { parseTypescript } from '@/scripts/parseTypescript';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BASELINE_PATH = join(
@@ -60,7 +61,7 @@ const stringsIn = (node: ts.Node): string[] => {
     } else if (ts.isTemplateExpression(n)) {
       out.push(n.head.text, ...n.templateSpans.map((s) => s.literal.text));
     }
-    ts.forEachChild(n, walk);
+    n.forEachChild(walk);
   };
   walk(node);
   return out;
@@ -106,7 +107,7 @@ export const labelLooksIn = (sf: ts.SourceFile): number => {
     ) {
       count += 1;
     }
-    ts.forEachChild(n, visit);
+    n.forEachChild(visit);
   };
   visit(sf);
   return count;
@@ -115,13 +116,7 @@ export const labelLooksIn = (sf: ts.SourceFile): number => {
 const current = (): Record<string, number> => {
   const out: Record<string, number> = {};
   for (const abs of sourceFiles()) {
-    const sf = ts.createSourceFile(
-      abs,
-      readFileSync(abs, 'utf8'),
-      ts.ScriptTarget.Latest,
-      true,
-      ts.ScriptKind.TSX
-    );
+    const sf = parseTypescript(abs, readFileSync(abs, 'utf8'));
     const n = labelLooksIn(sf);
     if (n > 0) out[toRel(abs)] = n;
   }

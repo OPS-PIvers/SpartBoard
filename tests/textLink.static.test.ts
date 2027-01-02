@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'fs';
 import { join, relative, resolve, dirname, sep } from 'path';
 import { fileURLToPath } from 'url';
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
+import { parseTypescript } from '@/scripts/parseTypescript';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BASELINE_PATH = join(repoRoot, 'tests/fixtures/textLinkBaseline.json');
@@ -32,14 +33,14 @@ const sourceFiles = (): string[] => {
 const classText = (node: ts.Node): string => {
   const parts: string[] = [];
   const walk = (n: ts.Node) => {
-    if (ts.isStringLiteralLike(n)) parts.push(n.text);
+    if (ts.isStringLiteralLikeNode(n)) parts.push(n.text);
     else if (
       ts.isTemplateHead(n) ||
       ts.isTemplateMiddle(n) ||
       ts.isTemplateTail(n)
     )
       parts.push(n.text);
-    ts.forEachChild(n, walk);
+    n.forEachChild(walk);
   };
   walk(node);
   return parts.join(' ');
@@ -61,13 +62,7 @@ export const isBareTextLink = (cls: string): boolean => {
 const handrolled = (): Record<string, number> => {
   const counts: Record<string, number> = {};
   for (const abs of sourceFiles()) {
-    const sf = ts.createSourceFile(
-      abs,
-      readFileSync(abs, 'utf8'),
-      ts.ScriptTarget.Latest,
-      true,
-      ts.ScriptKind.TSX
-    );
+    const sf = parseTypescript(abs, readFileSync(abs, 'utf8'));
     const visit = (n: ts.Node) => {
       if (
         (ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n)) &&
@@ -85,7 +80,7 @@ const handrolled = (): Record<string, number> => {
           }
         }
       }
-      ts.forEachChild(n, visit);
+      n.forEachChild(visit);
     };
     visit(sf);
   }

@@ -3,7 +3,8 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { format, resolveConfig } from 'prettier';
 import { createGenerator } from 'ts-json-schema-generator';
-import ts from 'typescript';
+import { ModuleKind, ScriptTarget } from 'typescript/sync';
+import { typescriptApi } from '@/scripts/parseTypescript';
 import { build } from 'vite';
 import {
   WIDGET_DEFAULT_ACCESS_LEVEL,
@@ -90,11 +91,11 @@ async function runtimeCode() {
   const chunk = first.output[0];
   if (chunk.type !== 'chunk' || chunk.imports.length)
     throw new Error('runtime bundle must be one self-contained chunk');
-  const { outputText } = ts.transpileModule(chunk.code, {
+  const { outputText } = typescriptApi().transpileModule(chunk.code, {
     compilerOptions: {
       removeComments: true,
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.ESNext,
+      target: ScriptTarget.ES2022,
+      module: ModuleKind.ESNext,
     },
   });
   return outputText.replace(/^export \{[^}]*\};\s*$/m, '');

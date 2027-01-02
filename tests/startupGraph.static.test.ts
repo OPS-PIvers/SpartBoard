@@ -1,7 +1,8 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
+import { parseTypescript } from '@/scripts/parseTypescript';
 import { describe, expect, it } from 'vitest';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -42,11 +43,7 @@ const reExportedFrom = (names: string[]): string[] | null => {
 };
 
 const loadedImports = (path: string): string[] => {
-  const source = ts.createSourceFile(
-    path,
-    readFileSync(path, 'utf8'),
-    ts.ScriptTarget.Latest
-  );
+  const source = parseTypescript(path, readFileSync(path, 'utf8'));
   return source.statements.flatMap((statement) => {
     let typeOnly = false;
     let spec: ts.Expression | undefined;

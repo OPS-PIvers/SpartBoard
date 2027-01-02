@@ -1,4 +1,4 @@
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
 
 export const MAX_WORDS = 30;
 export const TEXT_PROPS =
@@ -26,7 +26,7 @@ export const copyProblemTexts = (sf: ts.SourceFile): string[] => {
       if (ts.isJsxExpression(init)) init = init.expression;
       if (
         init &&
-        ts.isStringLiteralLike(init) &&
+        ts.isStringLiteralLikeNode(init) &&
         TEXT_PROPS.test(node.name.getText(sf))
       ) {
         check(init.text);
@@ -34,18 +34,18 @@ export const copyProblemTexts = (sf: ts.SourceFile): string[] => {
     } else if (
       ts.isJsxExpression(node) &&
       node.expression &&
-      ts.isStringLiteralLike(node.expression) &&
+      ts.isStringLiteralLikeNode(node.expression) &&
       (ts.isJsxElement(node.parent) || ts.isJsxFragment(node.parent))
     ) {
       check(node.expression.text);
     } else if (
       ts.isPropertyAssignment(node) &&
-      ts.isStringLiteralLike(node.initializer) &&
+      ts.isStringLiteralLikeNode(node.initializer) &&
       TEXT_PROPS.test(node.name.getText(sf))
     ) {
       check(node.initializer.text);
     }
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(sf);
   return out;
@@ -75,7 +75,7 @@ export const attemptWordingProblem = (text: string): boolean =>
   ATTEMPT_NOUN.some((re) => re.test(text));
 
 const ATTR_TEXT = /^(title|aria-label|alt)$/;
-const isCodeLiteral = (node: ts.StringLiteralLike, sf: ts.SourceFile) => {
+const isCodeLiteral = (node: ts.StringLiteralLikeNode, sf: ts.SourceFile) => {
   const parent = node.parent;
   if (/^[\w-]+(?:\.[\w-]+)+$/.test(node.text)) return true;
   if (
@@ -120,7 +120,7 @@ export const wordingTexts = (
     let text: string | null = null;
     if (ts.isJsxText(node)) text = node.text;
     else if (
-      ts.isStringLiteralLike(node) &&
+      ts.isStringLiteralLikeNode(node) &&
       !isCodeLiteral(node, sf) &&
       !isConsoleArg(node)
     ) {
@@ -131,7 +131,7 @@ export const wordingTexts = (
         node.templateSpans.map((s) => `{{x}}${s.literal.text}`).join('');
     }
     if (text !== null && problem(text)) out.push(text);
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(sf);
   return out;

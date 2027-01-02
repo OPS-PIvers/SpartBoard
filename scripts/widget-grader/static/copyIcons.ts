@@ -1,4 +1,4 @@
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
 import type { Level } from '../types.ts';
 import { copyProblemTexts } from './copyGuard.ts';
 import { isIconLib } from './scaling.ts';

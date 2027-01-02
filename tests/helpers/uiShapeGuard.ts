@@ -2,7 +2,8 @@ import { expect } from 'vitest';
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'fs';
 import { join, relative, resolve, dirname, sep } from 'path';
 import { fileURLToPath } from 'url';
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
+import { parseTypescript } from '@/scripts/parseTypescript';
 
 export const repoRoot = resolve(
   dirname(fileURLToPath(import.meta.url)),
@@ -34,13 +35,7 @@ export const sourceFiles = (
 };
 
 const createSource = (rel: string, text: string): ts.SourceFile =>
-  ts.createSourceFile(
-    rel,
-    text,
-    ts.ScriptTarget.Latest,
-    true,
-    rel.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS
-  );
+  parseTypescript(rel, text);
 
 const parsed = new Map<string, ts.SourceFile>();
 

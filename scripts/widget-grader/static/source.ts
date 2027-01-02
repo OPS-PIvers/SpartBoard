@@ -1,24 +1,19 @@
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
+import { parseTypescript } from '../../parseTypescript.ts';
 
 const parsedByPath = new Map<string, ts.SourceFile>();
 
 export const parseSource = (path: string, text: string): ts.SourceFile => {
   const cached = parsedByPath.get(path);
   if (cached?.text === text) return cached;
-  const parsed = ts.createSourceFile(
-    path,
-    text,
-    ts.ScriptTarget.Latest,
-    true,
-    path.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS
-  );
+  const parsed = parseTypescript(path, text);
   parsedByPath.set(path, parsed);
   return parsed;
 };
 
 export const walk = (node: ts.Node, visit: (n: ts.Node) => void): void => {
   visit(node);
-  ts.forEachChild(node, (child) => walk(child, visit));
+  node.forEachChild((child) => walk(child, visit));
 };
 
 const isModuleSpecifier = (node: ts.Node): boolean => {
@@ -73,7 +68,7 @@ export const importRecords = (sf: ts.SourceFile): ImportRecord[] => {
       out.push({
         spec: n.moduleSpecifier.text,
         names,
-        typeOnly: Boolean(clause?.isTypeOnly),
+        typeOnly: clause?.phaseModifier === ts.SyntaxKind.TypeKeyword,
         dynamic: false,
       });
     } else if (
@@ -91,7 +86,7 @@ export const importRecords = (sf: ts.SourceFile): ImportRecord[] => {
       ts.isCallExpression(n) &&
       n.expression.kind === ts.SyntaxKind.ImportKeyword &&
       n.arguments.length > 0 &&
-      ts.isStringLiteralLike(n.arguments[0])
+      ts.isStringLiteralLikeNode(n.arguments[0])
     ) {
       out.push({
         spec: n.arguments[0].text,

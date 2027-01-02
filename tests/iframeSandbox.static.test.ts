@@ -2,7 +2,11 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'fs';
 import { join, resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
+import {
+  literalPropertyName,
+  parseTypescript,
+} from '@/scripts/parseTypescript';
 
 // Fails when a srcDoc iframe could run with the parent's origin: allow-same-origin, no sandbox, or a sandbox it can't read.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -47,23 +51,11 @@ const literalSandbox = (prop: ts.JsxAttribute): string | null => {
   return null;
 };
 
-const SCRIPT_KINDS: Record<string, ts.ScriptKind> = {
-  '.tsx': ts.ScriptKind.TSX,
-  '.jsx': ts.ScriptKind.JSX,
-  '.js': ts.ScriptKind.JSX,
-};
-
 type Problem = { where: string; why: string };
 
 const problemsIn = (file: string, text: string): Problem[] => {
   if (!/srcdoc/i.test(text)) return [];
-  const source = ts.createSourceFile(
-    file,
-    text,
-    ts.ScriptTarget.Latest,
-    true,
-    SCRIPT_KINDS[file.slice(file.lastIndexOf('.'))] ?? ts.ScriptKind.TS
-  );
+  const source = parseTypescript(file, text);
   const out: Problem[] = [];
   const at = (n: ts.Node) =>
     `${file}:${source.getLineAndCharacterOfPosition(n.getStart()).line + 1}`;
@@ -120,12 +112,7 @@ const problemsIn = (file: string, text: string): Problem[] => {
       node.arguments.some(
         (a) =>
           ts.isObjectLiteralExpression(a) &&
-          a.properties.some(
-            (p) =>
-              p.name !== undefined &&
-              (ts.isIdentifier(p.name) || ts.isStringLiteralLike(p.name)) &&
-              isSrcDoc(p.name.text)
-          )
+          a.properties.some((p) => isSrcDoc(literalPropertyName(p) ?? ''))
       )
     )
       out.push({
@@ -139,7 +126,7 @@ const problemsIn = (file: string, text: string): Problem[] => {
       ((ts.isPropertyAccessExpression(node.left) &&
         isSrcDoc(node.left.name.text)) ||
         (ts.isElementAccessExpression(node.left) &&
-          ts.isStringLiteralLike(node.left.argumentExpression) &&
+          ts.isStringLiteralLikeNode(node.left.argumentExpression) &&
           isSrcDoc(node.left.argumentExpression.text)))
     )
       out.push({
@@ -151,14 +138,14 @@ const problemsIn = (file: string, text: string): Problem[] => {
       ts.isPropertyAccessExpression(node.expression) &&
       node.expression.name.text === 'setAttribute' &&
       node.arguments[0] &&
-      ts.isStringLiteralLike(node.arguments[0]) &&
+      ts.isStringLiteralLikeNode(node.arguments[0]) &&
       isSrcDoc(node.arguments[0].text)
     )
       out.push({
         where: at(node),
         why: 'srcdoc set through setAttribute; use a JSX <iframe srcDoc> with a literal sandbox',
       });
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(source);
   return out;

@@ -1,4 +1,4 @@
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
 import type { Level } from '../types.ts';
 import { lineCount, parseSource, walk, type SourceFileText } from './source.ts';
 
@@ -35,7 +35,7 @@ export function classifyEffect(fn: ts.Node): EffectShape {
   let cleanup = false;
   let asyncy = false;
   const visit = (n: ts.Node) => {
-    if (n !== fn && (ts.isFunctionLike(n) || ts.isClassLike(n))) {
+    if (n !== fn && (ts.isFunctionLike(n) || ts.isClassLikeDeclaration(n))) {
       otherCalls += 1;
       return;
     }
@@ -59,7 +59,7 @@ export function classifyEffect(fn: ts.Node): EffectShape {
         otherAssigns += 1;
       }
     }
-    ts.forEachChild(n, visit);
+    n.forEachChild(visit);
   };
   const body =
     ts.isArrowFunction(fn) || ts.isFunctionExpression(fn) ? fn.body : fn;

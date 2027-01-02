@@ -269,9 +269,9 @@ describe('E3 code health detector', () => {
   const effectOf = (code: string) => {
     const sf = parseSource('x.tsx', code);
     let fn: ReturnType<typeof classifyEffect> | null = null;
-    const visit = (n: import('typescript').Node) => {
+    const visit = (n: import('typescript/ast').Node) => {
       if (fn) return;
-      const call = n as import('typescript').CallExpression;
+      const call = n as import('typescript/ast').CallExpression;
       if (
         call.expression &&
         call.arguments &&

@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
+import { literalPropertyName } from '../parseTypescript.ts';
 import { importRecords, parseSource, walk } from './static/source.ts';
 
 export interface RegistryInfo {
@@ -25,11 +26,6 @@ const WIDGETS_DIR = 'components/widgets';
 const REGISTRY = `${WIDGETS_DIR}/WidgetRegistry.ts`;
 const SOURCE_RE = /\.(ts|tsx)$/;
 const TEST_RE = /\.(test|spec)\.tsx?$|(^|\/)__tests__\//;
-
-const propName = (p: ts.ObjectLiteralElementLike): string | null =>
-  p.name && (ts.isIdentifier(p.name) || ts.isStringLiteralLike(p.name))
-    ? p.name.text
-    : null;
 
 const findObject = (
   sf: ts.SourceFile,
@@ -59,7 +55,7 @@ const firstDynamicImport = (node: ts.Node): string | null => {
       ts.isCallExpression(n) &&
       n.expression.kind === ts.SyntaxKind.ImportKeyword &&
       n.arguments.length > 0 &&
-      ts.isStringLiteralLike(n.arguments[0])
+      ts.isStringLiteralLikeNode(n.arguments[0])
     ) {
       spec = n.arguments[0].text;
     }
@@ -81,7 +77,7 @@ export function parseRegistry(text: string): RegistryInfo {
     const obj = findObject(sf, varName);
     if (!obj) continue;
     for (const p of obj.properties) {
-      const name = propName(p);
+      const name = literalPropertyName(p);
       const spec = ts.isPropertyAssignment(p)
         ? firstDynamicImport(p.initializer)
         : null;
@@ -91,7 +87,7 @@ export function parseRegistry(text: string): RegistryInfo {
   const scaling = findObject(sf, 'WIDGET_SCALING_CONFIG');
   if (scaling) {
     for (const p of scaling.properties) {
-      const name = propName(p);
+      const name = literalPropertyName(p);
       if (!name || !ts.isPropertyAssignment(p)) continue;
       const cfg = p.initializer;
       info.skipScaling[name] =
@@ -99,7 +95,7 @@ export function parseRegistry(text: string): RegistryInfo {
         cfg.properties.some(
           (q) =>
             ts.isPropertyAssignment(q) &&
-            propName(q) === 'skipScaling' &&
+            literalPropertyName(q) === 'skipScaling' &&
             q.initializer.kind === ts.SyntaxKind.TrueKeyword
         );
     }

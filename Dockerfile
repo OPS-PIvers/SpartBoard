@@ -7,7 +7,7 @@ WORKDIR /app
 # Enable Corepack
 RUN corepack enable
 
-COPY package.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml .pnpmfile.cjs ./
 # Install dependencies including devDependencies (needed for build)
 RUN pnpm install --frozen-lockfile
 

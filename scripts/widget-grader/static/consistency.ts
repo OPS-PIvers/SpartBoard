@@ -1,4 +1,4 @@
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
 import type { Level } from '../types.ts';
 import { isIconLib } from './scaling.ts';
 import {
@@ -61,10 +61,10 @@ export function scanConsistency(
       }
       if (
         ts.isPropertyAssignment(n) &&
-        (ts.isIdentifier(n.name) || ts.isStringLiteralLike(n.name)) &&
+        (ts.isIdentifier(n.name) || ts.isStringLiteralLikeNode(n.name)) &&
         RADIUS_PROP_RE.test(n.name.text) &&
         (ts.isNumericLiteral(n.initializer) ||
-          (ts.isStringLiteralLike(n.initializer) &&
+          (ts.isStringLiteralLikeNode(n.initializer) &&
             /^\d+(?:\.\d+)?px$/.test(n.initializer.text)))
       ) {
         oneOffRadii += 1;

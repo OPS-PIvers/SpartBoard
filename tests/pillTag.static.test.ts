@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
 import {
   expectShrinkingBaseline,
   isAllowed,
@@ -43,7 +43,7 @@ const hasJsx = (node: ts.Node): boolean =>
   ts.isJsxElement(node) ||
   ts.isJsxSelfClosingElement(node) ||
   ts.isJsxFragment(node) ||
-  !!ts.forEachChild(node, (child) => hasJsx(child) || undefined);
+  !!node.forEachChild((child) => hasJsx(child) || undefined);
 
 const hasOwnText = (el: ts.JsxElement, deep = true): boolean =>
   el.children.some((child) => {
@@ -91,7 +91,7 @@ export const countPills = (source: ts.SourceFile): number => {
       )
         count += 1;
     }
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(source);
   return count;

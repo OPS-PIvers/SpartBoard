@@ -13,7 +13,8 @@ import { tmpdir } from 'os';
 import { dirname, join, relative, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { spawnSync } from 'child_process';
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
+import { parseTypescript } from '@/scripts/parseTypescript';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const buildScript = resolve(repoRoot, 'functions/scripts/build-codebases.mjs');
@@ -32,11 +33,7 @@ const readJson = <T>(path: string): T =>
 
 function srcIndexExports(): string[] {
   const path = resolve(repoRoot, 'functions/src/index.ts');
-  const file = ts.createSourceFile(
-    path,
-    readFileSync(path, 'utf8'),
-    ts.ScriptTarget.Latest
-  );
+  const file = parseTypescript(path, readFileSync(path, 'utf8'));
   const names: string[] = [];
   file.forEachChild((node) => {
     if (

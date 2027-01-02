@@ -1,7 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
+import { parseTypescript } from '@/scripts/parseTypescript';
 import { describe, expect, it } from 'vitest';
 
 const repoRoot = resolve(import.meta.dirname, '..');
@@ -16,21 +17,14 @@ const awaitsBefore = (fn: ts.Node, end: number): boolean => {
   const visit = (node: ts.Node) => {
     if (found || node.getStart() >= end) return;
     if (ts.isAwaitExpression(node) && node.end <= end) found = true;
-    else if (node === fn || !ts.isFunctionLike(node))
-      ts.forEachChild(node, visit);
+    else if (node === fn || !ts.isFunctionLike(node)) node.forEachChild(visit);
   };
   visit(fn);
   return found;
 };
 
 const unwaitedTitleChecks = (source: string): number[] => {
-  const file = ts.createSourceFile(
-    'sample.tsx',
-    source,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TSX
-  );
+  const file = parseTypescript('sample.tsx', source);
   const lines: number[] = [];
   const visit = (node: ts.Node) => {
     if (isTitleCheck(node)) {
@@ -41,7 +35,7 @@ const unwaitedTitleChecks = (source: string): number[] => {
           file.getLineAndCharacterOfPosition(node.getStart()).line + 1
         );
     }
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(file);
   return lines;
