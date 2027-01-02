@@ -71,15 +71,17 @@ if ($javaMajor -ge 25) { Ok "Java $javaMajor" } else { Warn 'Java 25 is missing;
 
 Step 'pnpm'
 $pkg = Get-Content (Join-Path $repoRoot 'package.json') -Raw | ConvertFrom-Json
-$pnpmSpec = $pkg.packageManager  # e.g. pnpm@10.30.2
-if (-not (Get-Command pnpm -ErrorAction SilentlyContinue)) {
-  if ((Quiet-Exit { corepack enable }) -eq 0) {
-    corepack prepare $pnpmSpec --activate
-  } else {
-    Warn 'corepack needs admin rights here; installing pnpm for this user instead.'
-    npm install -g $pnpmSpec
-  }
+$pnpmSpec = $pkg.packageManager  # e.g. pnpm@12.31.0
+# Corepack from before Node 24.14 cannot start pnpm 12, so check that pnpm runs, not just that it exists.
+function Test-Pnpm { (Get-Command pnpm -ErrorAction SilentlyContinue) -and ((Quiet-Exit { pnpm --version }) -eq 0) }
+if (-not (Test-Pnpm)) {
+  if ((Quiet-Exit { corepack enable }) -eq 0) { Quiet-Exit { corepack prepare $pnpmSpec --activate } | Out-Null }
   Refresh-Path
+  if (-not (Test-Pnpm)) {
+    Warn 'corepack could not start pnpm here; installing pnpm for this user instead.'
+    npm install -g --force $pnpmSpec
+    Refresh-Path
+  }
 }
 Ok "pnpm $(pnpm --version)"
 

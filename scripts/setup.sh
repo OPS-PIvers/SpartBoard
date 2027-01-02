@@ -56,7 +56,7 @@ if [ "${CLAUDE_CODE_REMOTE:-}" = "true" ]; then
 fi
 
 corepack enable
-corepack prepare pnpm@10.30.2 --activate
+corepack prepare pnpm@12.31.0 --activate
 
 pnpm run install:all >&2
 

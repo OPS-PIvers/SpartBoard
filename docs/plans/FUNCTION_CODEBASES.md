@@ -104,8 +104,8 @@ codebases; no codebase is named `default`; test-only `__` exports are never list
   directory per codebase under `functions/deploy/<name>/` (gitignored; no leading dot, because
   `upload-artifact` skips dot folders, and it must stay under `functions/` because the CLI finds
   `firebase-functions` by walking up parent folders). Each holds:
-  - `package.json` copied byte for byte except `main: "index.js"` (the pnpm `overrides` and
-    `onlyBuiltDependencies: ["ffmpeg-static"]` must survive), and the lockfile;
+  - `package.json` copied byte for byte except `main: "index.js"`, the lockfile, and
+    `pnpm-workspace.yaml` (its `overrides` and `allowBuilds` must reach Cloud Build);
   - only that codebase's compiled import closure from `lib/` (same relative paths), plus `data/`
     when a module in the closure reads it (cmudict reads `__dirname/../../data`);
   - an `index.js` that first requires `./lib/functionsInit` (26 exported modules never import it,

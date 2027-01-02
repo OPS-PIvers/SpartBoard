@@ -4,7 +4,7 @@
   "private": true,
   "version": "0.1.107",
   "type": "module",
-  "packageManager": "pnpm@10.30.2",
+  "packageManager": "pnpm@12.31.0",
   "engines": {
     "node": ">=24.0.0"
   },

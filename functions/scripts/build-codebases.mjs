@@ -297,10 +297,8 @@ export function buildCodebases({
     }
     want.set('index.js', Buffer.from(indexSource(codebase, own)));
     want.set('package.json', Buffer.from(deployPkg));
-    want.set(
-      'pnpm-lock.yaml',
-      readFileSync(join(functionsDir, 'pnpm-lock.yaml'))
-    );
+    for (const f of ['pnpm-lock.yaml', 'pnpm-workspace.yaml'])
+      want.set(f, readFileSync(join(functionsDir, f)));
     for (const f of localConfig)
       want.set(f, readFileSync(join(functionsDir, f)));
     syncDir(join(outDir, codebase), want);

@@ -86,13 +86,7 @@ describe('functions/codebases.json', () => {
 const PACKAGE_JSON = `{
   "name": "functions",
   "main": "lib/index.js",
-  "dependencies": { "firebase-functions": "^7.4.0" },
-  "pnpm": {
-    "overrides": { "qs": "^6.16.1" },
-    "onlyBuiltDependencies": [
-      "ffmpeg-static"
-    ]
-  }
+  "dependencies": { "firebase-functions": "^7.4.0" }
 }
 `;
 
@@ -151,6 +145,7 @@ function fixture(
   const files: Record<string, string> = {
     'package.json': PACKAGE_JSON,
     'pnpm-lock.yaml': "lockfileVersion: '9.0'\n",
+    'pnpm-workspace.yaml': 'allowBuilds:\n  ffmpeg-static: true\n',
     'codebases.json': JSON.stringify(manifest),
     'data/cmudict/words.txt': 'HELLO HH AH0 L OW1\n',
     'data/other/big.bin': 'unused',
@@ -320,6 +315,7 @@ describe('build-codebases.mjs', () => {
       'lib/shared.js',
       'package.json',
       'pnpm-lock.yaml',
+      'pnpm-workspace.yaml',
     ]);
     expect(files('default')).toEqual([
       'data/cmudict/words.txt',
@@ -332,6 +328,7 @@ describe('build-codebases.mjs', () => {
       'lib/shared.js',
       'package.json',
       'pnpm-lock.yaml',
+      'pnpm-workspace.yaml',
     ]);
     const fnB = load(join(dir, 'deploy/admin/index.js'))
       .fnB as () => Promise<number>;

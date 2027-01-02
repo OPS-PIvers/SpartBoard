@@ -6,7 +6,7 @@ echo "🚀 Starting SPART Board Environment Setup..."
 # 1. Setup PNPM for the project
 echo "📦 Enabling corepack and pnpm..."
 corepack enable
-corepack prepare pnpm@10.30.2 --activate
+corepack prepare pnpm@12.31.0 --activate
 
 # 2. Install Project Dependencies
 echo "📥 Installing project dependencies..."
