@@ -53,6 +53,7 @@ import { useClickOutside } from '@/hooks/useClickOutside';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { Spinner } from '@/components/common/Spinner';
 import { WidgetSkeleton } from '@/components/common/PageSkeleton';
 import { Select } from '@/components/common/Select';
@@ -1180,59 +1181,47 @@ const BackgroundPicker: React.FC<{
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="bg-white border border-slate-200 rounded-2xl shadow-2xl flex flex-col outline-hidden"
+        className="bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden outline-hidden"
         style={{
           width: 'min(440px, 92cqmin)',
           maxHeight: 'min(560px, 86cqmin)',
         }}
       >
-        <div
-          className="flex items-center justify-between border-b border-slate-200"
-          style={{ padding: 'min(16px, 3cqmin)' }}
-        >
-          <div
-            className="flex items-center"
-            style={{ gap: 'min(8px, 2cqmin)' }}
-          >
-            <PaintBucket
-              className="text-indigo-600"
+        <ModalHeader
+          className="rounded-none! gap-[min(8px,2cqmin)]! px-[min(16px,3cqmin)]! py-[min(10px,2.5cqmin)]!"
+          leading={
+            <div
+              className="flex shrink-0 items-center justify-center rounded-lg bg-white/15"
               style={{
-                width: 'min(16px, 4cqmin)',
-                height: 'min(16px, 4cqmin)',
+                width: 'min(32px, 8cqmin)',
+                height: 'min(32px, 8cqmin)',
               }}
-            />
-            <SectionLabel
-              as="span"
-              size="inherit"
-              weight="black"
-              tone="strong"
-              block={false}
+            >
+              <PaintBucket
+                style={{
+                  width: 'min(16px, 4cqmin)',
+                  height: 'min(16px, 4cqmin)',
+                }}
+              />
+            </div>
+          }
+          title={
+            <h3
+              className="font-black leading-snug text-white break-words"
               style={{
                 fontSize:
-                  'calc(min(12px, 3cqmin) * var(--widget-text-scale, 1))',
+                  'calc(min(16px, 4cqmin) * var(--widget-text-scale, 1))',
               }}
             >
               Page background
-            </SectionLabel>
-          </div>
-          <button
-            onClick={onClose}
-            {...tourTypeAttr(
-              'smart-notebook.background-close',
-              'smartNotebook'
-            )}
-            className="bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors"
-            style={{ padding: 'min(6px, 1.5cqmin)' }}
-            aria-label="Close"
-          >
-            <X
-              style={{
-                width: 'min(14px, 3.5cqmin)',
-                height: 'min(14px, 3.5cqmin)',
-              }}
-            />
-          </button>
-        </div>
+            </h3>
+          }
+          closeAttrs={tourTypeAttr(
+            'smart-notebook.background-close',
+            'smartNotebook'
+          )}
+          onClose={onClose}
+        />
 
         <div
           className="flex"
