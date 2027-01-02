@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { QuizAssignment, QuizData, QuizMetadata } from '@/types';
 import { endKeptListeners } from '@/utils/keptListeners';
 import { bankSlotKey, type BankContent } from '@/utils/questionBanks';
+import { gradingKeyOf } from '@/components/widgets/QuizWidget/components/assignedGradingQuiz';
 import { useQuizAssignedRows } from '@/components/widgets/QuizWidget/components/QuizAssignedTab';
 
 const listeners = vi.hoisted(() => new Map<string, (snap: unknown) => void>());
@@ -356,5 +357,75 @@ describe('Assigned rows with a partly filled rubric', () => {
     await waitFor(() =>
       expect(result.current.rows[0].status.classes[0].toGrade).toBe(1)
     );
+  });
+});
+
+describe('Assigned rows of one quiz where only some were synced', () => {
+  const essay = (points: number) => ({
+    questions: [{ id: 'q1', type: 'free-response', text: 'Why?', points }],
+  });
+  const metas = [
+    { id: 'quiz-synced', updatedAt: 1, driveFileId: 'lib' } as QuizMetadata,
+  ];
+  const assigned = (id: string, points: [number, number][]) =>
+    ({
+      ...assignments[0],
+      id,
+      quizId: 'quiz-synced',
+      syncedPoints: Object.fromEntries(
+        points.map(([from, to]) => ['q1', { from: [from, to], to }])
+      ),
+    }) as QuizAssignment;
+  const grades: Record<string, object> = {
+    a1: { pointsAwarded: 7.5, pointsMax: 10 },
+    a2: { pointsAwarded: 3, pointsMax: 4 },
+    a3: { pointsAwarded: 3, pointsMax: 4 },
+  };
+  const synced = assigned('a1', [[4, 10]]);
+  const unsynced = assigned('a2', []);
+  const baselineOnly = assigned('a3', [[4, 4]]);
+
+  beforeEach(() => {
+    endKeptListeners();
+    listeners.clear();
+    access.sectionScoring = false;
+  });
+
+  it.each([
+    ['synced first', [synced, unsynced, baselineOnly]],
+    ['synced last', [baselineOnly, unsynced, synced]],
+  ])('scores each row on its own points, %s', async (_name, list) => {
+    const loaders = {
+      loadQuizFile: () => Promise.resolve(essay(4) as unknown as QuizData),
+    };
+    const { result } = renderHook(() =>
+      useQuizAssignedRows(list, metas, loaders, [])
+    );
+    for (const { id } of list)
+      emit(`quiz_sessions/${id}/responses`, {
+        docs: [
+          {
+            id: 's1',
+            data: () => ({
+              studentUid: 's1',
+              status: 'completed',
+              submittedAt: 1,
+              completedAttempts: 1,
+              answers: [{ questionId: 'q1', answer: 'Because', answeredAt: 1 }],
+              grading: { q1: { ...grades[id], gradedBy: 't', gradedAt: 2 } },
+            }),
+          },
+        ],
+      });
+    await waitFor(() =>
+      expect(
+        result.current.rows.map((r) => r.status.classes[0].avgPct)
+      ).toEqual([75, 75, 75])
+    );
+  });
+
+  it('shares one grading quiz until points really change', () => {
+    expect(gradingKeyOf(baselineOnly)).toBe(gradingKeyOf(unsynced));
+    expect(gradingKeyOf(synced)).not.toBe(gradingKeyOf(unsynced));
   });
 });

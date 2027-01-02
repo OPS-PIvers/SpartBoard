@@ -7,6 +7,10 @@ import type {
   QuizQuestion,
   QuizSessionSection,
 } from '@/types';
+import {
+  readSyncedPoints,
+  replacedPoints,
+} from '@/functions/src/shared/syncedPoints';
 import { loadBankContentsOnce } from '@/hooks/useBankSources';
 import { driveSnapshotRevision } from '@/utils/driveSnapshotRevision';
 import { logError } from '@/utils/logError';
@@ -58,8 +62,16 @@ export interface GradingSource {
   assignment: QuizAssignment;
 }
 
+function syncedPointsKey(a: QuizAssignment): string {
+  const changed = Object.entries(readSyncedPoints(a.syncedPoints))
+    .map(([id, p]) => ({ id, to: p.to, from: replacedPoints(p).sort() }))
+    .filter(({ from }) => from.length > 0)
+    .sort((x, y) => (x.id < y.id ? -1 : 1));
+  return changed.length > 0 ? JSON.stringify(changed) : '';
+}
+
 export const gradingKeyOf = (a: QuizAssignment): string =>
-  `${a.quizId}:${assignmentFrozenFileId(a) ?? ''}`;
+  `${a.quizId}:${assignmentFrozenFileId(a) ?? ''}:${syncedPointsKey(a)}`;
 
 export function gradingSourceOf(
   assignment: QuizAssignment,
@@ -71,7 +83,7 @@ export function gradingSourceOf(
   );
   return {
     key,
-    cacheKey: `${key}:${meta.updatedAt ?? 0}:${revision}:${assignment.syncedPoints ? JSON.stringify(assignment.syncedPoints) : ''}`,
+    cacheKey: `${key}:${meta.updatedAt ?? 0}:${revision}`,
     meta,
     assignment,
   };
