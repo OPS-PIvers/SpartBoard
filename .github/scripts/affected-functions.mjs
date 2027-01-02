@@ -82,7 +82,10 @@ const snapshotKey = (name, version) =>
   /^\d/.test(version) ? `${name}@${version}` : version;
 
 function parseLock(text) {
-  const lines = text.split('\n');
+  const lines = text
+    .split(/^---\n/m)
+    .at(-1)
+    .split('\n');
   if (!/^lockfileVersion: '9\.\d+'$/.test(lines[0] ?? ''))
     throw new Ambiguous(`${LOCKFILE} is not lockfile v9`);
   const sections = new Map();

@@ -17,6 +17,8 @@ on:
       - 'nginx.conf'
       - 'package.json'
       - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.pnpmfile.cjs'
       - 'vite.config.ts'
       - '.github/workflows/docker-build.yml'
 

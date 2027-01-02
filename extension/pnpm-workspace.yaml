@@ -1,0 +1,2 @@
+# Keeps this folder its own project, with its own lockfile, instead of part of the root one.
+packages: []

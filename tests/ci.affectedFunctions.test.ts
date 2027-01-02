@@ -478,6 +478,8 @@ describe('affected-functions.mjs dependency changes', () => {
         'e',
       ]);
       expect(run(lockOnly, root, undefined, lock({}))).toEqual([]);
+      const pinned = `---\nlockfileVersion: '9.0'\n\nimporters:\n\n  .:\n    packageManagerDependencies:\n      pnpm:\n        specifier: 12.0.0\n        version: 12.0.0\n\n---\n${lock({})}`;
+      expect(run(lockOnly, root, undefined, pinned)).toEqual([]);
     });
   });
 
