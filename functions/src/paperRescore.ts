@@ -11,6 +11,7 @@ import {
   parsePaperWrittenQuestionIds,
 } from './recomputePlcAssessments';
 import { parseChooseSections } from './quizSectionsChosen';
+import { syncedPointsOf, withSyncedPoints } from './shared/syncedPoints';
 import { servedLevelOf } from './shared/quizModificationLevels';
 import {
   resolveServerResultsVisibility,
@@ -81,9 +82,11 @@ async function driveQuestions(
   const quiz: unknown = JSON.parse(file.toString('utf8'));
   const questions = rec(quiz).questions;
   if (!Array.isArray(questions)) return null;
-  return questions.map((q: unknown) =>
-    rec(q).recording ? { ...rec(q), recording: true } : q
-  );
+  return withSyncedPoints(
+    questions as unknown[],
+    rec(quiz).updatedAt,
+    syncedPointsOf(assignment)
+  ).map((q) => (rec(q).recording ? { ...rec(q), recording: true } : q));
 }
 
 async function rescore(

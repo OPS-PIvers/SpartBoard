@@ -23,7 +23,9 @@ import { usePlcs } from '@/hooks/usePlcs';
 import { loadBankContentsFor } from '@/hooks/useBankSources';
 import {
   assignmentFrozenFileId,
+  withAssignedPoints,
   withCurrentAnswerKeys,
+  type KeyFixOptions,
   keyFixOptionsFor,
 } from '@/utils/quizAssignBankDraw';
 import {
@@ -235,13 +237,13 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
   } | null>(null);
   const resolvedDriveFileId = assignment?.resolvedDriveFileId;
   const frozenDriveFileId = assignmentFrozenFileId(assignment);
-  const quizLoadKey = `${session?.quizId ?? ''}|${frozenDriveFileId ?? ''}`;
+  const keyFixOptions = JSON.stringify(keyFixOptionsFor(assignment));
+  const quizLoadKey = `${session?.quizId ?? ''}|${frozenDriveFileId ?? ''}|${keyFixOptions}`;
   const quizData = loadedQuiz?.key === quizLoadKey ? loadedQuiz.data : null;
   const fibGrading = useMemo<FibGradingContext>(
     () => fibGradingFromAssignment(assignment, quizData?.questions),
     [assignment, quizData]
   );
-  const keyFixSameText = !!keyFixOptionsFor(assignment).sameTextOnly;
   const { plcs, loading: plcsLoading } = usePlcs({ enabled: !!user?.uid });
   const waitForBanks =
     !!resolvedDriveFileId && (banksLoading || (!!user?.uid && plcsLoading));
@@ -277,6 +279,7 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
     void (async () => {
       try {
         const frozenId = frozenDriveFileId;
+        const options = JSON.parse(keyFixOptions) as KeyFixOptions;
         const data =
           frozenId && frozenId !== meta.driveFileId
             ? await withCurrentAnswerKeys(
@@ -286,9 +289,12 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
                   loadQuizData,
                   loadBankContentsForQuiz: (quiz) => loadBankContents(quiz),
                 },
-                { sameTextOnly: keyFixSameText }
+                options
               )
-            : await loadQuizData(meta.driveFileId);
+            : withAssignedPoints(
+                await loadQuizData(meta.driveFileId),
+                options.syncedPoints
+              );
         if (active) setLoadedQuiz({ key: quizLoadKey, data });
       } catch (err) {
         if (!active) return;
@@ -307,7 +313,7 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
     waitForBanks,
     frozenDriveFileId,
     quizLoadKey,
-    keyFixSameText,
+    keyFixOptions,
     googleAccessToken,
     loadQuizData,
   ]);

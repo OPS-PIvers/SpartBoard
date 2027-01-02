@@ -14,6 +14,7 @@ interface UseQuizSyncActionsArgs {
   detachSyncedQuiz: UseQuizResult['detachSyncedQuiz'];
   previewSyncRemovals: UseQuizAssignmentsResult['previewSyncRemovals'];
   syncAssignmentToLatest: UseQuizAssignmentsResult['syncAssignmentToLatest'];
+  refreshPublishedScores: (assignment: QuizAssignment) => Promise<void>;
 }
 
 export const useQuizSyncActions = ({
@@ -25,6 +26,7 @@ export const useQuizSyncActions = ({
   detachSyncedQuiz,
   previewSyncRemovals,
   syncAssignmentToLatest,
+  refreshPublishedScores,
 }: UseQuizSyncActionsArgs) => {
   const onPullSyncedQuiz = async (quiz: QuizMetadata) => {
     try {
@@ -85,6 +87,13 @@ export const useQuizSyncActions = ({
         addToast('Assignment is already at the latest version.', 'info');
         return;
       }
+      await refreshPublishedScores({
+        ...a,
+        ...(a.sync
+          ? { sync: { ...a.sync, syncedVersion: result.version } }
+          : {}),
+        syncedPoints: result.syncedPoints,
+      });
       const tagSummary =
         result.taggedResponseCount > 0
           ? ` ${result.taggedResponseCount} prior response${result.taggedResponseCount === 1 ? '' : 's'} tagged.`

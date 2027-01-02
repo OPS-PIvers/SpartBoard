@@ -10,11 +10,13 @@ import type {
 import { loadBankContentsOnce } from '@/hooks/useBankSources';
 import { driveSnapshotRevision } from '@/utils/driveSnapshotRevision';
 import { logError } from '@/utils/logError';
+import { stableStringify } from '@/utils/stableStringify';
 import { quizHasBankSlots, type BankContent } from '@/utils/questionBanks';
 import {
   assignmentFrozenFileId,
   keyFixOptionsFor,
   loadAssignmentAnswerKeyQuiz,
+  withAssignedPoints,
 } from '@/utils/quizAssignBankDraw';
 import { notScoredSectionsOf, sessionSectionsFor } from '@/utils/quizSections';
 
@@ -58,7 +60,7 @@ export interface GradingSource {
 }
 
 export const gradingKeyOf = (a: QuizAssignment): string =>
-  `${a.quizId}:${assignmentFrozenFileId(a) ?? ''}`;
+  `${a.quizId}:${assignmentFrozenFileId(a) ?? ''}:${a.syncedPoints ? stableStringify(a.syncedPoints) : ''}`;
 
 export function gradingSourceOf(
   assignment: QuizAssignment,
@@ -121,13 +123,16 @@ async function loadGradingQuiz(
           : Promise.resolve(new Map<string, BankContent>()),
     },
     keyFixOptionsFor(assignment)
-  ).catch((err: unknown) => {
+  ).catch(async (err: unknown) => {
     if (!frozenId || frozenId === meta.driveFileId) throw err;
     logError('assignedGradingQuiz.givenCopy', err, {
       assignmentId: assignment.id,
     });
     readGivenCopy = false;
-    return loadFile(meta.driveFileId);
+    return withAssignedPoints(
+      await loadFile(meta.driveFileId),
+      keyFixOptionsFor(assignment).syncedPoints
+    );
   });
   const library = await loadFile(meta.driveFileId).catch(() => null);
   const own = sessionSectionsFor(given);

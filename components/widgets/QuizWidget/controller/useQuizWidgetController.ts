@@ -87,6 +87,7 @@ import { useQuizMerge } from './useQuizMerge';
 import { useQuizPendingOpens } from './useQuizPendingOpens';
 import { useQuizLiveQuiz } from './useQuizLiveQuiz';
 import { useQuizPublishedSync } from './useQuizPublishedSync';
+import { useSyncedPointsReload } from './useSyncedPointsReload';
 import { useQuizScoreboardLink } from './useQuizScoreboardLink';
 import { useQuizAutoReveal } from './useQuizAutoReveal';
 import { useResultsClass } from '@/components/common/library/assigned/resultsClass';
@@ -619,15 +620,23 @@ export const useQuizWidgetController = ({
     setView,
   });
 
-  const { syncPublishedAssignmentsOf } = useQuizPublishedSync({
-    user,
+  useSyncedPointsReload({
     config,
-    quizzes,
     assignments,
-    editingQuiz,
-    responses,
     loadKeyQuizFor,
+    setLoadedQuizData,
   });
+
+  const { syncPublishedAssignmentsOf, refreshPublishedScores } =
+    useQuizPublishedSync({
+      user,
+      config,
+      quizzes,
+      assignments,
+      editingQuiz,
+      responses,
+      loadKeyQuizFor,
+    });
 
   const scoreboard = useQuizScoreboardLink({
     widget,
@@ -755,6 +764,7 @@ export const useQuizWidgetController = ({
     detachSyncedQuiz,
     previewSyncRemovals,
     syncAssignmentToLatest,
+    refreshPublishedScores,
   });
   const resultsActions = useQuizResultsActions({
     user,

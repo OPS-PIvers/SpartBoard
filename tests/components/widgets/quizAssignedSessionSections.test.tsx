@@ -358,3 +358,65 @@ describe('Assigned rows with a partly filled rubric', () => {
     );
   });
 });
+
+describe('Assigned rows of one quiz where only some were synced', () => {
+  const essay = (points: number) => ({
+    questions: [{ id: 'q1', type: 'free-response', text: 'Why?', points }],
+  });
+  const metas = [
+    { id: 'quiz-synced', updatedAt: 1, driveFileId: 'lib' } as QuizMetadata,
+  ];
+  const assigned = (id: string, points?: number): QuizAssignment => ({
+    ...assignments[0],
+    id,
+    quizId: 'quiz-synced',
+    ...(points
+      ? { syncedPoints: { version: 2, at: 5, points: { q1: points } } }
+      : {}),
+  });
+  const grades: Record<string, object> = {
+    a1: { pointsAwarded: 7.5, pointsMax: 10 },
+    a2: { pointsAwarded: 3, pointsMax: 4 },
+  };
+  const synced = assigned('a1', 10);
+  const unsynced = assigned('a2');
+
+  beforeEach(() => {
+    endKeptListeners();
+    listeners.clear();
+    access.sectionScoring = false;
+  });
+
+  it.each([
+    ['synced first', [synced, unsynced]],
+    ['synced last', [unsynced, synced]],
+  ])('scores each row on its own points, %s', async (_name, list) => {
+    const loaders = {
+      loadQuizFile: () => Promise.resolve(essay(4) as unknown as QuizData),
+    };
+    const { result } = renderHook(() =>
+      useQuizAssignedRows(list, metas, loaders, [])
+    );
+    for (const { id } of list)
+      emit(`quiz_sessions/${id}/responses`, {
+        docs: [
+          {
+            id: 's1',
+            data: () => ({
+              studentUid: 's1',
+              status: 'completed',
+              submittedAt: 1,
+              completedAttempts: 1,
+              answers: [{ questionId: 'q1', answer: 'Because', answeredAt: 1 }],
+              grading: { q1: { ...grades[id], gradedBy: 't', gradedAt: 2 } },
+            }),
+          },
+        ],
+      });
+    await waitFor(() =>
+      expect(
+        result.current.rows.map((r) => r.status.classes[0].avgPct)
+      ).toEqual([75, 75])
+    );
+  });
+});

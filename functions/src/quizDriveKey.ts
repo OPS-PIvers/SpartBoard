@@ -31,6 +31,7 @@ import {
   modifiedTextFor,
   type ServedModificationLevel,
 } from './shared/quizModificationLevels';
+import { syncedPointsOf, withSyncedPoints } from './shared/syncedPoints';
 import { asRecord, asString, isRecord, stringsIn } from './utils/guards';
 import { isShortId } from './utils/ids';
 
@@ -236,11 +237,21 @@ async function assignedQuestions(
     assignment.frozenDriveFileId ??
     libraryFileId;
   const token = await drive.getAccessToken(teacherUid);
+  const synced = syncedPointsOf(assignment);
+  const readQuiz = async (fileId: unknown): Promise<Doc> => {
+    const quiz = await readDriveJson(drive, token, fileId);
+    return {
+      ...quiz,
+      questions: withSyncedPoints(
+        quiz.questions as unknown[],
+        fileId === libraryFileId ? quiz.updatedAt : 0,
+        synced
+      ),
+    };
+  };
   const [used, library] = await Promise.all([
-    readDriveJson(drive, token, usedFileId),
-    usedFileId === libraryFileId
-      ? null
-      : readDriveJson(drive, token, libraryFileId),
+    readQuiz(usedFileId),
+    usedFileId === libraryFileId ? null : readQuiz(libraryFileId),
   ]);
   const questions = used.questions as unknown[];
   if (!library) return questions;

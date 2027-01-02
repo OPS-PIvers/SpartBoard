@@ -1,3 +1,4 @@
+import { syncedPointsOf, withSyncedPoints } from '../shared/syncedPoints';
 import type * as admin from '../firebaseAdmin';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
@@ -223,9 +224,11 @@ async function quizKey(
       : typeof assignment.quizDriveFileId === 'string'
         ? assignment.quizDriveFileId
         : '';
+  const synced = syncedPointsOf(assignment);
+  const pointsKey = synced ? JSON.stringify(synced) : '';
   const cacheKey = syncGroupId
-    ? `sync:${syncGroupId}:${String(session.teacherUid)}:${fileId}`
-    : `drive:${fileId}`;
+    ? `sync:${syncGroupId}:${String(session.teacherUid)}:${fileId}:${pointsKey}`
+    : `drive:${fileId}:${pointsKey}`;
   const hit = cache.get(cacheKey);
   if (hit) return hit;
   let questions: unknown[] = [];
@@ -236,9 +239,14 @@ async function quizKey(
   }
   if (questions.length === 0 && fileId) {
     const token = await driveTokenFor(ctx.uid);
-    questions = asArray(
-      ((await readDriveJson(token, fileId)) as Data)?.questions
-    );
+    const file = (await readDriveJson(token, fileId)) as Data | null;
+    questions = [
+      ...withSyncedPoints(
+        asArray(file?.questions),
+        fileId === assignment.quizDriveFileId ? file?.updatedAt : 0,
+        synced
+      ),
+    ];
   }
   cache.set(cacheKey, questions);
   return questions;

@@ -104,6 +104,17 @@ describe('useQuizLoader (the quiz shared by preview, results and monitor)', () =
     expect(result.current.loadedQuizFileId).toBe('frozen-1');
   });
 
+  it('shows the library quiz with the points its assignment synced to', async () => {
+    const result = render();
+    await act(
+      async () =>
+        void (await result.current.loadAnswerKeyQuiz(meta, {
+          syncedPoints: { version: 2, at: 1e15, points: { x: 5 } },
+        }))
+    );
+    expect(result.current.loadedQuizData?.questions[0].points).toBe(5);
+  });
+
   describe('keeps an assignment’s frozen copy loaded', () => {
     const frozen = { frozenDriveFileId: 'frozen-kept' };
     const renderWithMeta = () =>

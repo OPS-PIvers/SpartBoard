@@ -1191,6 +1191,59 @@ describe('applyAttemptGradeWrite', () => {
     expect(attempts[0]).toMatchObject({ points: 4, max: 4 });
   });
 
+  it.each([
+    ['a points sync scaled its grade', 'teacher', {}, 80],
+    ['a teacher graded it after a points sync', 'later', {}, 70],
+    [
+      'a grade moved with no points synced',
+      'teacher',
+      { syncedPoints: null },
+      70,
+    ],
+  ])(
+    'keeps or rescores a stored score when %s',
+    async (_name, gradedBy, over, expected) => {
+      const graded = (
+        pointsAwarded: number,
+        pointsMax: number,
+        gradedBy: string
+      ) => ({ w1: { pointsAwarded, pointsMax, gradedBy, gradedAt: 1 } });
+      const before = {
+        n: 1,
+        closed: true,
+        studentUid: 'u1',
+        submittedAt: T,
+        score: 80,
+        answers: [{ questionId: 'w1', answer: 'Because' }],
+        grading: graded(3.2, 4, 'teacher'),
+      };
+      const after = { ...before, grading: graded(7, 10, gradedBy) };
+      const stub = makeStubFirestore({
+        'quiz_sessions/qs1': {
+          ...session,
+          publicQuestions: [
+            { id: 'w1', type: 'free-response', text: 'w1', points: 10 },
+          ],
+        },
+        'users/t1/quiz_assignments/qs1': {
+          questionSnapshot: [],
+          syncedPoints: { version: 2, at: 5, points: { w1: 10 } },
+          ...over,
+        },
+        [RESPONSE]: reset(),
+        [COPY]: after,
+      });
+      await applyAttemptGradeWrite(stub.db as unknown as Db, {
+        sessionId: 'qs1',
+        responseKey: 'u1',
+        n: 1,
+        before,
+        after,
+      });
+      expect(stub.get(COPY)?.score).toBe(expected);
+    }
+  );
+
   const ROW = 'grade_index/quiz__qs1__u1';
   const ROW_ATTEMPTS = [
     { n: 1, at: T, points: 0, max: 2, state: 'awaiting-grade' },
