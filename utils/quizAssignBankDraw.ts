@@ -261,10 +261,11 @@ function withRubricTotals(q: QuizQuestion): QuizQuestion {
 
 export function withAssignedPoints(
   quiz: QuizData,
-  synced: SyncedPoints | undefined
+  synced: SyncedPoints | undefined,
+  savedAt: number | undefined = quiz.updatedAt
 ): QuizData {
   const shown = quiz.questions ?? [];
-  const questions = withSyncedPoints(shown, quiz.updatedAt, synced);
+  const questions = withSyncedPoints(shown, savedAt, synced);
   return questions.every((q, i) => q === shown[i])
     ? quiz
     : {
@@ -308,7 +309,7 @@ export async function withCurrentAnswerKeys(
   },
   opts: KeyFixOptions = {}
 ): Promise<QuizData> {
-  const frozen = withAssignedPoints(given, opts.syncedPoints);
+  const frozen = withAssignedPoints(given, opts.syncedPoints, 0);
   try {
     const library = withAssignedPoints(
       await deps.loadQuizData(libraryDriveFileId),

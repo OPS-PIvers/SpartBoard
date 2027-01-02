@@ -244,7 +244,7 @@ async function assignedQuestions(
       ...quiz,
       questions: withSyncedPoints(
         quiz.questions as unknown[],
-        quiz.updatedAt,
+        fileId === libraryFileId ? quiz.updatedAt : 0,
         synced
       ),
     };

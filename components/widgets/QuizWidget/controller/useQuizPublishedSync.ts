@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { QuizConfig, QuizMetadata, QuizData } from '@/types';
 import { logError } from '@/utils/logError';
+import { stableStringify } from '@/utils/stableStringify';
 import { refreshScoreOnSubmitKey } from '@/hooks/quizAssignments/refreshScoreKey';
 import {
   quizPublishedSource,
@@ -38,7 +39,7 @@ export const useQuizPublishedSync = ({
   const syncUid = user?.uid;
   const syncedVisibility = syncedAssignment?.scoreVisibility;
   const syncedPublishedAt = syncedAssignment?.scorePublishedAt;
-  const syncedPointsAt = syncedAssignment?.syncedPoints?.at;
+  const syncedPointsKey = stableStringify(syncedAssignment?.syncedPoints);
   const syncedContentAt = quizzes.find(
     (q) => q.id === syncedAssignment?.quizId
   )?.updatedAt;
@@ -47,9 +48,9 @@ export const useQuizPublishedSync = ({
       visibility: syncedVisibility,
       publishedAt: syncedPublishedAt,
       contentAt: syncedContentAt,
-      pointsAt: syncedPointsAt,
+      points: syncedPointsKey,
     }),
-    [syncedVisibility, syncedPublishedAt, syncedContentAt, syncedPointsAt]
+    [syncedVisibility, syncedPublishedAt, syncedContentAt, syncedPointsKey]
   );
   usePublishedScoreSync({
     assignmentId:
@@ -73,7 +74,12 @@ export const useQuizPublishedSync = ({
           assignmentId: syncedAssignment.id,
         })
       );
-      return quizPublishedSource(syncUid, syncedAssignment.id, quizData);
+      return quizPublishedSource(
+        syncUid,
+        syncedAssignment.id,
+        quizData,
+        syncedAssignment
+      );
     },
     version: publishedSyncVersion,
   });
@@ -88,6 +94,7 @@ export const useQuizPublishedSync = ({
           userId: uid,
           assignmentId: a.id,
           quizData,
+          loadedFor: a,
         });
     } catch (err) {
       logError('QuizWidget.refreshPublishedScores', err, {

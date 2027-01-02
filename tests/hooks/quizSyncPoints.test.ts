@@ -537,7 +537,7 @@ describe('published scores after a sync', () => {
     vi.useFakeTimers();
     respond('s1', grade(), published(4, 5));
     const stale = assignment();
-    const { rerender } = renderHook(
+    const open = renderHook(
       ({ responses }) =>
         useQuizPublishedSync({
           user: { uid: 't1' } as never,
@@ -556,9 +556,34 @@ describe('published scores after a sync', () => {
       grade({ pointsAwarded: 7.5, pointsMax: 10 }),
       published(8.5, 11)
     );
-    rerender({ responses: [{ ...responseOf('s1'), _responseKey: 's1' }] });
+    respond('blank', null, published(1, 11));
+    store.set(ASSIGNMENT, {
+      ...store.get(ASSIGNMENT),
+      syncedPoints: { version: 2, at: 2, points: { w1: 10, m1: 1 } },
+    });
+    open.rerender({
+      responses: ['s1', 'blank'].map((id) => ({
+        ...responseOf(id),
+        _responseKey: id,
+      })),
+    });
     await act(() => vi.advanceTimersByTimeAsync(4000));
     expect(totalOf('s1')).toEqual([8.5, 11, 77]);
+    expect(totalOf('blank')).toEqual([1, 11, 9]);
+  });
+
+  it('still refreshes a class that was never synced after an edit to the points', async () => {
+    vi.useFakeTimers();
+    respond('s1', grade(), published(4, 5));
+    respond('blank', null, published(1, 5));
+    saveFile('library', [essay(10), pick()], 2);
+    const { rerender } = renderHook(() => useSyncing(true));
+    for (let i = 0; i < 3; i++) {
+      rerender();
+      await act(() => vi.advanceTimersByTimeAsync(2000));
+    }
+    expect(totalOf('s1')).toEqual([4, 11, 36]);
+    expect(totalOf('blank')).toEqual([1, 11, 9]);
   });
 });
 
@@ -573,6 +598,14 @@ describe('the points a synced assignment is graded out of', () => {
     expect(await pointsNow()).toBe(4);
     saveFile('library', [essay(12), pick()], Date.now() + 1000);
     expect(await pointsNow()).toBe(12);
+  });
+
+  it('stay the synced ones when a rubric edit saves the assigned copy again', async () => {
+    group(2, [essay(10, { text: 'Explain why.' }), pick()]);
+    await sync();
+    saveFile('library', [essay(10, { text: 'Explain why.' }), pick()]);
+    saveFile('frozen', [essay(4), pick()], Date.now() + 1000);
+    expect(await pointsNow()).toBe(10);
   });
 
   it('are not the recorded ones after a newer sync that did not record any', async () => {

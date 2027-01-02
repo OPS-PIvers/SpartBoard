@@ -225,9 +225,10 @@ async function quizKey(
         ? assignment.quizDriveFileId
         : '';
   const synced = syncedPointsOf(assignment);
+  const pointsKey = synced ? JSON.stringify(synced) : '';
   const cacheKey = syncGroupId
-    ? `sync:${syncGroupId}:${String(session.teacherUid)}:${fileId}:${synced?.at ?? ''}`
-    : `drive:${fileId}:${synced?.at ?? ''}`;
+    ? `sync:${syncGroupId}:${String(session.teacherUid)}:${fileId}:${pointsKey}`
+    : `drive:${fileId}:${pointsKey}`;
   const hit = cache.get(cacheKey);
   if (hit) return hit;
   let questions: unknown[] = [];
@@ -240,7 +241,11 @@ async function quizKey(
     const token = await driveTokenFor(ctx.uid);
     const file = (await readDriveJson(token, fileId)) as Data | null;
     questions = [
-      ...withSyncedPoints(asArray(file?.questions), file?.updatedAt, synced),
+      ...withSyncedPoints(
+        asArray(file?.questions),
+        fileId === assignment.quizDriveFileId ? file?.updatedAt : 0,
+        synced
+      ),
     ];
   }
   cache.set(cacheKey, questions);

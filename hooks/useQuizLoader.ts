@@ -185,7 +185,7 @@ export const useQuizLoader = ({
             driveSnapshotRevision(frozenId),
             meta.driveFileId,
             meta.updatedAt,
-            keyFixOptionsFor(assignment).syncedPoints?.at,
+            keyFixOptionsFor(assignment).syncedPoints,
           ]);
       const kept = keptFrozenCopy.current;
       if (kept && kept.stamp === stamp) {

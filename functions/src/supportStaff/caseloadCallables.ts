@@ -157,7 +157,7 @@ async function readFrozenQuizQuestions(
         return [
           ...withSyncedPoints(
             fromFile as unknown[],
-            file?.updatedAt,
+            fileId === assignment.quizDriveFileId ? file?.updatedAt : 0,
             syncedPointsOf(assignment)
           ),
         ];

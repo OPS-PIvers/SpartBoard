@@ -75,7 +75,10 @@ describe('frozenQuizQuestions', () => {
   });
 
   it("uses the synced points on the teacher's own file", async () => {
-    readDriveJson.mockResolvedValue({ questions: [{ id: 'q1', points: 4 }] });
+    readDriveJson.mockResolvedValue({
+      updatedAt: 9,
+      questions: [{ id: 'q1', points: 4 }],
+    });
     const own = makeStubFirestore({
       'users/t1/quiz_assignments/s1': {
         frozenDriveFileId: 'file1',

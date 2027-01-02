@@ -10,6 +10,7 @@ import type {
 import { loadBankContentsOnce } from '@/hooks/useBankSources';
 import { driveSnapshotRevision } from '@/utils/driveSnapshotRevision';
 import { logError } from '@/utils/logError';
+import { stableStringify } from '@/utils/stableStringify';
 import { quizHasBankSlots, type BankContent } from '@/utils/questionBanks';
 import {
   assignmentFrozenFileId,
@@ -59,7 +60,7 @@ export interface GradingSource {
 }
 
 export const gradingKeyOf = (a: QuizAssignment): string =>
-  `${a.quizId}:${assignmentFrozenFileId(a) ?? ''}:${a.syncedPoints?.at ?? ''}`;
+  `${a.quizId}:${assignmentFrozenFileId(a) ?? ''}:${a.syncedPoints ? stableStringify(a.syncedPoints) : ''}`;
 
 export function gradingSourceOf(
   assignment: QuizAssignment,

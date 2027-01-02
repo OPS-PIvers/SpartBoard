@@ -7,10 +7,12 @@ import {
   getDoc,
   runTransaction,
   type DocumentData,
+  type Transaction,
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import {
   isFreeResponseType,
+  type QuizAssignment,
   type QuizData,
   type QuizResponse,
   type QuizScoreVisibility,
@@ -60,6 +62,7 @@ export interface PublishedScoreSource<T> {
 export interface PublishedPatcher<T> {
   patch: PublishPatcher<T>;
   visibility: string;
+  isCurrent?: (tx: Transaction) => Promise<boolean>;
   grade?: (data: T, responseKey: string) => GradeWrite;
 }
 
@@ -114,6 +117,8 @@ export async function syncPublishedResponses<T extends object>(
           const session = await tx.get(sessionRef);
           if (session.data()?.scoreVisibility !== published.visibility)
             return false;
+          if (published.isCurrent && !(await published.isCurrent(tx)))
+            return false;
           const snap = await tx.get(ref);
           const data = snap.data() as T | undefined;
           if (!data || !source.syncs(data)) return false;
@@ -140,8 +145,7 @@ export async function syncPublishedResponses<T extends object>(
 
 function gradesFitPoints(
   quizData: QuizData,
-  { grading }: QuizResponse,
-  synced: boolean
+  { grading }: QuizResponse
 ): boolean {
   const byId = new Map(quizData.questions.map((q) => [q.id, q]));
   return Object.entries(grading ?? {}).every(([key, grade]) => {
@@ -153,19 +157,27 @@ function gradesFitPoints(
       question.type === 'FIB' ||
       questionHasRecordingSlot(question);
     if (!counts) return true;
-    return grade.pointsMax === undefined
-      ? !synced
-      : grade.pointsMax === questionPoints(question.points);
+    return grade.pointsMax === questionPoints(question.points);
   });
 }
+
+type PointsRecord = Pick<QuizAssignment, 'syncedPoints'>;
 
 export async function loadPublishedPatcher(
   userId: string,
   assignmentId: string,
-  quizData: QuizData
+  quizData: QuizData,
+  loadedFor?: PointsRecord
 ): Promise<PublishedPatcher<QuizResponse> | null> {
+  const assignmentRef = doc(
+    db,
+    'users',
+    userId,
+    QUIZ_ASSIGNMENTS_COLLECTION,
+    assignmentId
+  );
   const [assignmentSnap, { session, sections }] = await Promise.all([
-    getDoc(doc(db, 'users', userId, QUIZ_ASSIGNMENTS_COLLECTION, assignmentId)),
+    getDoc(assignmentRef),
     readPublishSession(assignmentId),
   ]);
   const assignment = assignmentSnap.data();
@@ -193,8 +205,16 @@ export async function loadPublishedPatcher(
   );
   return {
     visibility,
+    ...(loadedFor
+      ? {
+          isCurrent: async (tx: Transaction) =>
+            stableStringify(
+              (await tx.get(assignmentRef)).data()?.syncedPoints
+            ) === stableStringify(loadedFor.syncedPoints),
+        }
+      : {}),
     patch: (data, key, live = session) => {
-      if (!gradesFitPoints(quizData, data, !!assignment.syncedPoints))
+      if (assignment.syncedPoints && !gradesFitPoints(quizData, data))
         return {};
       const { patch } = write(data, key, live as AnswerHoldSession);
       if (
@@ -214,11 +234,13 @@ export async function loadPublishedPatcher(
 export const quizPublishedSource = (
   userId: string,
   assignmentId: string,
-  quizData: QuizData
+  quizData: QuizData,
+  loadedFor?: PointsRecord
 ): PublishedScoreSource<QuizResponse> => ({
   sessionsCollection: QUIZ_SESSIONS_COLLECTION,
   syncs: (data) => data.status === 'completed',
-  patcher: () => loadPublishedPatcher(userId, assignmentId, quizData),
+  patcher: () =>
+    loadPublishedPatcher(userId, assignmentId, quizData, loadedFor),
 });
 
 export async function syncPublishedQuizScores(opts: {
@@ -226,9 +248,15 @@ export async function syncPublishedQuizScores(opts: {
   assignmentId: string;
   quizData: QuizData;
   responseKeys?: readonly string[];
+  loadedFor?: PointsRecord;
 }): Promise<number> {
   const { userId, assignmentId, quizData } = opts;
-  const source = quizPublishedSource(userId, assignmentId, quizData);
+  const source = quizPublishedSource(
+    userId,
+    assignmentId,
+    quizData,
+    opts.loadedFor
+  );
   const changed = await syncPublishedResponses(
     assignmentId,
     source,
