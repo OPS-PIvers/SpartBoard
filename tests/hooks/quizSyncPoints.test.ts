@@ -394,7 +394,8 @@ describe('syncing a quiz whose question points changed', () => {
 
   it('puts every published classmate on the new total', async () => {
     respond('graded', grade(), published(4, 5));
-    respond('excused', grade({ excused: true }), published(1, 5));
+    const excused = grade({ pointsAwarded: 0, excused: true });
+    respond('excused', excused, published(1, 5));
     store.set(`${SESSION}/responses/blank`, {
       studentUid: 'blank',
       status: 'completed',
@@ -405,8 +406,8 @@ describe('syncing a quiz whose question points changed', () => {
     await sync();
     expect(totalOf('graded')).toEqual([8.5, 11, 77]);
     expect(totalOf('blank')).toEqual([1, 11, 9]);
-    expect(responseOf('excused').scorePoints?.possible).toBe(11);
-    expect(gradeOf('excused')).toEqual(grade({ excused: true }));
+    expect(totalOf('excused')).toEqual([1, 11, 9]);
+    expect(gradeOf('excused')).toEqual(excused);
     expect(responseOf('unpublished').score).toBeUndefined();
     expect(store.get(`${SESSION}/grades/blank`)).toMatchObject({ score: 9 });
   });
@@ -418,10 +419,10 @@ describe('syncing a quiz whose question points changed', () => {
     });
 
   it('does not take an auto-graded question for changed when its old points are unknown', async () => {
-    respond('s1', grade(), published(1, 5));
+    respond('s1', grade(), published(9, 10));
     autoGraded(2, 6);
     await sync();
-    expect(totalOf('s1')).toEqual([1, 5, 20]);
+    expect(totalOf('s1')).toEqual([9, 10, 90]);
     expect(assignment().syncedPoints?.m1).toEqual({ from: [6], to: 6 });
     autoGraded(3, 2);
     await sync();
@@ -518,6 +519,7 @@ describe('syncing a quiz whose question points changed', () => {
         },
       },
     });
+    assignedOutOf(1);
     pull.mockResolvedValue({
       title: 'Essay',
       questions: [essay(10), { ...pick, points: 2 }],
@@ -525,6 +527,165 @@ describe('syncing a quiz whose question points changed', () => {
     });
     await sync();
     expect(totalOf('s1')).toEqual([9.5, 12, 79]);
+  });
+
+  describe('only the points may move a published score', () => {
+    const extra: QuizQuestion = { ...pick, id: 'm2', text: 'New', points: 5 };
+    const syncTo = async (v: number, questions: QuizQuestion[]) => {
+      pull.mockResolvedValue({ title: 'Essay', questions, version: v });
+      await sync();
+    };
+    const w1Only = { questionId: 'w1', answer: 'Because', answeredAt: 1 };
+
+    it('leaves out a question added in the same sync', async () => {
+      respond('s1', grade(), published(4, 5));
+      await syncTo(2, [extra, essay(10), pick]);
+      expect(totalOf('s1')).toEqual([8.5, 11, 77]);
+      expect(assignment().syncedPoints).toMatchObject({
+        m2: { from: [5], to: 5, added: true },
+      });
+    });
+
+    it('leaves out a question added by an earlier sync, before or after a response to it', async () => {
+      respond('before', grade(), published(4, 5));
+      await syncTo(2, [essay(4), pick, extra]);
+      respond('after', grade(), {
+        ...published(4, 5),
+        answers: [w1Only, m1, { questionId: 'm2', answer: 'a', answeredAt: 1 }],
+      });
+      await syncTo(3, [essay(10), pick, extra]);
+      expect(totalOf('before')).toEqual([8.5, 11, 77]);
+      expect(totalOf('after')).toEqual([8.5, 11, 77]);
+    });
+
+    it('keeps published scores when a question was removed, now or earlier', async () => {
+      respond('s1', grade(), published(4, 5));
+      await syncTo(2, [essay(10)]);
+      expect(totalOf('s1')).toEqual([4, 5, 80]);
+      expect(gradeOf('s1')).toMatchObject({ pointsAwarded: 7.5 });
+      await syncTo(3, [essay(8)]);
+      expect(totalOf('s1')).toEqual([4, 5, 80]);
+      expect(gradeOf('s1')).toMatchObject({ pointsAwarded: 6 });
+    });
+
+    it('moves the same score when questions are reordered', async () => {
+      respond('s1', grade(), published(4, 5));
+      await syncTo(2, [pick, essay(10)]);
+      expect(totalOf('s1')).toEqual([8.5, 11, 77]);
+    });
+
+    it('keeps a published score an answer key change would also move', async () => {
+      respond('right', grade(), published(4, 5));
+      await syncTo(2, [
+        essay(10),
+        { ...pick, correctAnswer: 'b', incorrectAnswers: ['a'] },
+      ]);
+      expect(totalOf('right')).toEqual([4, 5, 80]);
+    });
+
+    it('counts only the chosen questions of an answer 1 of 2 section', async () => {
+      store.set(SESSION, {
+        ...store.get(SESSION),
+        publicQuestions: [
+          { id: 'w1', type: 'free-response', points: 4 },
+          { id: 'w2', type: 'free-response', points: 4 },
+          { id: 'm1', type: 'MC' },
+        ],
+        sections: [
+          {
+            id: 's',
+            title: 'Pick one',
+            questionIds: ['w1', 'w2'],
+            chooseCount: 1,
+          },
+        ],
+      });
+      respond('s1', grade(), published(4, 5));
+      await syncTo(2, [essay(10), { ...essay(10), id: 'w2' }, pick]);
+      expect(totalOf('s1')).toEqual([8.5, 11, 77]);
+    });
+
+    it('moves a score held without its points', async () => {
+      respond('s1', grade(), { score: 80, completedAttempts: 1 });
+      await sync();
+      expect(responseOf('s1').score).toBe(77);
+    });
+
+    it('does not reveal anything new with the score', async () => {
+      store.set(SESSION, {
+        ...store.get(SESSION),
+        scoreVisibility: 'score-responses-and-answers',
+      });
+      respond('s1', grade(), {
+        ...published(4, 5),
+        revealedAnswers: { m1: 'a' },
+      });
+      await syncTo(2, [essay(10), pick, extra]);
+      expect(totalOf('s1')).toEqual([8.5, 11, 77]);
+      expect(responseOf('s1')).toMatchObject({ revealedAnswers: { m1: 'a' } });
+    });
+
+    const fib: QuizQuestion = { ...pick, type: 'FIB', incorrectAnswers: [] };
+    const override = {
+      pointsAwarded: 1,
+      override: true,
+      gradedBy: 't1',
+      gradedAt: 1,
+    };
+
+    it.each([
+      ['a recorded maximum', { ...override, pointsMax: 1 }],
+      ['no recorded maximum', override],
+    ])(
+      'keeps a score with a full-credit override whose old points are unknown, %s',
+      async (_name, m1Grade) => {
+        respond('s1', grade(), {
+          ...published(4, 5),
+          grading: { w1: grade(), m1: m1Grade },
+        });
+        await syncTo(2, [essay(10), { ...fib, points: 6 }]);
+        expect(totalOf('s1')).toEqual([4, 5, 80]);
+        expect(responseOf('s1').grading).toMatchObject({
+          w1: { pointsAwarded: 7.5 },
+          m1: m1Grade,
+        });
+      }
+    );
+
+    it('still moves a score with no recorded maximum on a question that kept its points', async () => {
+      respond('s1', grade(), {
+        ...published(4, 5),
+        grading: { w1: grade(), m1: override },
+      });
+      await syncTo(2, [essay(10), fib]);
+      expect(totalOf('s1')).toEqual([8.5, 11, 77]);
+    });
+
+    it.each([
+      ['added', [essay(10), pick, extra]],
+      ['removed', [essay(10)]],
+    ])(
+      'leaves earlier attempts alone when a question was %s',
+      async (_name, questions) => {
+        respond('s1', grade(), { completedAttempts: 2 });
+        const copy = { n: 1, closed: true, grading: { w1: grade() } };
+        store.set(`${SESSION}/responses/s1/attempts/1`, copy);
+        await syncTo(2, questions);
+        expect(recompute).not.toHaveBeenCalled();
+        expect(store.get(`${SESSION}/responses/s1/attempts/1`)).toEqual(copy);
+      }
+    );
+
+    it('moves no published score twice when the points change again before a retry', async () => {
+      respond('s1', grade(), published(4, 5));
+      respond('s2', grade(), { ...published(4, 5), preSyncVersion: 1 });
+      failOnce.add(`${SESSION}/responses/s2`);
+      await expect(sync()).rejects.toThrow('offline');
+      version(3, 5);
+      await sync();
+      expect(totalOf('s1')).toEqual([4.75, 6, 79]);
+      expect(totalOf('s2')).toEqual([4.75, 6, 79]);
+    });
   });
 
   describe('earlier attempt scores', () => {
@@ -558,6 +719,22 @@ describe('syncing a quiz whose question points changed', () => {
       expect(store.get(`${SESSION}/responses/s1/attempts/1`)).toMatchObject({
         grading: { w1: unknown, 'w1::addendum': grade() },
       });
+    });
+
+    it('does not when an override may sit on points no one recorded', async () => {
+      respond('s1', grade(), {
+        completedAttempts: 2,
+        grading: {
+          w1: grade(),
+          m1: { pointsAwarded: 1, override: true, gradedBy: 't', gradedAt: 1 },
+        },
+      });
+      attempt('s1', grade());
+      await sync();
+      expect(recompute).not.toHaveBeenCalled();
+      version(3, 8);
+      await sync();
+      expect(recompute).toHaveBeenCalledWith('a1', ['w1']);
     });
 
     it("does not when a classmate's grade has no recorded maximum", async () => {

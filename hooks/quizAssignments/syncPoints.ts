@@ -70,13 +70,22 @@ export const syncedFromFields = (
 ): Partial<Pick<QuizAssignment, 'sync' | 'syncedPoints'>> =>
   sync ? { sync, ...assignedPoints(questions) } : {};
 
+interface PointsPlan {
+  points: SyncedPointsById;
+  previous: Record<string, number>;
+  moved: boolean;
+  removed: boolean;
+}
+
 export function planSyncedPoints(
   served: ServedQuestions,
   questions: readonly PointsQuestion[],
   recorded: unknown
-): { points: SyncedPointsById; moved: boolean } {
+): PointsPlan {
   const known = readSyncedPoints(recorded);
+  const assignedBefore = served.size > 0 || Object.keys(known).length > 0;
   const points: SyncedPointsById = {};
+  const previous: Record<string, number> = {};
   let moved = false;
   for (const q of questions) {
     const to = questionPoints(q.points);
@@ -85,8 +94,10 @@ export function planSyncedPoints(
     const servesPoints =
       isFreeResponseType(q.type) && !!shown && isFreeResponseType(shown.type);
     const old = servesPoints ? servedPoints(shown.points) : before?.to;
-    if (old !== undefined)
+    if (old !== undefined) {
       moved ||= servesPoints ? old !== servedPoints(to) : old !== to;
+      previous[q.id] = old;
+    }
     points[q.id] = {
       from: [
         ...new Set([
@@ -96,9 +107,21 @@ export function planSyncedPoints(
         ]),
       ],
       to,
+      ...(before?.added || (assignedBefore && !before && !shown)
+        ? { added: true }
+        : {}),
     };
   }
-  return { points, moved };
+  const assigned = [
+    ...served.keys(),
+    ...Object.keys(known).filter((id) => !known[id].added),
+  ];
+  return {
+    points,
+    previous,
+    moved,
+    removed: assigned.some((id) => !Object.hasOwn(points, id)),
+  };
 }
 
 function recordSyncedPoints(
@@ -112,9 +135,9 @@ function recordSyncedPoints(
     {
       ...(pendingSyncVersion === null ? {} : { pendingSyncVersion }),
       syncedPoints: Object.fromEntries(
-        Object.entries(points).map(([id, { from, to }]) => [
+        Object.entries(points).map(([id, { from, ...rest }]) => [
           id,
-          { from: arrayUnion(...from), to },
+          { ...rest, from: arrayUnion(...from) },
         ])
       ),
     },
@@ -168,7 +191,8 @@ const syncedPointsRescorer =
 
 function unscalableGrades(
   synced: SyncedPointsById,
-  questions: readonly QuizQuestion[]
+  questions: readonly QuizQuestion[],
+  mayHaveMoved: (questionId: string) => boolean = () => false
 ): (grading: QuizResponse['grading']) => boolean {
   const byId = new Map(questions.map((q) => [q.id, q]));
   return (grading) =>
@@ -184,8 +208,9 @@ function unscalableGrades(
         questionHasRecordingSlot(question);
       const replaced = replacedPoints(synced[id]);
       const { to } = synced[id];
-      if (!counts || replaced.length === 0 || grade.pointsMax === to)
-        return false;
+      if (!counts || grade.pointsMax === to) return false;
+      if (replaced.length === 0 && grade.pointsMax === undefined)
+        return mayHaveMoved(id);
       return (
         to <= 0 ||
         grade.pointsMax === undefined ||
@@ -207,41 +232,85 @@ async function anyAttemptMatches(
   return found.includes(true);
 }
 
+function quizzesBeforeSync(
+  quiz: QuizData,
+  synced: SyncedPointsById,
+  previous: Record<string, number>
+): QuizData[] {
+  const steps = Math.max(
+    0,
+    ...Object.values(synced).map(({ from }) => from.length)
+  );
+  const withPoints = (pointsOf: (id: string) => number | undefined) => ({
+    ...quiz,
+    questions: quiz.questions.map((q) => ({
+      ...q,
+      points: pointsOf(q.id) ?? q.points,
+    })),
+  });
+  return [
+    withPoints((id) => previous[id]),
+    ...Array.from({ length: steps }, (_, step) =>
+      withPoints((id) => {
+        const from = synced[id]?.from ?? [];
+        return from[Math.min(step, from.length - 1)];
+      })
+    ),
+  ];
+}
+
 async function finishSyncedPoints(opts: {
   assignmentRef: DocumentReference;
   sessionId: string;
   quiz: QuizData;
   sync: QuizAssignmentSyncLinkage;
-  moved: boolean;
+  plan: PointsPlan;
 }): Promise<void> {
-  const { assignmentRef, sessionId, quiz, sync, moved } = opts;
+  const { assignmentRef, sessionId, sync } = opts;
+  const { moved, previous, removed } = opts.plan;
   const synced = readSyncedPoints(
     (await getDoc(assignmentRef)).data()?.syncedPoints
   );
+  const quiz = {
+    ...opts.quiz,
+    questions: opts.quiz.questions.filter((q) => !synced[q.id]?.added),
+  };
+  const sameQuestions =
+    !removed && quiz.questions.length === opts.quiz.questions.length;
   const regrade = syncedPointsRescorer(synced);
   const unscalable = unscalableGrades(synced, quiz.questions);
+  const unsafeToRescore = unscalableGrades(
+    synced,
+    quiz.questions,
+    (id) => !Object.hasOwn(previous, id)
+  );
   const responses = await rescoreResponseGrades({
     sessionId,
     quiz,
     regrade,
     includes: ({ grading, score }) =>
       regrade(grading).length > 0 || (moved && typeof score === 'number'),
-    keepsScore: ({ grading }) => unscalable(grading),
+    pointsOnly: {
+      keepsScore: ({ grading }) => removed || unscalable(grading),
+      earlier: quizzesBeforeSync(quiz, synced, previous),
+    },
   });
   const retaken = retakenKeys(responses);
-  await rescoreEarlierAttemptGrades({
-    sessionId,
-    responseKeys: retaken,
-    regrade: (grading) => (unscalable(grading) ? [] : regrade(grading)),
-  });
+  if (sameQuestions)
+    await rescoreEarlierAttemptGrades({
+      sessionId,
+      responseKeys: retaken,
+      regrade: (grading) => (unscalable(grading) ? [] : regrade(grading)),
+    });
   const changedIds = Object.keys(synced).filter(
     (id) => replacedPoints(synced[id]).length > 0
   );
   if (
     moved &&
+    sameQuestions &&
     retaken.length > 0 &&
-    !responses.some(({ response }) => unscalable(response.grading)) &&
-    !(await anyAttemptMatches(sessionId, retaken, unscalable))
+    !responses.some(({ response }) => unsafeToRescore(response.grading)) &&
+    !(await anyAttemptMatches(sessionId, retaken, unsafeToRescore))
   )
     await recomputeQuizAttemptScores(sessionId, changedIds).catch(
       (err: unknown) =>
@@ -269,11 +338,12 @@ export function startPointsSync(
 ): { sync: QuizAssignmentSyncLinkage; finish: () => Promise<void> } {
   const { sessionId, assignment, previous, version, served, content } = opts;
   const sync = { groupId: previous.groupId, syncedVersion: version };
-  const { points, moved } = planSyncedPoints(
+  const plan = planSyncedPoints(
     served,
     content.questions,
     assignment.syncedPoints
   );
+  const { points } = plan;
   const rescales = Object.values(points).some(
     (p) => replacedPoints(p).length > 0
   );
@@ -293,7 +363,10 @@ export function startPointsSync(
           updatedAt: Date.now(),
         },
         sync,
-        moved: moved || assignment.pendingSyncVersion !== undefined,
+        plan: {
+          ...plan,
+          moved: plan.moved || assignment.pendingSyncVersion !== undefined,
+        },
       }),
   };
 }

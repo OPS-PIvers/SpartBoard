@@ -48,14 +48,33 @@ export interface KeyedResponse {
 
 type FieldUpdate = [string | FieldPath, unknown];
 
+function samePublishedScore(data: QuizResponse, graded: PublishGrade): boolean {
+  const { score, scorePoints } = data;
+  if (graded.score !== score) return false;
+  if (
+    scorePoints &&
+    (Math.abs((graded.points?.earned ?? NaN) - scorePoints.earned) > 1e-6 ||
+      Math.abs((graded.points?.possible ?? NaN) - scorePoints.possible) > 1e-6)
+  )
+    return false;
+  return (data.answers ?? []).every(
+    (a, i) =>
+      typeof a.isCorrect !== 'boolean' ||
+      graded.answers[i]?.isCorrect === a.isCorrect
+  );
+}
+
 export async function rescoreResponseGrades(opts: {
   sessionId: string;
   quiz: QuizData;
   regrade: GradeRescorer;
   includes: (response: QuizResponse) => boolean;
-  keepsScore?: (response: QuizResponse) => boolean;
+  pointsOnly?: {
+    keepsScore: (response: QuizResponse) => boolean;
+    earlier: readonly QuizData[];
+  };
 }): Promise<KeyedResponse[]> {
-  const { sessionId, regrade } = opts;
+  const { sessionId, regrade, pointsOnly } = opts;
   const sessionRef = doc(db, QUIZ_SESSIONS_COLLECTION, sessionId);
   const session = (await getDoc(sessionRef)).data() as QuizSession | undefined;
   if (!session) return [];
@@ -68,10 +87,19 @@ export async function rescoreResponseGrades(opts: {
       session.assignmentId ?? sessionId
     )
   );
-  const ctx = {
-    ...buildResponseGradingContext(opts.quiz, assignmentSnap.data()),
+  const contextOf = (quiz: QuizData) => ({
+    ...buildResponseGradingContext(quiz, assignmentSnap.data()),
     sections: session.sections?.length ? session.sections : undefined,
-  };
+  });
+  const ctx = contextOf(opts.quiz);
+  const earlier = pointsOnly?.earlier.map(contextOf) ?? [];
+  const mayRescore = (data: QuizResponse, key: string) =>
+    typeof data.score === 'number' &&
+    (!pointsOnly ||
+      (!pointsOnly.keepsScore(data) &&
+        earlier.some((was) =>
+          samePublishedScore(data, gradeResponseForPublish(data, was, key))
+        )));
   const responses = await getDocs(collection(sessionRef, RESPONSES_COLLECTION));
   const touched = responses.docs.filter((d) =>
     opts.includes(d.data() as QuizResponse)
@@ -96,7 +124,7 @@ export async function rescoreResponseGrades(opts: {
             : data;
           let rescored: PublishGrade | null = null;
           let written = next.answers;
-          if (typeof data.score === 'number' && !opts.keepsScore?.(data)) {
+          if (mayRescore(data, d.id)) {
             const graded = gradeResponseForPublish(next, ctx, d.id);
             if (graded.score !== null) {
               rescored = graded;
@@ -105,14 +133,16 @@ export async function rescoreResponseGrades(opts: {
               fields.push(
                 ...Object.entries({
                   ...publishScoreFields(graded),
-                  ...refreshedKeyFields(
-                    next,
-                    graded,
-                    opts.quiz,
-                    d.id,
-                    ctx,
-                    shown.classKey
-                  ),
+                  ...(pointsOnly
+                    ? {}
+                    : refreshedKeyFields(
+                        next,
+                        graded,
+                        opts.quiz,
+                        d.id,
+                        ctx,
+                        shown.classKey
+                      )),
                 })
               );
               const answers = verdictsPatch(data, graded, shown.verdicts);

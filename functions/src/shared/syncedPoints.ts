@@ -1,6 +1,7 @@
 export interface SyncedPoints {
   from: number[];
   to: number;
+  added?: boolean;
 }
 
 export type SyncedPointsById = Record<string, SyncedPoints>;
@@ -22,9 +23,13 @@ export function readSyncedPoints(raw: unknown): SyncedPointsById {
   if (typeof raw !== 'object' || raw === null) return out;
   for (const [id, value] of Object.entries(raw as Record<string, unknown>)) {
     if (typeof value !== 'object' || value === null) continue;
-    const { from, to } = value as { from?: unknown; to?: unknown };
+    const { from, to, added } = value as Record<string, unknown>;
     if (Array.isArray(from) && isPoints(to))
-      out[id] = { from: from.filter(isPoints), to };
+      out[id] = {
+        from: from.filter(isPoints),
+        to,
+        ...(added === true ? { added } : {}),
+      };
   }
   return out;
 }
