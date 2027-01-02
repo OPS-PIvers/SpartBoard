@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'fs';
 import { join, relative, resolve, dirname, sep } from 'path';
 import { fileURLToPath } from 'url';
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
+import { parseTypescript } from '@/scripts/parseTypescript';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BASELINE_PATH = join(
@@ -45,7 +46,7 @@ const attrText = (attr: ts.JsxAttribute): string | undefined => {
   if (
     ts.isJsxExpression(init) &&
     init.expression &&
-    ts.isStringLiteralLike(init.expression)
+    ts.isStringLiteralLikeNode(init.expression)
   )
     return init.expression.text;
   return undefined;
@@ -56,13 +57,7 @@ const scan = (): Baseline => {
   for (const abs of files()) {
     const src = readFileSync(abs, 'utf8');
     if (!src.includes('checkbox') && !src.includes('switch')) continue;
-    const sf = ts.createSourceFile(
-      abs,
-      src,
-      ts.ScriptTarget.Latest,
-      true,
-      ts.ScriptKind.TSX
-    );
+    const sf = parseTypescript(abs, src);
     const rel = toRel(abs);
     const visit = (node: ts.Node) => {
       if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
@@ -77,7 +72,7 @@ const scan = (): Baseline => {
         if (role && attrText(role) === 'switch')
           found.switch[rel] = (found.switch[rel] ?? 0) + 1;
       }
-      ts.forEachChild(node, visit);
+      node.forEachChild(visit);
     };
     visit(sf);
   }

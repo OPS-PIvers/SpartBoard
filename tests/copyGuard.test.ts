@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'fs';
 import { join, relative, resolve, dirname, sep } from 'path';
 import { fileURLToPath } from 'url';
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
+import { parseTypescript } from '@/scripts/parseTypescript';
 import {
   appNameProblem,
   appNameTexts,
@@ -69,14 +70,7 @@ const sourceFiles = (roots = SCAN_ROOTS): string[] => {
   return out;
 };
 
-const parse = (abs: string) =>
-  ts.createSourceFile(
-    abs,
-    readFileSync(abs, 'utf8'),
-    ts.ScriptTarget.Latest,
-    true,
-    abs.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS
-  );
+const parse = (abs: string) => parseTypescript(abs, readFileSync(abs, 'utf8'));
 
 const wordingViolations = (
   texts: (sf: ts.SourceFile) => string[],

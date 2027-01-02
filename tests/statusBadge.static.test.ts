@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'fs';
 import { join, relative, resolve, dirname, sep } from 'path';
 import { fileURLToPath } from 'url';
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
+import { parseTypescript } from '@/scripts/parseTypescript';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BASELINE_PATH = join(repoRoot, 'tests/fixtures/statusBadgeBaseline.json');
@@ -37,13 +38,7 @@ const files = (): string[] => {
 
 const countChips = (abs: string): number => {
   const text = readFileSync(abs, 'utf8');
-  const sf = ts.createSourceFile(
-    abs,
-    text,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TSX
-  );
+  const sf = parseTypescript(abs, text);
   const lines = text.split('\n');
   let n = 0;
   const visit = (node: ts.Node) => {
@@ -58,7 +53,7 @@ const countChips = (abs: string): number => {
       const near = `${lines[line - 1] ?? ''}${lines[line] ?? ''}`;
       if (looksLikeChip(node.text) && !/allow-chip:/.test(near)) n += 1;
     }
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(sf);
   return n;

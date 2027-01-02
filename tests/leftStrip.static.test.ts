@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
 import {
   expectShrinkingBaseline,
   isAllowed,
@@ -65,7 +65,7 @@ export const countStrips = (source: ts.SourceFile): number => {
         !isThinValue(node.initializer) &&
         !isCaret(node));
     if (hit && !isAllowed(node, ALLOW)) n += 1;
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(source);
   return n;

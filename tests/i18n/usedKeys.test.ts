@@ -1,6 +1,10 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
+import {
+  literalPropertyName,
+  parseTypescript,
+} from '@/scripts/parseTypescript';
 import { describe, expect, it } from 'vitest';
 import en from '@/locales/en.json';
 
@@ -39,11 +43,11 @@ const hasFallback = (argument: ts.Expression | undefined) => {
   if (!argument) return false;
   if (ts.isObjectLiteralExpression(argument)) {
     return argument.properties.some((property) =>
-      property.name?.getText().startsWith('defaultValue')
+      literalPropertyName(property)?.startsWith('defaultValue')
     );
   }
   return (
-    ts.isStringLiteralLike(argument) ||
+    ts.isStringLiteralLikeNode(argument) ||
     ts.isTemplateExpression(argument) ||
     ts.isBinaryExpression(argument) ||
     ts.isConditionalExpression(argument)
@@ -59,16 +63,16 @@ const requiredKeys = (file: string): string[] => {
       const [key, options] = node.arguments;
       if (
         key &&
-        ts.isStringLiteralLike(key) &&
+        ts.isStringLiteralLikeNode(key) &&
         /^[\w-]+(\.[\w-]+)+$/.test(key.text) &&
         !hasFallback(options)
       ) {
         keys.push(key.text);
       }
     }
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
-  visit(ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true));
+  visit(parseTypescript(file, text));
   return keys;
 };
 

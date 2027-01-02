@@ -10,7 +10,16 @@ import { tmpdir } from 'os';
 import { dirname, join, relative, resolve, sep } from 'path';
 import { fileURLToPath } from 'url';
 import { execFileSync, spawnSync } from 'child_process';
-import ts from 'typescript';
+import {
+  ModuleKind,
+  ModuleResolutionKind,
+  ScriptTarget,
+} from 'typescript/sync';
+import {
+  importedSpecifiers,
+  parseTypescript,
+  typescriptApi,
+} from '@/scripts/parseTypescript';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const affectedScript = resolve(
@@ -102,27 +111,27 @@ describe('affected-functions.mjs on the real functions codebase', () => {
       })
     ) as Record<string, string[]>;
     const missing: string[] = [];
+    const resolver = typescriptApi().createModuleResolver({
+      moduleResolution: ModuleResolutionKind.Bundler,
+      allowImportingTsExtensions: true,
+      resolveJsonModule: true,
+    });
     for (const file of files) {
       const abs = join(repoRoot, file);
-      const js = ts.transpileModule(readFileSync(abs, 'utf-8'), {
+      const js = typescriptApi().transpileModule(readFileSync(abs, 'utf-8'), {
         compilerOptions: {
-          module: ts.ModuleKind.CommonJS,
-          target: ts.ScriptTarget.ES2022,
+          module: ModuleKind.CommonJS,
+          target: ScriptTarget.ES2022,
           esModuleInterop: true,
         },
         fileName: abs,
       }).outputText;
-      const info = ts.preProcessFile(js, true, true);
-      for (const imp of info.importedFiles) {
-        if (!imp.fileName.startsWith('.')) continue;
-        const resolved = ts.resolveModuleName(
-          imp.fileName,
-          abs,
-          {
-            moduleResolution: ts.ModuleResolutionKind.Node10,
-            resolveJsonModule: true,
-          },
-          ts.sys
+      const specifiers = importedSpecifiers(parseTypescript(`${abs}.js`, js));
+      for (const specifier of specifiers) {
+        if (!specifier.startsWith('.')) continue;
+        const resolved = resolver.resolveModuleName(
+          specifier,
+          dirname(abs)
         ).resolvedModule;
         if (!resolved) continue;
         const target = relative(repoRoot, resolved.resolvedFileName)

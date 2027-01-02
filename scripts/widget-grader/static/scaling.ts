@@ -1,4 +1,4 @@
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
 import type { Level } from '../types.ts';
 import {
   importRecords,
@@ -65,7 +65,7 @@ export const classifyFixedClass = (token: string): string | null => {
 
 const isFixedInlineValue = (node: ts.Expression): boolean => {
   if (ts.isNumericLiteral(node)) return Number(node.text) > 0;
-  if (ts.isStringLiteralLike(node)) {
+  if (ts.isStringLiteralLikeNode(node)) {
     const parts = node.text.trim().split(/\s+/);
     return parts.every((p) => new RegExp(`^${NUM}(?:px|rem|em)$`).test(p));
   }
@@ -114,7 +114,7 @@ export function scanScaling(files: SourceFileText[]): ScalingScan {
     walk(sf, (n) => {
       if (
         ts.isPropertyAssignment(n) &&
-        (ts.isIdentifier(n.name) || ts.isStringLiteralLike(n.name)) &&
+        (ts.isIdentifier(n.name) || ts.isStringLiteralLikeNode(n.name)) &&
         INLINE_PROPS.test(n.name.text) &&
         isFixedInlineValue(n.initializer)
       ) {

@@ -2,7 +2,11 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'fs';
 import { join, relative, resolve, dirname, sep } from 'path';
 import { fileURLToPath } from 'url';
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
+import {
+  literalPropertyName,
+  parseTypescript,
+} from '@/scripts/parseTypescript';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SCAN_ROOTS = [
@@ -32,28 +36,25 @@ const lookup = (key: string): string | null => {
 
 export const ENDS_IN_ELLIPSIS = /(?:…|\.\.\.)\s*$/;
 
-const propName = (p: ts.ObjectLiteralElementLike): string | null =>
-  p.name && (ts.isIdentifier(p.name) || ts.isStringLiteral(p.name))
-    ? p.name.text
-    : null;
-
 const labelText = (init: ts.Expression): string | null => {
-  if (ts.isStringLiteralLike(init)) return init.text;
+  if (ts.isStringLiteralLikeNode(init)) return init.text;
   if (ts.isTemplateExpression(init)) return init.getText().slice(1, -1);
   if (
     ts.isCallExpression(init) &&
     ts.isIdentifier(init.expression) &&
     init.expression.text === 't' &&
     init.arguments[0] &&
-    ts.isStringLiteralLike(init.arguments[0])
+    ts.isStringLiteralLikeNode(init.arguments[0])
   ) {
     const found = lookup(init.arguments[0].text);
     if (found !== null) return found;
     const fallback = init.arguments[1];
-    if (fallback && ts.isStringLiteralLike(fallback)) return fallback.text;
+    if (fallback && ts.isStringLiteralLikeNode(fallback)) return fallback.text;
     if (fallback && ts.isObjectLiteralExpression(fallback)) {
       const dv = fallback.properties.find(
-        (p) => ts.isPropertyAssignment(p) && propName(p) === 'defaultValue'
+        (p) =>
+          ts.isPropertyAssignment(p) &&
+          literalPropertyName(p) === 'defaultValue'
       );
       if (dv && ts.isPropertyAssignment(dv)) return labelText(dv.initializer);
     }
@@ -65,17 +66,18 @@ export const ellipsisActionLabels = (sf: ts.SourceFile): string[] => {
   const out: string[] = [];
   const visit = (node: ts.Node) => {
     if (ts.isObjectLiteralExpression(node)) {
-      const names = node.properties.map(propName);
+      const names = node.properties.map(literalPropertyName);
       if (names.some((n) => n !== null && ACTION_PROPS.has(n))) {
         for (const p of node.properties) {
-          if (propName(p) !== 'label' || !ts.isPropertyAssignment(p)) continue;
+          if (literalPropertyName(p) !== 'label' || !ts.isPropertyAssignment(p))
+            continue;
           const text = labelText(p.initializer);
           if (text !== null && ENDS_IN_ELLIPSIS.test(text))
             out.push(text.trim());
         }
       }
     }
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(sf);
   return out;
@@ -96,14 +98,7 @@ const sourceFiles = (): string[] => {
   return out;
 };
 
-const parse = (code: string, name = 'x.tsx') =>
-  ts.createSourceFile(
-    name,
-    code,
-    ts.ScriptTarget.Latest,
-    true,
-    name.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS
-  );
+const parse = (code: string, name = 'x.tsx') => parseTypescript(name, code);
 
 describe('menu action labels', () => {
   const found = sourceFiles().flatMap((abs) =>

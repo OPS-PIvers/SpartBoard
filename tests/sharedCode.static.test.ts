@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join, posix, resolve } from 'node:path';
-import ts from 'typescript';
 import { expect, it } from 'vitest';
+import { importedSpecifiers, parseTypescript } from '@/scripts/parseTypescript';
 
 const root = resolve(__dirname, '..');
 const SHARED = 'functions/src/shared';
@@ -16,9 +16,9 @@ it('code shared with functions imports only its own folder', () => {
     .filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'));
   expect(files.length).toBeGreaterThan(30);
   const offenders = files.flatMap((file) =>
-    ts
-      .preProcessFile(readFileSync(join(root, file), 'utf8'))
-      .importedFiles.map((imported) => imported.fileName)
+    importedSpecifiers(
+      parseTypescript(file, readFileSync(join(root, file), 'utf8'))
+    )
       .filter(
         (spec) =>
           !spec.startsWith('.') ||

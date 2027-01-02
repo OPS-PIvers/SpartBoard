@@ -1,9 +1,10 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { inspect } from 'node:util';
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
+import { API } from 'typescript/sync';
 import axios, { AxiosError, AxiosHeaders } from 'axios';
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { safeErr } from './safeLog';
 import { scrubAxiosError } from './axiosErrorScrub';
 
@@ -119,6 +120,8 @@ describe('scrubAxiosError on a stream response', () => {
 });
 
 describe('log call sites', () => {
+  const typescript = new API();
+  afterAll(() => typescript.close());
   const RESULT_NAME = /^(?:r|res|result|stamp|\w*Result)$/;
 
   function sourceFiles(dir: string): string[] {
@@ -132,12 +135,7 @@ describe('log call sites', () => {
   }
 
   function bareErrorSites(fileName: string, text: string): number[] {
-    const sf = ts.createSourceFile(
-      fileName,
-      text,
-      ts.ScriptTarget.Latest,
-      true
-    );
+    const sf = typescript.createSourceFile(fileName, text).sourceFile;
     const caught = new Set<string>();
     const collect = (node: ts.Node) => {
       if (
@@ -160,7 +158,7 @@ describe('log call sites', () => {
           }
         }
       }
-      ts.forEachChild(node, collect);
+      node.forEachChild(collect);
     };
     collect(sf);
 
@@ -188,7 +186,7 @@ describe('log call sites', () => {
       }
       if (ts.isObjectLiteralExpression(e)) {
         return e.properties.some((p) => {
-          if (ts.isShorthandPropertyAssignment(p))
+          if (ts.isShorthandPropertyAssignment(p) && ts.isIdentifier(p.name))
             return caught.has(p.name.text);
           if (ts.isPropertyAssignment(p)) return isBare(p.initializer);
           return false;
@@ -208,7 +206,7 @@ describe('log call sites', () => {
       ) {
         lines.push(sf.getLineAndCharacterOfPosition(node.getStart()).line + 1);
       }
-      ts.forEachChild(node, visit);
+      node.forEachChild(visit);
     };
     visit(sf);
     return lines;
