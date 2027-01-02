@@ -1046,6 +1046,27 @@ describe('applyPaperNewerScanV1', () => {
     expect(stub.get(GRADE)).toEqual({ attempt: 1, updatedAt: NOW });
   });
 
+  it('carries the newer crop size onto the picture', async () => {
+    const store = newerSeed();
+    store[PRIV('q1')] = {
+      ...store[PRIV('q1')],
+      newerScan: {
+        scanId: 'scan2',
+        page: 1,
+        state: 'ink',
+        cropSize: { width: 1087, height: 260 },
+      },
+    };
+    const { deps, stub } = makeDeps(store, scan2Crop);
+    await handleApplyPaperNewerScan(deps, TEACHER, target);
+    const answers = stub.get(RESPONSE)?.answers as Array<StubData>;
+    expect((answers[1].artifacts as StubData[])[0]).toMatchObject({
+      id: 'hw_scan2_q1',
+      width: 1087,
+      height: 260,
+    });
+  });
+
   it('carries a fill-in-the-blank box blank count into the new job', async () => {
     const store = newerSeed();
     store[PRIV('q1')] = {

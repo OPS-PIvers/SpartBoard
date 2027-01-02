@@ -319,6 +319,13 @@ const ImageStimulus: React.FC<InnerProps> = ({
           ...(cqScaled ? { maxHeight: 'min(50vh, 60cqh)' } : undefined),
         }}
       >
+        {waiting && size && (
+          <div
+            data-testid="image-stimulus-reserved"
+            className={`shrink-0 ${fill ? 'm-auto' : 'mx-auto'}`}
+            style={size}
+          />
+        )}
         {!waiting && (
           <img
             key={`${retryNonce}-${attempt}`}
@@ -333,12 +340,10 @@ const ImageStimulus: React.FC<InnerProps> = ({
             style={
               size ?? (cqScaled ? { maxHeight: 'min(50vh, 60cqh)' } : undefined)
             }
-            onLoad={(e) =>
-              setNatural({
-                w: e.currentTarget.naturalWidth,
-                h: e.currentTarget.naturalHeight,
-              })
-            }
+            onLoad={(e) => {
+              const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+              if (w > 0 && h > 0) setNatural({ w, h });
+            }}
             onError={() => {
               const next = errors + 1;
               setErrors(next);

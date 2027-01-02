@@ -284,6 +284,26 @@ describe('kept pages: recording', () => {
     });
   });
 
+  it('records the size of a landscape page only', async () => {
+    const docs = baseDocs();
+    const batchPath = Object.keys(docs).find((k) =>
+      k.includes('paper_batches')
+    );
+    if (!batchPath) throw new Error('expected a batch');
+    docs[batchPath].pageMaps = [
+      { page: 1, orientation: 'landscape', items: [] },
+      { page: 2, items: [] },
+    ];
+    const { docs: after } = await importWith(docs, {
+      scanId: SCAN,
+      pages: [entry(1, 1), entry(1, 2)],
+    });
+    expect(after[RESP1].paperPages).toEqual([
+      { ...artifact(1), width: 1650, height: 1275 },
+      artifact(2),
+    ]);
+  });
+
   it('never records a page on a seat that collided', async () => {
     const docs = baseDocs();
     docs[RESP1] = { studentUid: 'device', submittedAt: 5, answers: [] };

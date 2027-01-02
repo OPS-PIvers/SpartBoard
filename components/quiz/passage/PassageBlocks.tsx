@@ -19,8 +19,8 @@ const PassageImage: React.FC<{
     <img
       src={src}
       alt={alt}
-      width={size?.width}
-      height={size?.height}
+      width={loading ? size?.width : undefined}
+      height={loading ? size?.height : undefined}
       draggable={false}
       onLoad={() => setSettledSrc(src)}
       onError={() => setSettledSrc(src)}

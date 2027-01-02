@@ -116,6 +116,8 @@ describe('passage pictures', () => {
     expect(img.getAttribute('width')).toBe('800');
     expect(img.getAttribute('height')).toBe('600');
     expect(img.className).not.toContain('min-h-40');
+    fireEvent.load(img);
+    expect(img.getAttribute('width')).toBeNull();
     sized.unmount();
     render(<StimulusRenderer stimulus={withImage({})} />);
     const old = screen.getByRole('img', { name: 'Chart' });

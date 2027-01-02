@@ -330,6 +330,19 @@ describe('applyStudentVersion', () => {
     ]);
   });
 
+  it('keeps the stored size of a student version picture', () => {
+    const picture = { id: 'v2', type: 'image' as const, url: 'https://x/a' };
+    expect(
+      sv.withStudentVersionStimuli([], {
+        qa: { text: 'x', stimuli: [{ ...picture, width: 800, height: 600 }] },
+        qb: { text: 'y', stimuli: [picture] },
+      })
+    ).toEqual([
+      { ...picture, label: '', width: 800, height: 600 },
+      { ...picture, label: '' },
+    ]);
+  });
+
   it('refuses fill in the blank wording with a different number of blanks', () => {
     const fib = { ...base, type: 'FIB' as const, text: 'A ___ b' };
     expect(

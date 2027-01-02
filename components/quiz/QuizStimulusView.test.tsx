@@ -374,6 +374,27 @@ describe('StimulusRenderer image retries', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  it('keeps the stored box while a picture waits to retry', () => {
+    vi.useFakeTimers();
+    const width = vi
+      .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
+      .mockReturnValue(400);
+    const { container } = render(
+      <StimulusRenderer stimulus={{ ...image, width: 1600, height: 800 }} />
+    );
+    fireEvent.error(img(container) as HTMLImageElement);
+    expect(img(container)).toBeNull();
+    const held = screen.getByTestId('image-stimulus-reserved');
+    expect(held.style.width).toBe('400px');
+    expect(held.style.height).toBe('200px');
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(img(container)).not.toBeNull();
+    expect(screen.queryByTestId('image-stimulus-reserved')).toBeNull();
+    width.mockRestore();
+  });
+
   it('stops retrying once the picture loads', () => {
     vi.useFakeTimers();
     const onLoadError = vi.fn();
