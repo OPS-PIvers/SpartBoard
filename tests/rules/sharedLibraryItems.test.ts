@@ -104,3 +104,50 @@ describe('shared_library_items list, edit and delete', () => {
     await assertSucceeds(deleteDoc(doc(author(), `${COLL}/existing`)));
   });
 });
+
+describe('shared_library_items delete by an admin', () => {
+  const HAND_MADE = 'site-admin@orono.k12.mn.us';
+  const DOMAIN = 'domain-admin@orono.k12.mn.us';
+  const LAKEVIEW = 'domain-admin@lakeview.k12.mn.us';
+  const lakeviewAdmin = () =>
+    as('uid-lakeview-admin', { ...google(LAKEVIEW), orgId: 'lakeview' });
+
+  beforeAll(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, `admins/${HAND_MADE}`), { email: HAND_MADE });
+      for (const [email, orgId] of [
+        [DOMAIN, 'orono'],
+        [LAKEVIEW, 'lakeview'],
+      ])
+        await setDoc(doc(db, `admins/${email}`), {
+          source: 'organizationMembersSync',
+          orgId,
+          roleId: 'domain_admin',
+        });
+      for (const id of ['by-site', 'by-domain', 'kept'])
+        await setDoc(doc(db, `${COLL}/${id}`), share());
+      await setDoc(doc(db, `${COLL}/lakeview`), share({ orgId: 'lakeview' }));
+    });
+  });
+
+  it("lets an admin delete a teacher's link", async () => {
+    await assertSucceeds(
+      deleteDoc(doc(as('uid-site', google(HAND_MADE)), `${COLL}/by-site`))
+    );
+    await assertSucceeds(
+      deleteDoc(doc(as('uid-domain', google(DOMAIN)), `${COLL}/by-domain`))
+    );
+  });
+
+  it("keeps a synced admin inside their district and a teacher off another's link", async () => {
+    await assertFails(deleteDoc(doc(lakeviewAdmin(), `${COLL}/kept`)));
+    await assertFails(
+      deleteDoc(doc(as('uid-domain', google(DOMAIN)), `${COLL}/lakeview`))
+    );
+    await assertFails(deleteDoc(doc(colleague(), `${COLL}/kept`)));
+    await assertSucceeds(
+      deleteDoc(doc(as('uid-site', google(HAND_MADE)), `${COLL}/lakeview`))
+    );
+  });
+});

@@ -4,7 +4,14 @@ import {
   assertFails,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { deleteDoc, doc, getDoc, setDoc } from 'firebase/firestore';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  setDoc,
+} from 'firebase/firestore';
 import { startFirestoreRulesEnv } from './firestoreRulesEnv';
 
 const BUILDING_ADMIN_EMAIL = 'principal@school.edu';
@@ -171,6 +178,24 @@ describe('reads after the match split', () => {
     for (const path of [...PROTECTED_DOCS, 'admin_settings/view_as/x/y']) {
       await assertSucceeds(getDoc(doc(asBuildingAdmin(), path)));
       await assertSucceeds(getDoc(doc(asDomainAdmin(), path)));
+    }
+  });
+
+  it('refuses every admin a list of the whole collection', async () => {
+    for (const db of [asBuildingAdmin(), asDomainAdmin(), asMemberSuper()]) {
+      await assertFails(getDocs(collection(db, 'admin_settings')));
+    }
+  });
+
+  it('lets any admin list a subcollection under a settings doc, and no teacher', async () => {
+    for (const path of [
+      'admin_settings/view_as/x',
+      'admin_settings/app_settings/history',
+    ]) {
+      for (const db of [asBuildingAdmin(), asDomainAdmin(), asMemberSuper()]) {
+        await assertSucceeds(getDocs(collection(db, path)));
+      }
+      await assertFails(getDocs(collection(asTeacher(), path)));
     }
   });
 

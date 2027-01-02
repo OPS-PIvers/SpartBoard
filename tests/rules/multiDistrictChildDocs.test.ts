@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   assertFails,
   assertSucceeds,
@@ -9,8 +9,10 @@ import {
   doc,
   getDoc,
   getDocs,
+  query,
   setDoc,
   updateDoc,
+  where,
   type Firestore,
 } from 'firebase/firestore';
 import { startFirestoreRulesEnv } from './firestoreRulesEnv';
@@ -224,6 +226,32 @@ describe('pin_index reads its district from districtId, not the ClassLink orgId'
   });
   it("a super admin reads lakeview's", async () => {
     await assertSucceeds(getDoc(doc(asSuperAdmin(), pin('lakeview'))));
+  });
+});
+
+describe("an Orono admin lists a roster's pin_index", () => {
+  const dir = (db: Firestore, d: District) =>
+    collection(db, `users/${teacherOf(d)}/rosters/roster-1/pin_index`);
+  const inDistrict = (db: Firestore, d: District) =>
+    query(dir(db, d), where('districtId', '==', d));
+
+  it('refuses a domain admin a list with no districtId filter', async () => {
+    await assertFails(getDocs(dir(asOronoAdmin(), 'orono')));
+    await assertFails(getDocs(dir(asOronoAdmin(), 'lakeview')));
+  });
+  it('allows a districtId filter on Orono, which matches none of its unstamped docs', async () => {
+    const found = await assertSucceeds(
+      getDocs(inDistrict(asOronoAdmin(), 'orono'))
+    );
+    expect(found.size).toBe(0);
+  });
+  it('refuses a districtId filter on another district', async () => {
+    await assertFails(getDocs(inDistrict(asOronoAdmin(), 'lakeview')));
+  });
+  it('lets a hand-made admin list with or without the filter', async () => {
+    await assertSucceeds(getDocs(dir(asSuperAdmin(), 'orono')));
+    await assertSucceeds(getDocs(dir(asSuperAdmin(), 'lakeview')));
+    await assertSucceeds(getDocs(inDistrict(asSuperAdmin(), 'lakeview')));
   });
 });
 
