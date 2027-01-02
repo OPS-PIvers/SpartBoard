@@ -2,6 +2,7 @@ export interface SyncedPoints {
   version: number;
   at: number;
   points: Record<string, number>;
+  moved?: string[];
 }
 
 const isNumber = (n: unknown): n is number =>

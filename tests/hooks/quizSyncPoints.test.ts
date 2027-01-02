@@ -499,6 +499,21 @@ describe('published scores after a sync', () => {
     expect(totalOf('s1')).toEqual([5, 5, 100]);
   });
 
+  it('follows a corrected answer for a scanned grade whose question kept its points', async () => {
+    respond(
+      's1',
+      { pointsAwarded: 4, gradedBy: 't1', gradedAt: 1 },
+      published(5, 5)
+    );
+    group(2, [essay(4, { text: 'Explain it.' }), pick()]);
+    saveFile('library', [
+      essay(4),
+      pick(1, { correctAnswer: 'b', incorrectAnswers: ['a'] }),
+    ]);
+    await sync();
+    expect(totalOf('s1')).toEqual([4, 5, 80]);
+  });
+
   it('leaves published scores alone when no points moved', async () => {
     classOf();
     group(2, [essay(4, { text: 'Explain it.' }), pick()]);

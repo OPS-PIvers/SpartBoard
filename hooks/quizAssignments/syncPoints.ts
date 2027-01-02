@@ -20,11 +20,13 @@ import {
   hasEarlierAttempts,
   type QuizAttemptCopy,
 } from '@/hooks/useQuizResponseAttempts';
-import type {
-  QuizQuestion,
-  QuizResponse,
-  QuizSession,
-  WrittenAnswerGrade,
+import {
+  isFreeResponseType,
+  type QuizPublicQuestion,
+  type QuizQuestion,
+  type QuizResponse,
+  type QuizSession,
+  type WrittenAnswerGrade,
 } from '@/types';
 import { mapWithConcurrency } from '@/utils/mapWithConcurrency';
 import { questionIdOfGradingKey } from '@/utils/mediaGrading';
@@ -40,13 +42,30 @@ import { applyGradeWrite } from './writers';
 export const pointsOfSync = (
   version: number,
   at: number,
-  questions: readonly Pick<QuizQuestion, 'id' | 'points'>[]
+  questions: readonly Pick<QuizQuestion, 'id' | 'points'>[],
+  served: ReadonlyMap<string, Pick<QuizPublicQuestion, 'type' | 'points'>>,
+  last: SyncedPoints | undefined
 ): SyncedPoints => ({
   version,
   at,
   points: Object.fromEntries(
     questions.map((q) => [q.id, questionPoints(q.points)])
   ),
+  moved: [
+    ...new Set([
+      ...(last?.moved ?? []),
+      ...questions
+        .filter((q) => {
+          const before = served.get(q.id);
+          if (!before) return false;
+          const old = isFreeResponseType(before.type)
+            ? questionPoints(before.points)
+            : last?.points[q.id];
+          return old !== questionPoints(q.points);
+        })
+        .map((q) => q.id),
+    ]),
+  ],
 });
 
 export function scaleGradeTo(

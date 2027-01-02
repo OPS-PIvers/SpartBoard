@@ -2080,7 +2080,9 @@ export const useQuizAssignments = (
       const syncedPoints = syncPoints.pointsOfSync(
         canonical.version,
         now,
-        canonicalQuestions
+        canonicalQuestions,
+        previousById,
+        assignment.syncedPoints
       );
       const responsesToTag =
         assignment.syncedPoints?.version === canonical.version

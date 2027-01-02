@@ -18,7 +18,10 @@ import {
   type QuizScoreVisibility,
   type QuizSessionOptions,
 } from '@/types';
-import { questionPoints } from '@/functions/src/shared/syncedPoints';
+import {
+  questionPoints,
+  type SyncedPoints,
+} from '@/functions/src/shared/syncedPoints';
 import {
   questionHasRecordingSlot,
   questionIdOfGradingKey,
@@ -145,7 +148,8 @@ export async function syncPublishedResponses<T extends object>(
 
 function gradesFitPoints(
   quizData: QuizData,
-  { grading }: QuizResponse
+  { grading }: QuizResponse,
+  moved: readonly string[]
 ): boolean {
   const byId = new Map(quizData.questions.map((q) => [q.id, q]));
   return Object.entries(grading ?? {}).every(([key, grade]) => {
@@ -157,7 +161,9 @@ function gradesFitPoints(
       question.type === 'FIB' ||
       questionHasRecordingSlot(question);
     if (!counts) return true;
-    return grade.pointsMax === questionPoints(question.points);
+    return grade.pointsMax === undefined
+      ? !moved.includes(question.id)
+      : grade.pointsMax === questionPoints(question.points);
   });
 }
 
@@ -181,6 +187,7 @@ export async function loadPublishedPatcher(
     readPublishSession(assignmentId),
   ]);
   const assignment = assignmentSnap.data();
+  const record = assignment?.syncedPoints as SyncedPoints | undefined;
   const visibility = assignment?.scoreVisibility as
     QuizScoreVisibility | undefined;
   if (!assignment || !visibility || visibility === 'none') return null;
@@ -214,7 +221,7 @@ export async function loadPublishedPatcher(
         }
       : {}),
     patch: (data, key, live = session) => {
-      if (assignment.syncedPoints && !gradesFitPoints(quizData, data))
+      if (record && !gradesFitPoints(quizData, data, record.moved ?? []))
         return {};
       const { patch } = write(data, key, live as AnswerHoldSession);
       if (
