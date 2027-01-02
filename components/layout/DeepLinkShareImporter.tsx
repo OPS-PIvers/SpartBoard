@@ -34,6 +34,10 @@ import {
   importSharedVideoActivity,
   SHARED_LIBRARY_ITEMS_COLLECTION,
 } from '@/utils/libraryItemShare';
+import {
+  importSharedQuestionBank,
+  SHARED_QUESTION_BANKS_COLLECTION,
+} from '@/utils/questionBankLink';
 import type { LibraryShareLink } from '@/utils/shareRoutes';
 import {
   importFolderLink,
@@ -279,19 +283,21 @@ export const DeepLinkShareImporter: React.FC = () => {
 
   const runItemImport = React.useCallback(
     (
-      library: 'videoActivity' | 'flashcards',
+      library: 'videoActivity' | 'flashcards' | 'questionBank',
       kindLabel: string,
       shareId: string
     ) => {
       if (!user) return;
-      const imported =
-        library === 'videoActivity'
-          ? importSharedVideoActivity(shareId, saveVideoActivity)
-          : importSharedFlashcardSet(user.uid, shareId);
-      void imported
+      const importers = {
+        videoActivity: () =>
+          importSharedVideoActivity(shareId, saveVideoActivity),
+        flashcards: () => importSharedFlashcardSet(user.uid, shareId),
+        questionBank: () => importSharedQuestionBank(shareId, saveBank),
+      };
+      void importers[library]()
         .then(({ title }) => {
           addToast(`"${title}" added to your library`, 'success');
-          openLibraryItems(library);
+          openLibraryItems(library === 'questionBank' ? 'quiz' : library);
         })
         .catch((err: unknown) => {
           logError('DeepLinkShareImporter.importSharedItem', err, {
@@ -307,7 +313,7 @@ export const DeepLinkShareImporter: React.FC = () => {
           );
         });
     },
-    [user, saveVideoActivity, addToast, openLibraryItems]
+    [user, saveBank, saveVideoActivity, addToast, openLibraryItems]
   );
 
   const runFolderImport = React.useCallback(
@@ -331,7 +337,9 @@ export const DeepLinkShareImporter: React.FC = () => {
           const { added, failed } = await importFolderLink(
             uid,
             shared,
-            importers[shared.library]
+            importers[shared.library],
+            async (id) =>
+              (await importSharedQuestionBank(id, saveBank, savedBanks)).id
           );
           const total = added + failed.length;
           if (failed.length > 0) {
@@ -635,6 +643,14 @@ export const DeepLinkShareImporter: React.FC = () => {
           SHARED_LIBRARY_ITEMS_COLLECTION,
           shareId,
           () => runItemImport('flashcards', 'flashcard set', shareId)
+        );
+        return;
+      case 'questionBank':
+        requestConfirm(
+          'question bank',
+          SHARED_QUESTION_BANKS_COLLECTION,
+          shareId,
+          () => runItemImport('questionBank', 'question bank', shareId)
         );
         return;
       case 'folder':

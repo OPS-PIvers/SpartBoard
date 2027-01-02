@@ -152,7 +152,7 @@ describe('publishFolderLink', () => {
   });
 });
 
-describe('publishFolderLink unlinked items', () => {
+describe('publishFolderLink question banks', () => {
   it('names the banks no shared item carries', async () => {
     addDoc.mockResolvedValue({ id: 'link1' });
     const result = await publishFolderLink(
@@ -160,7 +160,7 @@ describe('publishFolderLink unlinked items', () => {
       {
         library: 'quiz',
         items: [{ id: 'q1', title: 'One', folderId: 'a' }],
-        unlinked: [
+        banks: [
           { id: 'drawn', title: 'Drawn bank', folderId: 'a' },
           { id: 'loose', title: 'Loose bank', folderId: 'a1' },
           { id: 'other', title: 'Other bank', folderId: 'b' },
@@ -175,6 +175,64 @@ describe('publishFolderLink unlinked items', () => {
     );
     expect(result.skipped).toEqual(['Loose bank']);
   });
+
+  const withBanks = (
+    shareBank: FolderLinkAdapter['shareBank'],
+    items: FolderLinkAdapter['items'] = [
+      { id: 'q1', title: 'One', folderId: 'a' },
+    ]
+  ): FolderLinkAdapter => ({
+    library: 'quiz',
+    items,
+    banks: [
+      { id: 'drawn', title: 'Drawn bank', folderId: 'a' },
+      { id: 'loose', title: 'Loose bank', folderId: 'a1' },
+      { id: 'other', title: 'Other bank', folderId: 'b' },
+    ],
+    shareBank,
+    shareOne: (_id, carried) => {
+      carried.add('drawn');
+      return Promise.resolve('s');
+    },
+  });
+
+  it('carries the banks in the folder beside the quizzes', async () => {
+    addDoc.mockResolvedValue({ id: 'link1' });
+    const result = await publishFolderLink(
+      'me',
+      withBanks((id) => Promise.resolve(`bank-${id}`)),
+      folders[0],
+      folders
+    );
+    expect(result).toMatchObject({ shared: 3, failed: [], skipped: [] });
+    expect((addDoc.mock.calls[0][1] as SharedFolder).items).toEqual([
+      { shareId: 's', folderId: 'a', title: 'One' },
+      { bankShareId: 'bank-drawn', folderId: 'a', title: 'Drawn bank' },
+      { bankShareId: 'bank-loose', folderId: 'a1', title: 'Loose bank' },
+    ]);
+  });
+
+  it('names a bank that could not be shared unless a quiz carries it', async () => {
+    addDoc.mockResolvedValue({ id: 'link1' });
+    const result = await publishFolderLink(
+      'me',
+      withBanks(() => Promise.reject(new Error('x'))),
+      folders[0],
+      folders
+    );
+    expect(result.failed).toEqual(['Loose bank']);
+  });
+
+  it('shares a folder that holds only banks', async () => {
+    addDoc.mockResolvedValue({ id: 'link1' });
+    const result = await publishFolderLink(
+      'me',
+      withBanks((id) => Promise.resolve(id), []),
+      folders[1],
+      folders
+    );
+    expect(result.shared).toBe(1);
+  });
 });
 
 describe('readFolderLink', () => {
@@ -186,6 +244,28 @@ describe('readFolderLink', () => {
       data: () => ({ library: 'rubric', title: 'T', folders: [], items: [] }),
     });
     await expect(readFolderLink('x')).rejects.toThrow('incomplete');
+  });
+
+  it('keeps quizzes and banks and drops malformed items', async () => {
+    const items = [
+      { shareId: 's1', folderId: 'a', title: 'One' },
+      { bankShareId: 'b1', folderId: 'a', title: 'Bank' },
+    ];
+    getDoc.mockResolvedValueOnce({
+      exists: () => true,
+      data: () => ({
+        library: 'quiz',
+        title: 'T',
+        folders: [],
+        items: [
+          ...items,
+          { bankShareId: 3, folderId: 'a' },
+          { folderId: 'a' },
+          null,
+        ],
+      }),
+    });
+    expect((await readFolderLink('x')).items).toEqual(items);
   });
 });
 
@@ -210,7 +290,7 @@ describe('importFolderLink', () => {
     const importOne = vi.fn((id: string) =>
       id === 's2' ? Promise.reject(new Error('x')) : Promise.resolve('app1')
     );
-    const result = await importFolderLink('me', shared, importOne);
+    const result = await importFolderLink('me', shared, importOne, vi.fn());
     expect(addDoc.mock.calls.map((c) => c[0] as string)).toEqual([
       'users/me/miniapp_folders',
       'users/me/miniapp_folders',
@@ -238,8 +318,44 @@ describe('importFolderLink', () => {
         originalAuthor: 'them',
         sharedAt: 1,
       },
-      () => Promise.resolve('quiz1')
+      () => Promise.resolve('quiz1'),
+      vi.fn()
     );
     expect(result).toEqual({ added: 1, failed: [] });
+  });
+
+  it('imports banks before quizzes and files them in the matching folder', async () => {
+    let n = 0;
+    addDoc.mockImplementation(() => Promise.resolve({ id: `new${++n}` }));
+    const order: string[] = [];
+    const importer = (id: string) => {
+      order.push(id);
+      return Promise.resolve(`${id}-copy`);
+    };
+    const result = await importFolderLink(
+      'me',
+      {
+        library: 'quiz',
+        title: 'Unit',
+        folders: [
+          { id: 'a', name: 'Unit', parentId: null },
+          { id: 'a1', name: 'Week 1', parentId: 'a' },
+        ],
+        items: [
+          { shareId: 'quiz', folderId: 'a', title: 'One' },
+          { bankShareId: 'bank', folderId: 'a1', title: 'Bank' },
+        ],
+        originalAuthor: 'them',
+        sharedAt: 1,
+      },
+      importer,
+      importer
+    );
+    expect(order).toEqual(['bank', 'quiz']);
+    expect(updateDoc.mock.calls).toEqual([
+      ['users/me/question_banks/bank-copy', { libraryFolderId: 'new2' }],
+      ['users/me/quizzes/quiz-copy', { folderId: 'new1' }],
+    ]);
+    expect(result).toEqual({ added: 2, failed: [] });
   });
 });

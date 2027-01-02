@@ -264,5 +264,6 @@ export type GlobalFeature =
   | 'quiz-skip-students'
   | 'flashcard-matching'
   | 'library-copy-links'
+  | 'question-bank-links'
   | 'starter-board'
   | 'toolbar-auto-fade';

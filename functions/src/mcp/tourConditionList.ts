@@ -134,6 +134,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'professional-learning',
   'prompt-live-italic',
   'question-bank-ai',
+  'question-bank-links',
   'quiz',
   'quiz-blank-types',
   'quiz-calculator-stimulus',

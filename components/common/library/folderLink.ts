@@ -36,11 +36,21 @@ export interface SharedFolderItem {
   title: string;
 }
 
+export interface SharedFolderBank {
+  bankShareId: string;
+  folderId: string;
+  title: string;
+}
+
+const isSharedBank = (
+  item: SharedFolderItem | SharedFolderBank
+): item is SharedFolderBank => 'bankShareId' in item;
+
 export interface SharedFolder {
   library: FolderLinkLibrary;
   title: string;
   folders: SharedFolderNode[];
-  items: SharedFolderItem[];
+  items: (SharedFolderItem | SharedFolderBank)[];
   originalAuthor: string;
   sharedAt: number;
 }
@@ -48,7 +58,8 @@ export interface SharedFolder {
 export interface FolderLinkAdapter {
   library: FolderLinkLibrary;
   items: FolderShareItem[];
-  unlinked?: FolderShareItem[];
+  banks?: FolderShareItem[];
+  shareBank?: (bankId: string) => Promise<string>;
   shareOne: (itemId: string, carried: Set<string>) => Promise<string>;
 }
 
@@ -109,8 +120,15 @@ export async function publishFolderLink(
 }> {
   const tree = folderSubtree(root, folders);
   const inFolder = itemsInFolderTree(root.id, folders, adapter.items);
-  if (inFolder.length === 0) throw new Error('This folder is empty.');
-  if (inFolder.length > FOLDER_LINK_MAX_ITEMS) {
+  const banksInFolder = itemsInFolderTree(
+    root.id,
+    folders,
+    adapter.banks ?? []
+  );
+  const { shareBank } = adapter;
+  const count = inFolder.length + (shareBank ? banksInFolder.length : 0);
+  if (count === 0) throw new Error('This folder is empty.');
+  if (count > FOLDER_LINK_MAX_ITEMS) {
     throw new Error(
       `A folder link holds up to ${FOLDER_LINK_MAX_ITEMS} items. Share a smaller folder.`
     );
@@ -120,7 +138,7 @@ export async function publishFolderLink(
       `A folder link holds up to ${FOLDER_LINK_MAX_FOLDERS} folders. Share a smaller folder.`
     );
   }
-  const items: SharedFolderItem[] = [];
+  const items: SharedFolder['items'] = [];
   const failed: string[] = [];
   const carried = new Set<string>();
   for (const item of inFolder) {
@@ -134,6 +152,19 @@ export async function publishFolderLink(
     } catch (err) {
       failed.push(item.title || 'Untitled');
       console.warn('[folderLink] item share failed', item.id, err);
+    }
+  }
+  for (const bank of banksInFolder) {
+    if (!shareBank) break;
+    try {
+      items.push({
+        bankShareId: await shareBank(bank.id),
+        folderId: bank.folderId ?? root.id,
+        title: bank.title,
+      });
+    } catch (err) {
+      if (!carried.has(bank.id)) failed.push(bank.title || 'Untitled');
+      console.warn('[folderLink] bank share failed', bank.id, err);
     }
   }
   if (items.length === 0) {
@@ -155,9 +186,11 @@ export async function publishFolderLink(
     url: `${window.location.origin}${librarySharePath('folder', ref.id)}`,
     shared: items.length,
     failed,
-    skipped: itemsInFolderTree(root.id, folders, adapter.unlinked ?? [])
-      .filter((i) => !carried.has(i.id))
-      .map((i) => i.title || 'Untitled'),
+    skipped: shareBank
+      ? []
+      : banksInFolder
+          .filter((i) => !carried.has(i.id))
+          .map((i) => i.title || 'Untitled'),
   };
 }
 
@@ -181,8 +214,9 @@ export async function readFolderLink(shareId: string): Promise<SharedFolder> {
         typeof f?.id === 'string' && typeof f.name === 'string'
     ),
     items: data.items.filter(
-      (i): i is SharedFolderItem =>
-        typeof i?.shareId === 'string' && typeof i.folderId === 'string'
+      (i) =>
+        typeof i?.folderId === 'string' &&
+        typeof (isSharedBank(i) ? i.bankShareId : i.shareId) === 'string'
     ),
     originalAuthor:
       typeof data.originalAuthor === 'string' ? data.originalAuthor : '',
@@ -217,7 +251,8 @@ export function parentsFirst(nodes: SharedFolderNode[]): SharedFolderNode[] {
 export async function importFolderLink(
   uid: string,
   shared: SharedFolder,
-  importOne: (shareId: string) => Promise<string>
+  importOne: (shareId: string) => Promise<string>,
+  importBank: (bankShareId: string) => Promise<string>
 ): Promise<{ added: number; failed: string[] }> {
   const widget = FOLDER_WIDGET[shared.library];
   const folderColl = collection(db, 'users', uid, folderCollectionName(widget));
@@ -237,23 +272,34 @@ export async function importFolderLink(
   }
   const rootId = nodes[0] ? newId.get(nodes[0].id) : undefined;
   const itemColl = itemCollectionName(widget);
+  const bankColl = itemCollectionName('question_bank');
+  const banksFirst = [
+    ...shared.items.filter(isSharedBank),
+    ...shared.items.filter((item) => !isSharedBank(item)),
+  ];
   let added = 0;
   const failed: string[] = [];
-  for (const item of shared.items) {
+  for (const item of banksFirst) {
     let itemId: string;
     try {
-      itemId = await importOne(item.shareId);
+      itemId = isSharedBank(item)
+        ? await importBank(item.bankShareId)
+        : await importOne(item.shareId);
     } catch (err) {
       failed.push(item.title || 'Untitled');
-      console.warn('[folderLink] item import failed', item.shareId, err);
+      console.warn('[folderLink] item import failed', item, err);
       continue;
     }
     added++;
     try {
       const folderId = newId.get(item.folderId) ?? rootId ?? null;
-      await updateDoc(doc(db, 'users', uid, itemColl, itemId), { folderId });
+      await (isSharedBank(item)
+        ? updateDoc(doc(db, 'users', uid, bankColl, itemId), {
+            libraryFolderId: folderId,
+          })
+        : updateDoc(doc(db, 'users', uid, itemColl, itemId), { folderId }));
     } catch (err) {
-      console.warn('[folderLink] item filing failed', item.shareId, err);
+      console.warn('[folderLink] item filing failed', item, err);
     }
   }
   return { added, failed };

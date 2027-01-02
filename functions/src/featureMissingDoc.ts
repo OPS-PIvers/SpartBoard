@@ -134,6 +134,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'schoology-unopened-scores',
   'flashcard-matching',
   'library-copy-links',
+  'question-bank-links',
   'starter-board',
   'toolbar-auto-fade',
   'note-auto-text',

@@ -129,6 +129,7 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
   folderDeleteActions,
   onReorderBanks,
   onShareBankWithPlc,
+  bankCopyLink,
   onBulkShareBanksWithPlc,
   onUnshareBankFromPlc,
   onPreviewBank,
@@ -142,6 +143,7 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
     onDuplicateBank,
     onDeleteBank,
     onShareBankWithPlc,
+    bankCopyLink,
     onUnshareBankFromPlc,
   });
 

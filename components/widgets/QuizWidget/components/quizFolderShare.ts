@@ -13,6 +13,7 @@ import {
 } from '@/components/common/library/freshSync';
 import { loadPlcEntries } from '@/hooks/usePlcLibraryEntries';
 import { useLibraryFolderShare } from '@/components/common/library/useLibraryFolderShare';
+import type { LibraryCopyLink } from '@/utils/libraryCopyLink';
 import type { UseFoldersResult } from '@/hooks/useFolderTree';
 import {
   shareIdFromUrl,
@@ -26,6 +27,7 @@ export interface QuizFolderShare {
     plcId: string,
     ownBanks?: readonly QuestionBankMetadata[]
   ) => Promise<void>;
+  bankCopyLink?: LibraryCopyLink<QuestionBankMetadata>;
   shareLink?: (meta: QuizMetadata, carried: Set<string>) => Promise<string>;
   shareBank: (
     meta: QuestionBankMetadata,
@@ -147,10 +149,12 @@ export function useQuizFolderShare(
   const adapter = useQuizFolderPlcAdapter({ ...opts, share });
   const { quizzes, isDistrictCopy, banks, bankFolderOf } = opts;
   const shareLink = share?.shareLink;
+  const bankCopyLink = share?.bankCopyLink;
   const link = useMemo<FolderLinkAdapter | undefined>(() => {
     if (!shareLink) return undefined;
     const own = quizzes.filter((q) => !isDistrictCopy?.(q));
     const byId = new Map(own.map((q) => [q.id, q]));
+    const bankById = new Map(banks.map((b) => [b.id, b]));
     return {
       library: 'quiz',
       items: own.map((q) => ({
@@ -158,7 +162,7 @@ export function useQuizFolderShare(
         title: q.title,
         folderId: q.folderId ?? null,
       })),
-      unlinked: banks.map((b) => ({
+      banks: banks.map((b) => ({
         id: b.id,
         title: b.title,
         folderId: bankFolderOf(b),
@@ -168,8 +172,17 @@ export function useQuizFolderShare(
         if (!quiz) throw new Error('Quiz not found.');
         return shareIdFromUrl(await shareLink(quiz, carried));
       },
+      ...(bankCopyLink
+        ? {
+            shareBank: async (id: string) => {
+              const bank = bankById.get(id);
+              if (!bank) throw new Error('Question bank not found.');
+              return shareIdFromUrl(await bankCopyLink.create(bank));
+            },
+          }
+        : {}),
     };
-  }, [shareLink, quizzes, isDistrictCopy, banks, bankFolderOf]);
+  }, [shareLink, bankCopyLink, quizzes, isDistrictCopy, banks, bankFolderOf]);
   return useLibraryFolderShare({
     folders: folderState.folders,
     setFolderPlcSync: folderState.setFolderPlcSync,

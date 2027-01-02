@@ -13,6 +13,7 @@ describe('shareRoutes', () => {
     ['/share/assignment/a_1', 'assignment', 'a_1'],
     ['/share/video-activity/v-1/', 'videoActivity', 'v-1'],
     ['/share/rubric/r1', 'rubric', 'r1'],
+    ['/share/question-bank/b1', 'questionBank', 'b1'],
   ])('parses %s', (path, kind, shareId) => {
     expect(parseLibrarySharePath(path)).toEqual({ kind, shareId });
   });

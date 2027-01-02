@@ -291,9 +291,12 @@ export const SURFACES: TourSurfaceMap = {
     opensWith: 'library-shell.tab:quiz#banks',
     parent: 'quiz.face',
     needs: ['widget-on-stage'],
-    files: [`${C}QuizBanksTab.tsx`],
+    files: [`${C}QuizBanksTab.tsx`, `${C}useBankMenuActions.ts`],
     inner: {
       'quiz-banks.bulk-share-plc': 'quiz-banks.select-mode:quiz',
+      'quiz-banks.card-share': 'library-shell.card-menu:quiz#row-1',
+      'quiz-banks.card-share-menu': 'library-shell.card-menu:quiz#row-1',
+      'quiz-banks.card-share-link': 'quiz-banks.card-share-menu:quiz',
     },
   },
   'quiz.preview': {
