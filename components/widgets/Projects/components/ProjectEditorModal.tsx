@@ -78,6 +78,7 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
   const [draft, setDraft] = useState<ProjectDefinition | null>(project);
   const [selectedStepId, setSelectedStepId] = useState<string | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [stepOpen, setStepOpen] = useState(false);
   const [bulkText, setBulkText] = useState('');
   const [saving, setSaving] = useState(false);
   const [rubricBuilderOpen, setRubricBuilderOpen] = useState(false);
@@ -88,6 +89,7 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
     setDraft(project);
     setSelectedStepId(project?.steps[0]?.id ?? null);
     setBulkOpen(false);
+    setStepOpen(false);
     setBulkText('');
     setRubricBuilderOpen(false);
   }
@@ -133,6 +135,7 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
     const step: ProjectStep = { id: crypto.randomUUID(), title: '' };
     patch({ steps: [...draft.steps, step] });
     setSelectedStepId(step.id);
+    setStepOpen(true);
   };
 
   const deleteStep = (stepId: string): void => {
@@ -418,7 +421,10 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setSelectedStepId(step.id)}
+                  onClick={() => {
+                    setSelectedStepId(step.id);
+                    setStepOpen(true);
+                  }}
                   {...tourAttr('projects-editor.step-select')}
                   aria-current={step.id === selectedStepId ? 'true' : undefined}
                   aria-label={`Edit ${step.title || `step ${index + 1}`}`}
@@ -587,6 +593,11 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
       onClose={onClose}
       contextRatio={50}
       contextPane={contextPane}
+      phoneDetail={{
+        open: stepOpen && selectedStep !== null,
+        backLabel: 'Steps',
+        onBack: () => setStepOpen(false),
+      }}
       detailPane={detailPane}
       overlay={
         rubricBuilderOpen && (

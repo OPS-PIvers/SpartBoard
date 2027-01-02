@@ -2648,6 +2648,11 @@ export const TOUR_ANCHORS = {
     panel: true,
     closes: 'own',
   },
+  'editor.phone-back': {
+    label: 'Back button above an item in an editor on a phone',
+    perWidgetType: true,
+    panel: true,
+  },
   'editor.back': {
     label: 'Back arrow on an editor opened as a page from the Library page',
     perWidgetType: true,

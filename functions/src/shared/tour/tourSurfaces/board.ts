@@ -188,6 +188,7 @@ export const SURFACES: TourSurfaceMap = {
     files: [
       'components/common/Modal.tsx',
       'components/common/EditorModalShell.tsx',
+      'components/common/EditorWorkspace.tsx',
       'components/common/PenColorSwatches.tsx',
       'components/common/PopOutToggleButton.tsx',
       'components/common/PoppedOutNotice.tsx',
