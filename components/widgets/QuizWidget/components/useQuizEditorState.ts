@@ -105,6 +105,8 @@ export interface QuizEditorController {
   questions: QuizQuestion[];
   selectedId: string | null;
   setSelectedId: (id: string | null) => void;
+  detailOpen: boolean;
+  closeDetail: () => void;
   selectedQuestion: QuizQuestion | null;
   updateQuestion: (id: string, updates: Partial<QuizQuestion>) => void;
   addQuestion: () => void;
@@ -215,6 +217,12 @@ export function useQuizEditorState({
   const [selectedId, setSelectedId] = useState<string | null>(
     originalQuestions[0]?.id ?? null
   );
+  const [detailOpen, setDetailOpen] = useState(false);
+  const openEntry = useCallback((id: string | null) => {
+    setSelectedId(id);
+    setDetailOpen(id !== null);
+  }, []);
+  const closeDetail = useCallback(() => setDetailOpen(false), []);
 
   const [showAiPrompt, setShowAiPrompt] = useState(false);
   const [aiPrompt, setAiPrompt] = useState('');
@@ -240,6 +248,7 @@ export function useQuizEditorState({
     setError(null);
     setSaving(false);
     setSelectedId(originalQuestions[0]?.id ?? null);
+    setDetailOpen(false);
     setShowAiPrompt(false);
     setAiPrompt('');
     setAiTypeCounts(DEFAULT_AI_TYPE_COUNTS);
@@ -292,8 +301,8 @@ export function useQuizEditorState({
     const q = blankQuestion();
     setQuestions((prev) => [...prev, q]);
     setOrder((prev) => [...prev, { kind: 'question', id: q.id }]);
-    setSelectedId(q.id);
-  }, []);
+    openEntry(q.id);
+  }, [openEntry]);
 
   const selectedIdRef = useRef(selectedId);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers
@@ -832,7 +841,9 @@ export function useQuizEditorState({
     setTitle,
     questions,
     selectedId,
-    setSelectedId,
+    setSelectedId: openEntry,
+    detailOpen,
+    closeDetail,
     selectedQuestion,
     updateQuestion,
     addQuestion,

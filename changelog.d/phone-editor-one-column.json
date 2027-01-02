@@ -1,0 +1,21 @@
+{
+  "entries": [
+    {
+      "version": "2027.01.01.1",
+      "date": "2027-01-01",
+      "title": "Editors on a phone",
+      "overview": [
+        {
+          "type": "fix",
+          "subtitle": "Library",
+          "items": [
+            {
+              "text": "On a phone, the quiz, video activity, writing and project editors now show one column at a time."
+            }
+          ]
+        }
+      ],
+      "details": []
+    }
+  ]
+}

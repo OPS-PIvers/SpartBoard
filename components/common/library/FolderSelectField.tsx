@@ -70,7 +70,9 @@ export const FolderSelectField: React.FC<FolderSelectFieldProps> = ({
         ) : (
           <FolderIcon className="h-4 w-4 shrink-0 text-slate-400" />
         )}
-        <span className="flex-1 truncate">{displayName}</span>
+        <span className={`flex-1 truncate ${isHeader ? 'max-sm:sr-only' : ''}`}>
+          {displayName}
+        </span>
         <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
       </button>
 

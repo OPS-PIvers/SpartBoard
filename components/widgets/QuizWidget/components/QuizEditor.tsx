@@ -662,7 +662,7 @@ const QuestionRow = React.memo(function QuestionRow({
     <div
       onClick={() => onSelect(question.id)}
       {...tourFieldAttr('quiz-editor.question-row', 'quiz', String(index + 1))}
-      className={`group flex items-center gap-2 px-2.5 py-2 rounded-lg border bg-white cursor-pointer transition-all ${
+      className={`group flex items-center gap-2 px-2.5 py-2 rounded-lg border bg-white cursor-pointer transition-all max-sm:flex-wrap ${
         isSelected
           ? 'border-brand-blue-primary ring-2 ring-brand-blue-primary/15'
           : 'border-slate-200 hover:border-slate-300'
@@ -702,7 +702,9 @@ const QuestionRow = React.memo(function QuestionRow({
           String(index + 1)
         )}
         className={`transition-opacity ${
-          isChecked ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+          isChecked
+            ? 'opacity-100'
+            : 'opacity-0 group-hover:opacity-100 max-sm:opacity-100'
         }`}
       />
       {/* An imported question shows the number the test printed, so the list matches the paper. */}
@@ -744,7 +746,7 @@ const QuestionRow = React.memo(function QuestionRow({
           e.preventDefault();
           onSelect(question.id);
         }}
-        className="flex-1 min-w-0 flex flex-col gap-0.5 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary"
+        className="flex-1 min-w-0 flex flex-col gap-0.5 rounded-sm max-sm:order-last max-sm:basis-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary"
       >
         <span className="text-sm text-slate-700 truncate">
           {question.text ? (
@@ -774,7 +776,7 @@ const QuestionRow = React.memo(function QuestionRow({
         variant="brand-hover"
         size="xs"
         shape="tight"
-        className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+        className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-sm:ml-auto max-sm:opacity-100"
         onClick={(e) => {
           e.stopPropagation();
           onDuplicate(question.id);
@@ -791,7 +793,7 @@ const QuestionRow = React.memo(function QuestionRow({
         variant="danger-hover"
         size="xs"
         shape="tight"
-        className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+        className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-sm:opacity-100"
         onClick={(e) => {
           e.stopPropagation();
           onDelete(question.id);
@@ -1306,10 +1308,10 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
           className={
             compactRow
               ? 'flex flex-wrap items-start gap-3'
-              : 'grid grid-cols-3 gap-3'
+              : 'grid grid-cols-3 gap-3 max-sm:grid-cols-2'
           }
         >
-          <div className={compactRow ? 'min-w-40 flex-1' : undefined}>
+          <div className={compactRow ? 'min-w-40 flex-1' : 'max-sm:col-span-2'}>
             <label className={labelClass}>Type</label>
             <QuestionTypeSelect
               question={q}

@@ -339,6 +339,10 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
     originalOrder,
     sections,
     originalSections,
+    selectedQuestion,
+    selectedSlot,
+    detailOpen,
+    closeDetail,
   } = editorState;
 
   const { ledger, saving: promptAudioSaving } = usePromptAudioTakeCleanup({
@@ -367,6 +371,11 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
   const [selectedLocale, setSelectedLocale] = useState<string | null>(null);
   const [selectedTranslationQuestionId, setSelectedTranslationQuestionId] =
     useState<string | null>(null);
+  const [translationDetailOpen, setTranslationDetailOpen] = useState(false);
+  const openTranslationQuestion = useCallback((id: string) => {
+    setSelectedTranslationQuestionId(id);
+    setTranslationDetailOpen(true);
+  }, []);
   const [behavior, setBehavior] = useState<QuizBehaviorSettings>(
     () => behaviorSeed ?? DEFAULT_QUIZ_BEHAVIOR
   );
@@ -614,6 +623,21 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
   );
   const resolvedTab = editorTabs.includes(editorTab) ? editorTab : 'questions';
   const activeTab = resolvedTab;
+  const phoneDetail = {
+    backLabel: 'Questions',
+    ...(activeTab === 'languages'
+      ? {
+          open: translationDetailOpen,
+          onBack: () => setTranslationDetailOpen(false),
+        }
+      : {
+          open:
+            activeTab === 'questions' &&
+            detailOpen &&
+            Boolean(selectedQuestion ?? selectedSlot),
+          onBack: closeDetail,
+        }),
+  };
 
   return (
     <PromptAudioTakesContext value={ledger}>
@@ -636,6 +660,7 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
         saveLabel={isBank ? 'Save Bank' : 'Save Quiz'}
         saveAnchor={tourTypeAttr('editor.save', 'quiz')}
         asPage={asPage}
+        phoneDetail={phoneDetail}
         contextPane={
           <div className="flex flex-col h-full">
             <EditorTabs
@@ -704,7 +729,7 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
                     selectedLocale={selectedLocale}
                     onSelectLocale={setSelectedLocale}
                     selectedQuestionId={selectedTranslationQuestionId}
-                    onSelectQuestion={setSelectedTranslationQuestionId}
+                    onSelectQuestion={openTranslationQuestion}
                   />
                 )}
               </>
@@ -727,7 +752,7 @@ export const QuizEditorModal: React.FC<QuizEditorModalProps> = ({
                 selectedLocale={selectedLocale}
                 onSelectLocale={setSelectedLocale}
                 selectedQuestionId={selectedTranslationQuestionId}
-                onSelectQuestion={setSelectedTranslationQuestionId}
+                onSelectQuestion={openTranslationQuestion}
               />
             ) : null
           ) : null
