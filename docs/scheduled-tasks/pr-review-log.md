@@ -5597,3 +5597,15 @@ rather than "no data") is also still open.
   - #8485: Ready with minor notes. Copy only, no code matches on the old wording. Still a draft waiting for Paul's wording OK.
   - #8484: Ready with minor notes. The shared alert, confirm and prompt dialogs turn from dark to white, so they need one visual check.
   - #7203: no change since Dec 19. `lunch-count-server-send` is still preview on `dev-paul` and `main`, so it still waits on Paul's release-order decision.
+
+## 2027-01-02
+- PRs reviewed: #8509 (AB-942: question banks travel in a Quiz folder link), #8507 (AB-925: quiz editor shows one column at a time on a phone), #8506 (AB-789: pictures keep their space while they load), #8503 (AB-307: standard header on the Page background dialog), #7203 (Lunch Count submit URL off the public mirror, release 2 of 2)
+  - #8485 and #8484 are no longer open. #8509, #8507, #8506 and #8503 are new to this log.
+- Comments processed: 7 inline threads (0 fixed, 0 answered). All 7 (5 on #8507, 2 on #8506) were already fixed on their branches and resolved. I checked each fix against the code and did not reply to resolved threads. #8509 and #8503 had only no-blocker bot reviews. #7203 had no new comments.
+- Fixes pushed: none.
+- Reviews posted: 5 (#8509, #8507 and #8506 each got a second-reviewer agent pass)
+  - #8509: Ready with minor notes. Flag `question-bank-links` is admin preview, and rules coverage holds. Small hardening: guard `sourceIds` before the loop, and refuse a bank share id opened at `/share/quiz/`.
+  - #8507: Ready with minor notes. The 4 earlier findings are really fixed, and desktop is unchanged. Nits: some inserts don't open the detail, and an unrelated test-flake commit rides along.
+  - #8506: Ready with minor notes. Student version pictures are measured before compression. The kept-page DPI and landscape page size are repeated outside `functions/src/shared`.
+  - #8503: Ready. It's a styling change and waits for Paul's OK on the look.
+  - #7203: no change since Dec 19. `lunch-count-server-send` is still preview on `dev-paul` and `main`, so it still waits on Paul's release-order decision.
