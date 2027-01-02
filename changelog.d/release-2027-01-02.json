@@ -1,0 +1,17 @@
+{
+  "widgetNotes": [
+    {
+      "id": "quiz-sync-points-2027-01-02",
+      "widget": "quiz",
+      "date": "2027-01-02",
+      "text": "Syncing a quiz now scales saved scores when a question's points change."
+    },
+    {
+      "id": "text-auto-size-2027-01-02",
+      "widget": "text",
+      "date": "2027-01-02",
+      "text": "Words in new notes now grow or shrink to fit the box. Select a text size in settings to turn this off.",
+      "feature": "note-auto-text"
+    }
+  ]
+}
