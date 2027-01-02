@@ -30,7 +30,7 @@ jobs:
       id-token: write
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           # The PR merge commit plus its first parent (the base head), for the diff below.
           fetch-depth: 2

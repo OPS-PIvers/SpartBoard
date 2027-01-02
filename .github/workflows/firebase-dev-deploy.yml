@@ -73,7 +73,7 @@ jobs:
           - { check: app, shard: 4 }
           - { check: format + functions }
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           model-files: 'false'
@@ -86,7 +86,7 @@ jobs:
         run: NODE_OPTIONS=--max-old-space-size=7168 pnpm run lint:app --shard=${{ matrix.shard }}/4
       # Content-keyed Prettier cache: unchanged files skip formatting checks.
       - if: matrix.check != 'app' && needs.plan.outputs.mode != 'reuse' && needs.plan.outputs.mode != 'units'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: node_modules/.cache/prettier
           key: prettier-${{ hashFiles('pnpm-lock.yaml', '.prettierrc', '.prettierignore') }}-${{ github.sha }}
@@ -103,7 +103,7 @@ jobs:
     if: needs.plan.outputs.mode == 'full'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           model-files: 'false'
@@ -122,12 +122,12 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           model-files: 'false'
       - run: pnpm run test:shard --shard=${{ matrix.shard }}/8 --outputFile=.vitest-reports/root-shard-${{ matrix.shard }}.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: vitest-report-shard-${{ matrix.shard }}
@@ -140,12 +140,12 @@ jobs:
     if: needs.plan.outputs.mode != 'reuse'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           model-files: 'false'
       - run: pnpm -C functions test
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: vitest-report-functions
@@ -158,22 +158,22 @@ jobs:
     if: ${{ !cancelled() && needs.plan.outputs.mode != 'reuse' && needs.test.result == 'success' && needs.functions-test.result == 'success' && (needs.rules.result == 'success' || needs.plan.outputs.mode == 'docs' || (needs.plan.outputs.mode == 'units' && needs.rules.result == 'skipped')) }}
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       # These scripts use only Node itself, so nothing is installed.
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: vitest-report-shard-*
           path: .vitest-reports/shards
           merge-multiple: true
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: vitest-rules-report-shard-*
           path: .vitest-reports/rules-shards
           merge-multiple: true
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: vitest-report-functions
           path: .vitest-reports
@@ -194,18 +194,18 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4]
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           model-files: 'false'
       # The Firestore emulator is a Java process, so we need a JDK.
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '25'
       - name: Cache Firestore emulator jar
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/firebase/emulators
           key: firebase-emulators-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
@@ -216,7 +216,7 @@ jobs:
         run: pnpm exec firebase setup:emulators:firestore && node scripts/minifyRules.mjs firestore.rules --write
       - name: Run Firestore rules tests
         run: RULES_SHARD=${{ matrix.shard }}/4 pnpm run test:rules
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: vitest-rules-report-shard-${{ matrix.shard }}
@@ -232,17 +232,17 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           model-files: 'false'
-      - uses: google-github-actions/auth@v2
+      - uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: ${{ env.DEV_WIF_PROVIDER }}
           service_account: ${{ env.DEV_DEPLOY_SA }}
       - name: Export dev web config
         run: ./.github/scripts/export-firebase-web-config.sh "$DEV_PROJECT_ID" "$DEV_WEB_APP_ID" firebase-web.env
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: firebase-web-env
           path: firebase-web.env
@@ -257,9 +257,9 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: firebase-web-env
       - name: Build project
@@ -267,7 +267,7 @@ jobs:
           set -a; . ./firebase-web.env; set +a
           rm -f firebase-web.env
           pnpm run build:all
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: build-output
           path: |
@@ -311,7 +311,7 @@ jobs:
             sleep 120
             exit 1
           fi
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       # Last commit this workflow deployed successfully on this branch; empty deploys every target.
@@ -400,17 +400,17 @@ jobs:
               exit 1
             fi
           fi
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         if: env.SUPERSEDED != 'true'
       - uses: ./.github/actions/setup
         if: env.SUPERSEDED != 'true'
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: env.SUPERSEDED != 'true'
         with:
           name: build-output
 
-      - uses: google-github-actions/auth@v2
+      - uses: google-github-actions/auth@v3
         if: env.SUPERSEDED != 'true'
         with:
           workload_identity_provider: ${{ env.DEV_WIF_PROVIDER }}
@@ -449,7 +449,7 @@ jobs:
       - name: Save these assets for the next deploy
         if: env.SUPERSEDED != 'true'
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: hosting-assets-${{ env.SITE }}
           path: ${{ runner.temp }}/assets.tar
@@ -512,7 +512,7 @@ jobs:
             sleep 120
             exit 1
           fi
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup
@@ -527,7 +527,7 @@ jobs:
             exit 1
           }
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: build-output
 
@@ -566,7 +566,7 @@ jobs:
           echo "deploy_only=$targets" >> "$GITHUB_OUTPUT"
           if [[ ",$targets," == *,functions,* ]]; then echo "every_function=true" >> "$GITHUB_OUTPUT"; fi
 
-      - uses: google-github-actions/auth@v2
+      - uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: ${{ env.DEV_WIF_PROVIDER }}
           service_account: ${{ env.DEV_DEPLOY_SA }}
@@ -585,13 +585,13 @@ jobs:
       # releaseFirestoreRules.mjs proves the minified rules with the compiler in the emulator jar.
       - name: Setup Java
         if: needs.plan.outputs.release_rules == 'true'
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '25'
       - name: Cache Firestore emulator jar
         if: needs.plan.outputs.release_rules == 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/firebase/emulators
           key: firebase-emulators-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
@@ -624,7 +624,7 @@ jobs:
 
       - name: Upload rules name map
         if: always() && needs.plan.outputs.release_rules == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: rules-name-map
           path: rules-name-map.txt

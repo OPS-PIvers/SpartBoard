@@ -48,7 +48,7 @@ jobs:
     timeout-minutes: 320
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Setup Node.js and pnpm
         uses: ./.github/actions/setup
@@ -65,7 +65,7 @@ jobs:
 
       - name: Upload grader output
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: widget-grader-nightly
           path: scripts/widget-grader/out/nightly/
@@ -74,7 +74,7 @@ jobs:
       # A hung sweep hits its step timeout and is reported; a cancelled run is not.
       - name: Open or update the gate issue
         if: ${{ !cancelled() }}
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const fs = require('fs');

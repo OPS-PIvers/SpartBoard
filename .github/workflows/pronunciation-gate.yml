@@ -30,7 +30,7 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.ref }}
 
@@ -70,7 +70,7 @@ jobs:
 
       - name: Remove the label
         if: always()
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             await github.rest.issues.removeLabel({
@@ -90,7 +90,7 @@ jobs:
       group: pronunciation-gate-${{ github.ref }}
       cancel-in-progress: true
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.fetch-corpus.result != 'skipped' && github.event.pull_request.head.ref || '' }}
 
@@ -108,7 +108,7 @@ jobs:
       # Restored and saved as separate steps, so a failing enforced run still keeps its decodes.
       - name: Restore model and decodes
         id: cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ~/.cache/spartboard-pronunciation
           key: pronunciation-model-${{ steps.model.outputs.md5 }}-${{ hashFiles('tests/fixtures/pronunciation-corpus/manifest.json', 'tests/fixtures/pronunciation-corpus/heldout/manifest.json', 'tests/fixtures/pronunciation-corpus/controls.json', 'utils/pronunciation/audio.ts', 'utils/pronunciation/ctcDecode.ts') }}
@@ -119,7 +119,7 @@ jobs:
 
       - name: Save model and decodes
         if: always() && steps.cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ~/.cache/spartboard-pronunciation
           key: ${{ steps.cache.outputs.cache-primary-key }}
@@ -128,7 +128,7 @@ jobs:
         if: always()
         run: test -f pronunciation-gate-results.md && cat pronunciation-gate-results.md >> "$GITHUB_STEP_SUMMARY" || true
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: pronunciation-gate-results

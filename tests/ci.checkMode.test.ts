@@ -236,7 +236,7 @@ describe('firebase-dev-deploy.yml check modes', () => {
         '- name: Stop if a newer push superseded this one'
       );
       expect(guard).toBeGreaterThan(-1);
-      expect(guard).toBeLessThan(body.indexOf('- uses: actions/checkout@v6'));
+      expect(guard).toBeLessThan(body.indexOf('- uses: actions/checkout@v7'));
       expect(body).toContain('actions: write');
     }
     expect(job('deploy')).toContain(
