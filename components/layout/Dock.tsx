@@ -536,7 +536,10 @@ export const Dock: React.FC = () => {
 
       const text = e.clipboardData?.getData('text');
       if (text) {
-        const result = detectWidgetType(text);
+        const result = detectWidgetType(
+          text,
+          canAccessFeature('note-auto-text')
+        );
         if (result) {
           const parsedId =
             result.action === 'create-widget' && result.type === 'embed'
@@ -1105,7 +1108,10 @@ export const Dock: React.FC = () => {
               }
               addToast('Added Checklist widget!', 'success');
             } else {
-              const result = createDefaultTextWidget(text);
+              const result = createDefaultTextWidget(
+                text,
+                canAccessFeature('note-auto-text')
+              );
               if (result.action === 'create-widget') {
                 addWidget(result.type, { config: result.config });
               }
