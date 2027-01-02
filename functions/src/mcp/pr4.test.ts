@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { Client } from '@modelcontextprotocol/client';
+import { McpServer, InMemoryTransport } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import {
   applyStandards,
@@ -187,7 +186,7 @@ describe('slim tool listing', () => {
         {
           title: 'Get x',
           description: 'd',
-          inputSchema: { id: z.string() },
+          inputSchema: z.object({ id: z.string() }),
           annotations: READ_ONLY,
         },
         () => ({ content: [] })
@@ -204,7 +203,7 @@ describe('slim tool listing', () => {
       readOnlyHint: true,
       openWorldHint: false,
     });
-    expect('execution' in tools[0]).toBe(false);
+    expect(tools[0].execution).toBeUndefined();
     expect(
       slimTool({ annotations: { readOnlyHint: false, destructiveHint: true } })
         .annotations
@@ -216,7 +215,11 @@ describe('slim tool listing', () => {
       for (const name of ['get_x', 'admin_x'])
         server.registerTool(
           name,
-          { description: 'd', inputSchema: {}, annotations: READ_ONLY },
+          {
+            description: 'd',
+            inputSchema: z.object({}),
+            annotations: READ_ONLY,
+          },
           () => ({ content: [] })
         );
       slimToolListing(server, () => Promise.resolve(new Set(['admin_x'])));

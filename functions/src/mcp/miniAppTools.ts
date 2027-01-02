@@ -1,5 +1,5 @@
 import type * as admin from '../firebaseAdmin';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { PAGE_SIZE } from './config';
@@ -362,11 +362,11 @@ export function registerMiniAppTools(
     {
       title: 'List mini-apps',
       description: `Lists mini-apps in library order, ${PAGE_SIZE} per page.`,
-      inputSchema: {
+      inputSchema: z.object({
         search: z.string().max(100).optional(),
         folder_id: z.string().optional().describe('Folder id, or "root".'),
         cursor: z.string().optional().describe('From next_cursor.'),
-      },
+      }),
       annotations: READ_ONLY,
     },
     ({ search, folder_id, cursor }) =>
@@ -395,7 +395,7 @@ export function registerMiniAppTools(
     {
       title: 'Get a mini-app',
       description: `Returns a mini-app with its HTML. Apps over ${READ_PART / 1000}k characters come in parts: call again with \`part\` 2, 3 and so on, and join them in order.`,
-      inputSchema: {
+      inputSchema: z.object({
         app_id: z.string().min(1),
         part: z
           .number()
@@ -403,7 +403,7 @@ export function registerMiniAppTools(
           .min(1)
           .optional()
           .describe('Which part of a long app to return; default 1.'),
-      },
+      }),
       annotations: READ_ONLY,
     },
     ({ app_id, part }) =>
@@ -454,7 +454,7 @@ export function registerMiniAppTools(
       title: 'Get the Mini App spec',
       description:
         "Returns how to write a Spartboard mini-app for this teacher, including how it sends results, and the script that lets the teacher try it in the chat. Read it before writing or changing an app's html.",
-      inputSchema: {},
+      inputSchema: z.object({}),
       annotations: READ_ONLY,
     },
     () =>
@@ -473,7 +473,7 @@ export function registerMiniAppTools(
     {
       title: 'Create a mini-app',
       description: `Saves a single-file HTML app (inline CSS and JS, no server) to the Mini App library. Runs sandboxed on the classroom board. Limit ${MAX_HTML / 1000}k characters; keep it lean (no base64 images or embedded fonts, build repeated parts from a data list in JS). Build it as an artifact in the chat first and send the exact HTML the teacher tried.`,
-      inputSchema: {
+      inputSchema: z.object({
         title: z.string().trim().min(1).max(MAX_TITLE),
         html: z.string().min(1).max(MAX_HTML_ARG),
         folder_id: z
@@ -481,7 +481,7 @@ export function registerMiniAppTools(
           .optional()
           .describe('From list_folders; omit for top level.'),
         ...resultsFields,
-      },
+      }),
       annotations: CREATES,
     },
     (input) =>
@@ -541,7 +541,7 @@ export function registerMiniAppTools(
     {
       title: 'Edit a mini-app',
       description: `Edits a mini-app; only passed fields change. \`html\`, \`manifest\` and \`answer_key\` each replace the whole value. For small changes, send \`html_edits\` instead of the whole html. Limit ${MAX_HTML / 1000}k characters.`,
-      inputSchema: {
+      inputSchema: z.object({
         app_id: z.string().min(1),
         title: z.string().trim().min(1).max(MAX_TITLE).optional(),
         html: z.string().min(1).max(MAX_HTML_ARG).optional(),
@@ -574,7 +574,7 @@ export function registerMiniAppTools(
           .optional()
           .describe('Folder id; null for top level.'),
         ...resultsFields,
-      },
+      }),
       annotations: OVERWRITES,
     },
     (input) =>

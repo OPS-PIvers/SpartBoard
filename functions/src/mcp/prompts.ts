@@ -1,5 +1,4 @@
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { GetPromptResult } from '@modelcontextprotocol/sdk/types.js';
+import type { McpServer, GetPromptResult } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 
 const opt = (description: string) =>
@@ -21,13 +20,13 @@ export function registerPrompts(server: McpServer): void {
     {
       title: 'Quiz from a reading',
       description: 'Make a Spartboard quiz from a text you paste or attach.',
-      argsSchema: {
+      argsSchema: z.object({
         reading: opt(
           'Paste the reading, or leave blank and attach it in chat.'
         ),
         grade: opt('Grade level, e.g. 7.'),
         questions: opt('How many questions. Default 10.'),
-      },
+      }),
     },
     ({ reading, grade, questions }) =>
       message(
@@ -40,10 +39,10 @@ export function registerPrompts(server: McpServer): void {
     {
       title: 'Flashcards from vocabulary',
       description: 'Make a Spartboard flashcard set from a word list or unit.',
-      argsSchema: {
+      argsSchema: z.object({
         words: opt('Words or topic, e.g. "cell organelles".'),
         grade: opt('Grade level, e.g. 5.'),
-      },
+      }),
     },
     ({ words, grade }) =>
       message(
@@ -57,11 +56,11 @@ export function registerPrompts(server: McpServer): void {
       title: 'Video activity from YouTube',
       description:
         'Make a Spartboard video activity that pauses to ask questions.',
-      argsSchema: {
+      argsSchema: z.object({
         youtube_url: opt('The YouTube link.'),
         grade: opt('Grade level.'),
         focus: opt('What students should take away.'),
-      },
+      }),
     },
     ({ youtube_url, grade, focus }) =>
       message(
@@ -75,10 +74,10 @@ export function registerPrompts(server: McpServer): void {
       title: 'Rubric for an assignment',
       description:
         'Make a Spartboard scoring rubric for a writing or project task.',
-      argsSchema: {
+      argsSchema: z.object({
         assignment: opt('Describe the task students do.'),
         grade: opt('Grade level.'),
-      },
+      }),
     },
     ({ assignment, grade }) =>
       message(
@@ -91,10 +90,10 @@ export function registerPrompts(server: McpServer): void {
     {
       title: 'Board for a lesson',
       description: 'Build a Spartboard classroom board for a lesson.',
-      argsSchema: {
+      argsSchema: z.object({
         lesson: opt('What the class is doing, e.g. "partner reading".'),
         grade: opt('Grade level.'),
-      },
+      }),
     },
     ({ lesson, grade }) =>
       message(
@@ -107,11 +106,11 @@ export function registerPrompts(server: McpServer): void {
     {
       title: 'Question bank for a unit',
       description: 'Make a Spartboard question bank for a unit or standards.',
-      argsSchema: {
+      argsSchema: z.object({
         topic: opt('Unit or standards, e.g. "fractions".'),
         grade: opt('Grade level.'),
         questions: opt('How many questions. Default 20.'),
-      },
+      }),
     },
     ({ topic, grade, questions }) =>
       message(
@@ -124,10 +123,10 @@ export function registerPrompts(server: McpServer): void {
     {
       title: 'Activity Wall for a discussion',
       description: 'Make a Spartboard Activity Wall where students respond.',
-      argsSchema: {
+      argsSchema: z.object({
         prompt: opt('The question students answer.'),
         grade: opt('Grade level.'),
-      },
+      }),
     },
     ({ prompt, grade }) =>
       message(
@@ -141,10 +140,10 @@ export function registerPrompts(server: McpServer): void {
       title: 'Mini-app for practice',
       description:
         'Make a Spartboard mini-app for students to practice a skill.',
-      argsSchema: {
+      argsSchema: z.object({
         skill: opt('What students practice, e.g. "multiplying by 7".'),
         grade: opt('Grade level.'),
-      },
+      }),
     },
     ({ skill, grade }) =>
       message(
@@ -158,9 +157,9 @@ export function registerPrompts(server: McpServer): void {
       title: 'How did my class do?',
       description:
         'Class-level results for one of your quizzes or video activities.',
-      argsSchema: {
+      argsSchema: z.object({
         item: opt('Quiz or video activity name.'),
-      },
+      }),
     },
     ({ item }) =>
       message(

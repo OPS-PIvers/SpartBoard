@@ -1,5 +1,5 @@
 import * as admin from '../firebaseAdmin';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { PAGE_SIZE } from './config';
@@ -476,10 +476,10 @@ export function registerWallTools(server: McpServer, ctx: ToolContext): void {
     {
       title: 'List Activity Walls',
       description: `Lists Activity Walls, newest first, ${PAGE_SIZE} per page.`,
-      inputSchema: {
+      inputSchema: z.object({
         search: z.string().max(100).optional(),
         cursor: z.string().optional().describe('From next_cursor.'),
-      },
+      }),
       annotations: READ_ONLY,
     },
     ({ search, cursor }) =>
@@ -503,7 +503,7 @@ export function registerWallTools(server: McpServer, ctx: ToolContext): void {
       title: 'Get an Activity Wall',
       description:
         "Returns an Activity Wall's prompt, layout and settings (no student posts).",
-      inputSchema: { wall_id: z.string().min(1) },
+      inputSchema: z.object({ wall_id: z.string().min(1) }),
       annotations: READ_ONLY,
     },
     ({ wall_id }) =>
@@ -518,7 +518,10 @@ export function registerWallTools(server: McpServer, ctx: ToolContext): void {
       title: 'Create an Activity Wall',
       description:
         'Creates an Activity Wall: a prompt students answer by posting cards.',
-      inputSchema: { title: z.string().trim().min(1).max(200), ...wallFields },
+      inputSchema: z.object({
+        title: z.string().trim().min(1).max(200),
+        ...wallFields,
+      }),
       annotations: CREATES,
     },
     (input) =>
@@ -547,11 +550,11 @@ export function registerWallTools(server: McpServer, ctx: ToolContext): void {
       title: 'Edit an Activity Wall',
       description:
         'Edits an Activity Wall; only passed fields change and lists are replaced. Renaming a column moves its posts to the default spot. Students on an open wall see changes at once.',
-      inputSchema: {
+      inputSchema: z.object({
         wall_id: z.string().min(1),
         title: z.string().trim().min(1).max(200).optional(),
         ...wallFields,
-      },
+      }),
       annotations: OVERWRITES,
     },
     (input) =>

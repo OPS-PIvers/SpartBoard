@@ -1,5 +1,5 @@
 import type * as admin from '../firebaseAdmin';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { ToolError, type ToolContext } from './activity';
 import { normalizeStandardRef } from './standards';
@@ -103,7 +103,7 @@ export function registerStandardsTools(
     {
       title: 'Search Minnesota standards',
       description: `Searches the Minnesota benchmarks Spartboard can tag, the same list as the editor's Learning Targets picker. Give a subject and grade with a few topic words, or look up one code. Returns at most ${MAX_RESULTS}; narrow the words rather than paging. Use the returned code in a question's standards.`,
-      inputSchema: {
+      inputSchema: z.object({
         subject: z
           .enum(SUBJECTS)
           .optional()
@@ -121,7 +121,7 @@ export function registerStandardsTools(
             'Topic words that must all appear, e.g. "central idea", or a code like 7.4.1.1.'
           ),
         limit: z.number().int().min(1).max(MAX_RESULTS).optional(),
-      },
+      }),
       annotations: READ_ONLY,
     },
     ({ subject, grade, query, limit }) =>

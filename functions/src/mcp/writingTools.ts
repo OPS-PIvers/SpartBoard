@@ -1,5 +1,5 @@
 import type * as admin from '../firebaseAdmin';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { PAGE_SIZE, STATUS_CACHE_MS } from './config';
@@ -354,11 +354,11 @@ export function registerWritingTools(
     {
       title: 'List Writing assignments',
       description: `Lists Writing assignments, newest first, ${PAGE_SIZE} per page.`,
-      inputSchema: {
+      inputSchema: z.object({
         search: z.string().max(100).optional(),
         folder_id: z.string().optional().describe('Folder id, or "root".'),
         cursor: z.string().optional().describe('From next_cursor.'),
-      },
+      }),
       annotations: READ_ONLY,
     },
     ({ search, folder_id, cursor }) =>
@@ -383,7 +383,7 @@ export function registerWritingTools(
       title: 'Get a Writing assignment',
       description:
         'Returns a Writing assignment with its prompt and reading sources.',
-      inputSchema: { assignment_id: z.string().min(1) },
+      inputSchema: z.object({ assignment_id: z.string().min(1) }),
       annotations: READ_ONLY,
     },
     ({ assignment_id }) =>
@@ -399,7 +399,7 @@ export function registerWritingTools(
       title: 'Create a Writing assignment',
       description:
         "Creates a Writing assignment in the teacher's library. The teacher assigns it in Spartboard.",
-      inputSchema: {
+      inputSchema: z.object({
         title: z.string().trim().min(1).max(200),
         prompt: fields.prompt,
         folder_id: z
@@ -411,7 +411,7 @@ export function registerWritingTools(
         max_words: fields.max_words.optional(),
         enforce_word_limit: fields.enforce_word_limit.optional(),
         grading: fields.grading.optional(),
-      },
+      }),
       annotations: CREATES,
     },
     (input) =>
@@ -467,7 +467,7 @@ export function registerWritingTools(
       title: 'Edit a Writing assignment',
       description:
         'Edits a Writing assignment; only passed fields change. `reading_sources` replaces every text source: send each one to keep, with its id.',
-      inputSchema: {
+      inputSchema: z.object({
         assignment_id: z.string().min(1),
         title: z.string().trim().min(1).max(200).optional(),
         prompt: fields.prompt.optional(),
@@ -481,7 +481,7 @@ export function registerWritingTools(
         max_words: fields.max_words.nullable().optional(),
         enforce_word_limit: fields.enforce_word_limit.optional(),
         grading: fields.grading.optional(),
-      },
+      }),
       annotations: OVERWRITES,
     },
     (input) =>

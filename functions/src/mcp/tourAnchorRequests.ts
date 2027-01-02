@@ -1,5 +1,5 @@
 import * as admin from '../firebaseAdmin';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { ToolError, reserveWrite, type ToolContext } from './activity';
 import { assertAccess } from './glTools';
@@ -117,7 +117,7 @@ export function registerAnchorRequestTools(
       title: 'Ask for live tour anchors',
       description:
         'Admins only. Asks a developer to tag controls that have no live tour anchor yet, before any step uses them. Check list_tour_anchors first. Each control is described by its ARIA role, its English accessible name, where it is, and the widget it sits on. A routine opens a pull request that tags them, and each anchor works once that change is deployed. A settings drawer control that already has an anchor comes back at once. Follow progress with list_tour_anchor_requests, then use anchor_ready in tour.anchor. Until then, a step can still point at the control with anchor "" and a fallback.',
-      inputSchema: {
+      inputSchema: z.object({
         controls: z
           .array(anchorRequestInput)
           .min(1)
@@ -125,7 +125,7 @@ export function registerAnchorRequestTools(
           .describe(
             'role: the ARIA role, e.g. "button" or "switch". name: the English accessible name. where: where it is and what it does, e.g. "Quiz editor, beside Add question; opens the question bank". widget_type: the widget it sits on, if any. near_anchor: an anchor next to it, if any.'
           ),
-      },
+      }),
       annotations: CREATES,
     },
     ({ controls }) =>
@@ -221,12 +221,12 @@ export function registerAnchorRequestTools(
       title: 'List live tour anchor requests',
       description:
         'Admins only. Lists the controls Claude asked to have tagged with request_tour_anchors in the last 90 days, newest first, with their status: open (waiting for the routine), pr_open (a pull request tags it, not deployed yet), ready (use anchor_ready in tour.anchor; needs_widget_type means add ":<type>" yourself) or needs_human (reason says why the routine could not place it). Steps saved with anchor "" show their own anchor_ready in get_live_tour instead.',
-      inputSchema: {
+      inputSchema: z.object({
         status: z
           .enum(['open', 'pr_open', 'ready', 'needs_human'])
           .optional()
           .describe('Only requests in this state.'),
-      },
+      }),
       annotations: READ_ONLY,
     },
     ({ status }) =>

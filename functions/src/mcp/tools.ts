@@ -1,6 +1,6 @@
 import { applyCardPictures, registerPictureTools } from './pictureUploads';
 import * as admin from '../firebaseAdmin';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import {
   DAILY_BOARD_OP_LIMIT,
@@ -337,7 +337,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       title: 'Get my Spartboard account',
       description:
         'Returns the connected teacher, supported content and daily limits.',
-      inputSchema: {},
+      inputSchema: z.object({}),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -404,7 +404,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       title: 'List library folders',
       description:
         "Lists the teacher's library folders for a content type, with each folder's path from the top level.",
-      inputSchema: { content_type: z.enum(CONTENT_TYPES) },
+      inputSchema: z.object({ content_type: z.enum(CONTENT_TYPES) }),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -436,7 +436,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       title: 'Create a library folder',
       description:
         'Creates a library folder for a content type. parent_path files it under nested folders, reusing ones that exist and creating the rest.',
-      inputSchema: {
+      inputSchema: z.object({
         content_type: z.enum(CONTENT_TYPES),
         name: z.string().trim().min(1).max(100),
         parent_folder_id: z
@@ -454,7 +454,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           .enum(FOLDER_COLORS)
           .optional()
           .describe('Omit for the default neutral colour.'),
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -533,11 +533,11 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     {
       title: 'List flashcard sets',
       description: `Lists flashcard sets, newest first, ${PAGE_SIZE} per page. Ids and titles only.`,
-      inputSchema: {
+      inputSchema: z.object({
         search: z.string().max(100).optional().describe('Title contains.'),
         folder_id: z.string().optional().describe('Folder id, or "root".'),
         cursor: z.string().optional().describe('From next_cursor.'),
-      },
+      }),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -566,7 +566,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     {
       title: 'Get a flashcard set',
       description: 'Returns a flashcard set with card ids.',
-      inputSchema: { set_id: z.string().min(1) },
+      inputSchema: z.object({ set_id: z.string().min(1) }),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -587,7 +587,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
     {
       title: 'Create a flashcard set',
       description: `Creates a flashcard set. Up to ${MAX_CARDS} cards; plain text.`,
-      inputSchema: {
+      inputSchema: z.object({
         title: z.string().trim().min(1).max(200),
         description: z.string().max(1000).optional(),
         term_language: languageInput.optional(),
@@ -598,7 +598,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           .describe('From list_folders; omit for top level.'),
         cards: z.array(cardInput).min(1).max(MAX_CARDS),
         speak: speakInput,
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -668,7 +668,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       title: 'Edit a flashcard set',
       description:
         'Edits a flashcard set; only passed fields change. `cards` replaces the whole list: send every card to keep, with its id. Open Study assignments update. With Speak, changed terms get new pronunciations; cards to check wait for the teacher.',
-      inputSchema: {
+      inputSchema: z.object({
         set_id: z.string().min(1),
         title: z.string().trim().min(1).max(200).optional(),
         description: z.string().max(1000).optional(),
@@ -689,7 +689,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
           .max(MAX_CARDS)
           .optional(),
         speak: speakInput,
-      },
+      }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -748,9 +748,9 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       title: 'List previous versions',
       description:
         'Lists versions saved before Claude edits (kept 30 days), newest first.',
-      inputSchema: {
+      inputSchema: z.object({
         item_id: z.string().optional().describe('Only this item.'),
-      },
+      }),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -789,7 +789,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
       title: 'Restore a previous version',
       description:
         'Restores a version from list_revisions. The current version is saved first.',
-      inputSchema: { revision_id: z.string().min(1) },
+      inputSchema: z.object({ revision_id: z.string().min(1) }),
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,

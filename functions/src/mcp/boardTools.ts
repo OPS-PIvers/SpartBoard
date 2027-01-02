@@ -1,11 +1,10 @@
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer, CallToolResult } from '@modelcontextprotocol/server';
 import {
   ROOM_LAYOUT_KEY,
   ROOM_PLAN_KEY,
   SEATING_ROOM_GUIDE,
   SEATING_ROOM_PLAN_GUIDE,
 } from './seatingRoom';
-import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import type { ToolContext } from './activity';
 import { PAGE_SIZE, publicOrigin } from './config';
@@ -619,7 +618,7 @@ export function registerBoardTools(server: McpServer, ctx: ToolContext): void {
     {
       title: 'List boards',
       description: `Lists the teacher's Spartboard boards, most recently changed first, ${PAGE_SIZE} per page, with each board's collection and widget count. in_use means it was changed in Spartboard in the last few minutes and may be on screen in class.`,
-      inputSchema: {
+      inputSchema: z.object({
         search: z.string().max(100).optional().describe('Name contains.'),
         collection_id: z
           .string()
@@ -629,7 +628,7 @@ export function registerBoardTools(server: McpServer, ctx: ToolContext): void {
             'Only boards in this collection, or "root" for boards outside any collection.'
           ),
         cursor: z.string().max(10).optional().describe('From next_cursor.'),
-      },
+      }),
       annotations: READ_ONLY,
     },
     ({ search, collection_id, cursor }) =>
@@ -713,10 +712,10 @@ export function registerBoardTools(server: McpServer, ctx: ToolContext): void {
       title: 'Get a board',
       description:
         "Returns a board's widgets with their type, position, snap zone, settings and library item, a plain layout check (overlaps, widgets under the app's buttons or dock, empty space) and a wireframe picture of the board on the teacher's screen. Student names and class data are never included.",
-      inputSchema: {
+      inputSchema: z.object({
         board_id: z.string().min(1).max(128),
         screen: screenInput,
-      },
+      }),
       annotations: READ_ONLY,
     },
     async ({ board_id, screen }) => {
@@ -771,7 +770,7 @@ export function registerBoardTools(server: McpServer, ctx: ToolContext): void {
       title: 'Get the board building guide',
       description:
         "Read before building or changing a board. Returns the steps and the questions to ask the teacher, activity templates with their zones, snap layouts, the widgets this teacher can use with their settings, and chaining examples. widget_types adds each named widget's full settings schema.",
-      inputSchema: {
+      inputSchema: z.object({
         widget_types: z
           .array(z.string().max(64))
           .max(20)
@@ -779,7 +778,7 @@ export function registerBoardTools(server: McpServer, ctx: ToolContext): void {
           .describe(
             `Widget types to return full settings for, e.g. ["time-tool", "text"]; at most ${MAX_GUIDE_WIDGETS}.`
           ),
-      },
+      }),
       annotations: READ_ONLY,
     },
     ({ widget_types }) =>
@@ -793,7 +792,7 @@ export function registerBoardTools(server: McpServer, ctx: ToolContext): void {
     {
       title: 'Create boards',
       description: `Creates up to ${MAX_BOARDS_PER_CALL} new boards at the top of the teacher's Boards list, each with up to ${MAX_WIDGETS_PER_BOARD} widgets, placed as get_board_guide says and set up with real settings and library items. Read get_board_guide first and agree a short plan with the teacher. Returns each board's wireframe picture and layout check.`,
-      inputSchema: {
+      inputSchema: z.object({
         boards: z
           .array(
             z.object({
@@ -827,7 +826,7 @@ export function registerBoardTools(server: McpServer, ctx: ToolContext): void {
           .max(MAX_BOARDS_PER_CALL),
         screen: screenInput,
         crowded_ok: crowdedInput,
-      },
+      }),
       annotations: CREATES,
     },
     async ({ boards, screen, crowded_ok }) => {
@@ -856,12 +855,12 @@ export function registerBoardTools(server: McpServer, ctx: ToolContext): void {
     {
       title: 'Edit a board',
       description: `Changes one of the teacher's boards with up to ${MAX_OPS_PER_CALL} changes applied together: add_widget, update_widget (settings, title or library item), move_widget (to a zone), remove_widget, arrange (place and size every widget again, if get_board_guide says Spartboard gives widgets their places), connect_steps, follow and remove_connection (make widgets work together, only after the teacher says yes), apply_template (move widgets onto a template's zones), rename and set_background. If any change is refused nothing is saved. Read get_board first for widget ids. The previous version is kept for 30 days; restore_revision undoes it. Never deletes a board.`,
-      inputSchema: {
+      inputSchema: z.object({
         board_id: z.string().min(1).max(128),
         changes: z.array(opInput).min(1).max(MAX_OPS_PER_CALL),
         screen: screenInput,
         crowded_ok: crowdedInput,
-      },
+      }),
       annotations: OVERWRITES,
     },
     async ({ board_id, changes, screen, crowded_ok }) => {
@@ -885,10 +884,10 @@ export function registerBoardTools(server: McpServer, ctx: ToolContext): void {
       title: 'Tidy a board',
       description:
         "Straightens a board for the teacher's screen: widgets line up, stop overlapping and stay roughly where they were. Only positions and sizes change: settings and content stay exactly as they are, and locked, pinned or minimized widgets stay put. Returns the new wireframe picture and layout check. The previous version is kept for 30 days; restore_revision undoes it.",
-      inputSchema: {
+      inputSchema: z.object({
         board_id: z.string().min(1).max(128),
         screen: screenInput,
-      },
+      }),
       annotations: OVERWRITES,
     },
     async ({ board_id, screen }) => {

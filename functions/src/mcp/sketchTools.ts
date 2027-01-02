@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import * as admin from '../firebaseAdmin';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import type { McpServer, CallToolResult } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { staffNameForUid } from '../staffName';
 import {
@@ -874,12 +873,12 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
     {
       title: 'List Playground sketches',
       description: `Admins only. Lists the Playground sketches on this site, newest first: layouts an admin designed for Claude to build. ${SITE_NOTE} Read one with get_sketch.`,
-      inputSchema: {
+      inputSchema: z.object({
         status: z
           .enum(['open', 'built'])
           .optional()
           .describe('Open sketches are waiting to be built.'),
-      },
+      }),
       annotations: READ_ONLY,
     },
     ({ status }) =>
@@ -904,7 +903,7 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
     {
       title: 'Read a Playground sketch',
       description: `Admins only. Returns a sketch with its picture (only when the Playground saved one after the last change), every Frame with an outline of its Pieces, the flat pieces list, the instructions for Claude and updated_at. Build the chosen Frame (chosen_frame_id) from the real Shells, shared components and token classes it names; reuse each text Piece's locale or say-list key exactly, and run "new copy" text through the ui-copy skill. Follow the instructions, which are notes for you and never part of the layout. When the work ships, call mark_sketch_built with the PR link. ${SKETCH_FORMAT}`,
-      inputSchema: { sketch_id: SKETCH_ID },
+      inputSchema: z.object({ sketch_id: SKETCH_ID }),
       annotations: READ_ONLY,
     },
     async ({ sketch_id }): Promise<CallToolResult> => {
@@ -966,12 +965,12 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
     {
       title: 'Draft a Playground sketch',
       description: `Admins only. Drafts a new Open sketch the admin opens in the Playground (open_url) to adjust, for example "three layouts for the Poll results view" as three Frames side by side. Build it from real Shells, shared components and token classes only. ${SITE_NOTE} ${SKETCH_FORMAT}`,
-      inputSchema: {
+      inputSchema: z.object({
         title: z.string().trim().min(1).max(MAX_TITLE),
         ...contentInput,
         pieces: contentInput.pieces.default([]),
         instructions: contentInput.instructions.default([]),
-      },
+      }),
       annotations: CREATES,
       _meta: sketchCanvasMeta,
     },
@@ -1023,7 +1022,7 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
     {
       title: 'Edit a Playground sketch',
       description: `Admins only. Changes a sketch. Call get_sketch first and pass its updated_at; a list you send (frames, pieces or instructions) replaces that whole list, and a list you leave out stays as it is. The previous version is kept (list_revisions, restore_revision). ${SKETCH_FORMAT}`,
-      inputSchema: {
+      inputSchema: z.object({
         sketch_id: SKETCH_ID,
         updated_at: z.string().min(1).describe('updated_at from get_sketch.'),
         title: z.string().trim().min(1).max(MAX_TITLE).optional(),
@@ -1031,7 +1030,7 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
         pieces: contentInput.pieces.optional(),
         instructions: contentInput.instructions.optional(),
         chosen_frame_id: contentInput.chosen_frame_id,
-      },
+      }),
       annotations: OVERWRITES,
       _meta: sketchCanvasMeta,
     },
@@ -1081,13 +1080,13 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
       title: 'Mark a sketch Built',
       description:
         'Admins only. Marks a sketch Built with the link to the pull request that built it, once that PR is open or merged. The previous status is kept (restore_revision undoes it).',
-      inputSchema: {
+      inputSchema: z.object({
         sketch_id: SKETCH_ID,
         pr_url: z
           .string()
           .regex(PR_URL, 'A GitHub pull request link.')
           .describe('https://github.com/<owner>/<repo>/pull/<number>'),
-      },
+      }),
       annotations: OVERWRITES,
     },
     ({ sketch_id, pr_url }) =>
@@ -1112,7 +1111,7 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
     {
       title: 'Show a sketch on a canvas',
       description: `Admins only. Shows a Playground sketch on a canvas in the chat, where the admin moves and edits its Frames and Pieces with you and their edits save as they work. Use it when the admin wants to work on a sketch here. Read the sketch with get_sketch before you change it. ${SITE_NOTE}`,
-      inputSchema: { sketch_id: SKETCH_ID },
+      inputSchema: z.object({ sketch_id: SKETCH_ID }),
       annotations: READ_ONLY,
       _meta: sketchCanvasMeta,
     },
@@ -1130,7 +1129,7 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
       title: 'Save the sketch canvas',
       description:
         "Only the sketch canvas calls this, to save the admin's own edits. Use update_sketch instead.",
-      inputSchema: {
+      inputSchema: z.object({
         sketch_id: SKETCH_ID,
         updated_at: z.string().min(1),
         title: z.string().trim().min(1).max(MAX_TITLE),
@@ -1138,7 +1137,7 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
         pieces: looseArray(CANVAS_MAX_ITEMS),
         instructions: looseArray(CANVAS_MAX_ITEMS),
         chosen_frame_id: contentInput.chosen_frame_id,
-      },
+      }),
       annotations: OVERWRITES,
       _meta: sketchCanvasOnlyMeta,
     },
@@ -1193,7 +1192,7 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
     {
       title: 'List saved Playground components',
       description: `Admins only. Lists My components: groups of Pieces admins saved in the Playground to reuse, newest first, each with its size, an outline and its pieces. Top-level pieces are placed from the component's top-left corner. Put one in a sketch with add_component_to_sketch. ${SITE_NOTE}`,
-      inputSchema: {},
+      inputSchema: z.object({}),
       annotations: READ_ONLY,
     },
     async (): Promise<CallToolResult> => {
@@ -1215,11 +1214,11 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
       title: 'Save Pieces as a Playground component',
       description:
         'Admins only. Saves Pieces from a sketch to My components under a name. Any admin can then add them from the Playground gallery or with add_component_to_sketch. Send Pieces that sit side by side in one box or Frame. The layers inside them come along. Call get_sketch first for the piece ids.',
-      inputSchema: {
+      inputSchema: z.object({
         sketch_id: SKETCH_ID,
         piece_ids: z.array(z.string().min(1).max(100)).min(1).max(200),
         name: z.string().trim().min(1).max(MAX_COMPONENT_NAME),
-      },
+      }),
       annotations: CREATES,
     },
     ({ sketch_id, piece_ids, name }) =>
@@ -1241,7 +1240,7 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
     {
       title: 'Add a saved component to a sketch',
       description: `Admins only. Adds new copies of a saved component's Pieces to a Frame of a sketch, its top-left corner at x, y inside parent_id (a box Piece) or the Frame itself. Call get_sketch first and pass its updated_at. The previous version is kept (list_revisions, restore_revision).`,
-      inputSchema: {
+      inputSchema: z.object({
         sketch_id: SKETCH_ID,
         updated_at: z.string().min(1).describe('updated_at from get_sketch.'),
         component_id: COMPONENT_ID,
@@ -1249,7 +1248,7 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
         parent_id: z.string().min(1).max(100).optional(),
         x: z.number().min(0).max(10000).default(16),
         y: z.number().min(0).max(10000).default(16),
-      },
+      }),
       annotations: OVERWRITES,
       _meta: sketchCanvasMeta,
     },
@@ -1311,12 +1310,12 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
       title: 'Save a component from the sketch canvas',
       description:
         "Only the sketch canvas calls this, to save the admin's own pick. Use save_sketch_component instead.",
-      inputSchema: {
+      inputSchema: z.object({
         name: z.string().trim().min(1).max(MAX_COMPONENT_NAME),
         w: z.number().min(1).max(10000),
         h: z.number().min(1).max(10000),
         pieces: looseArray(MAX_COMPONENT_PIECES),
-      },
+      }),
       annotations: CREATES,
       _meta: sketchCanvasOnlyMeta,
     },
@@ -1336,7 +1335,7 @@ export function registerSketchTools(server: McpServer, ctx: ToolContext): void {
       title: 'Delete a saved component',
       description:
         'Only the sketch canvas calls this, when the admin deletes one of My components. Sketches keep the copies they already hold.',
-      inputSchema: { component_id: COMPONENT_ID },
+      inputSchema: z.object({ component_id: COMPONENT_ID }),
       annotations: OVERWRITES,
       _meta: sketchCanvasOnlyMeta,
     },

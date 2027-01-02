@@ -1,8 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { isAllowedLocatorCss } from '../shared/tour/webTourLocatorCss';
 import * as admin from '../firebaseAdmin';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import type { McpServer, CallToolResult } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import {
   ToolError,
@@ -1114,13 +1113,13 @@ export function registerWebTourTools(
       title: 'List web tours',
       description:
         'Admins only. Lists the web tour drafts admins recorded with the Spartboard Chrome extension or that Claude added written steps to, newest first. Web tours play on other websites, so the live tour tools do not open them; use get_web_tour. publish_state is "draft" (never published), "published" or "changed" (saved since the last publish).',
-      inputSchema: {
+      inputSchema: z.object({
         search: z
           .string()
           .max(100)
           .optional()
           .describe('Words that must all appear in the title.'),
-      },
+      }),
       annotations: READ_ONLY,
     },
     ({ search }) =>
@@ -1175,7 +1174,7 @@ export function registerWebTourTools(
     {
       title: 'Get a web tour',
       description: `Admins only. Returns a web tour draft with every step, in play order. ${STEP_LIST} start_page is the page the tour opens on (null: the first step's page). A step's open_url, show_when and done_when, when set, are its Step page and conditions. Look at a step's picture with get_web_tour_step_picture before rewriting its words. Claude can make a new draft (create_web_tour), set the title, goal and start page (update_web_tour_settings), rewrite titles and tips (update_web_tour_text) and add Message steps, add steps from written clues, set a step's page and conditions, move steps and remove steps (update_web_tour_steps); recording steps with pictures, checking and publishing stay with the admin in Spartboard.`,
-      inputSchema: { set_id: z.string().min(1).max(100) },
+      inputSchema: z.object({ set_id: z.string().min(1).max(100) }),
       annotations: READ_ONLY,
     },
     ({ set_id }) =>
@@ -1206,10 +1205,10 @@ export function registerWebTourTools(
       title: "View a web tour step's picture",
       description:
         'Admins only. Returns the screenshot the Chrome extension took when the step was recorded (has_picture true; written and Message steps have none), so its title and tip can describe what the teacher sees.',
-      inputSchema: {
+      inputSchema: z.object({
         set_id: z.string().min(1).max(100),
         step_id: z.string().min(1).max(100),
-      },
+      }),
       annotations: READ_ONLY,
     },
     async ({ set_id, step_id }): Promise<CallToolResult> => {
@@ -1263,12 +1262,12 @@ export function registerWebTourTools(
     {
       title: 'Create a web tour draft',
       description: `Admins only. Makes a new web tour draft, as New web tour in Spartboard does, owned by the signed-in admin: a title, and optionally the goal, the start page and the first steps (Message steps and written steps, as update_web_tour_steps adds them). Make one only when the admin asks for a new tour; to change one that exists, use the update tools. Nothing reaches teachers: the draft is listed on Spartboard's Web tours page, where the admin runs Check tour (it must find every written step) and publishes. Text that looks like student data is refused. Returns the set_id the other web tour tools take.`,
-      inputSchema: {
+      inputSchema: z.object({
         title: TITLE_SCHEMA,
         goal: GOAL_SCHEMA.optional(),
         start_page: START_PAGE_SCHEMA.optional(),
         steps: NEW_STEPS_SCHEMA,
-      },
+      }),
       annotations: CREATES,
     },
     ({ title, goal, start_page, steps }) =>
@@ -1332,12 +1331,12 @@ export function registerWebTourTools(
     {
       title: "Set a web tour's title, goal and start page",
       description: `Admins only. Changes what the editor's Settings tab holds: the tour title, the goal (what the tour explains, read by Claude and never shown to teachers) and the start page (the page the tour opens on). "" clears the goal or the start page; the tour then opens on its first step's page, or only that site when the address has a *. Steps stay as saved. Saves the draft only and keeps the old title, goal and start page as a revision restore_revision puts back. Teachers keep the published tour until an admin publishes. If the tour is open in the Spartboard editor, the admin reloads it there first, or its next save puts the old settings back.`,
-      inputSchema: {
+      inputSchema: z.object({
         set_id: z.string().min(1).max(100),
         title: TITLE_SCHEMA.optional(),
         goal: GOAL_SCHEMA.optional(),
         start_page: START_PAGE_SCHEMA.optional(),
-      },
+      }),
       annotations: OVERWRITES,
     },
     ({ set_id, title, goal, start_page }) =>
@@ -1396,7 +1395,7 @@ export function registerWebTourTools(
     {
       title: "Rewrite a web tour's titles and tips",
       description: `Admins only. Changes only the tour title and the named steps' titles and tips, by step id; every other step and field stays as saved, recorded or written (addresses, controls, actions, pictures, order and the picture check). "" clears a title or tip. Text that looks like student data (an email, id number or uuid) is refused, as publishing would refuse it. Tips are at most ${MAX_WEB_TIP} characters and titles ${MAX_WEB_STEP_TITLE}. Saves the draft only: teachers keep the published tour until an admin opens it in Spartboard (Guided Learning library, Live tours) and publishes. If the tour is open in the Spartboard editor, the admin reloads it there first, or its next save puts the old words back.`,
-      inputSchema: {
+      inputSchema: z.object({
         set_id: z.string().min(1).max(100),
         title: z.string().trim().min(1).max(MAX_WEB_TOUR_TITLE).optional(),
         steps: z
@@ -1412,7 +1411,7 @@ export function registerWebTourTools(
           .max(MAX_WEB_STEPS)
           .optional()
           .describe('New title or tip for each named step, by id.'),
-      },
+      }),
       annotations: OVERWRITES,
     },
     ({ set_id, title, steps }) =>
@@ -1452,10 +1451,10 @@ export function registerWebTourTools(
     {
       title: "Add, move or remove a web tour's steps",
       description: `Admins only. Sets the draft's whole step list in its new order. Name each step to keep by id (with an optional new title or tip); add a Message step with new_message: true, a tip and an optional title; add a step that points at a control with new_step: true, its page (url_pattern), action and written locator; any step left out is removed, recorded steps included. A Message step shows a centered tip with no picture and plays on whatever page the teacher is on: use it for an opening, a closing, or before the tour moves to another site, and only when the admin asks for one. A written step plays like a recorded one but has no picture, and nobody has checked its clues against the real page: write them from what the page really shows, prefer a stable attribute or Spartboard's data-tour selector over words that change, and tell the admin to run Check tour in Spartboard, since publishing needs every step found. The Spartboard extension's own Send to Spartboard tab and Schoology import button can be found from extension version 0.1.51 on. Any other control inside a closed shadow root can't be found by any clue; use a Message step there. A step can take open_url, its Step page: the real page Go and a start on it open, for a step that starts a page the tour doesn't click its way to (without one the extension opens the address url_pattern guesses, which is only the site when it has a *). show_when and done_when set when it plays and when it moves on, as the editor's conditions do. pick_any: true lights every option like the step's control, such as each row of a list, and moves on when the teacher picks any one; give such a step a css that matches every option (row positions like :nth-of-type are dropped) or a role with the list's heading; name and text don't narrow it, since they differ per option. Extension versions before 0.1.52 light only the one control. To change where a step points, remove it and add a written one. A tour needs at least one step that points at a control to publish. Saves the draft only and keeps the whole old list, targets and pictures included, as a revision restore_revision puts back exactly. Text that looks like student data is refused. If the tour is open in the Spartboard editor, the admin reloads it there first, or its next save puts the old steps back.`,
-      inputSchema: {
+      inputSchema: z.object({
         set_id: z.string().min(1).max(100),
         steps: STEP_LIST_SCHEMA,
-      },
+      }),
       annotations: OVERWRITES,
     },
     ({ set_id, steps }) =>

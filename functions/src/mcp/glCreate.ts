@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import * as admin from '../firebaseAdmin';
 import { OPERATOR_ORG_ID } from '../authz';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import {
   ToolError,
@@ -409,7 +409,7 @@ export function registerCreateGuidedLearning(
       title: 'Create a Guided Learning set',
       description:
         'Creates a hotspot activity on slide images: pass public https image links or picture refs in slide_urls, which are copied into Spartboard. Step rules match update_guided_learning; xPct/yPct are % of the slide.',
-      inputSchema: {
+      inputSchema: z.object({
         source: z
           .enum(['mine', 'building'])
           .optional()
@@ -433,7 +433,7 @@ export function registerCreateGuidedLearning(
             'From list_folders; omit for top level. Your own sets only.'
           ),
         steps: z.array(standardStep).min(1).max(MAX_STEPS),
-      },
+      }),
       annotations: CREATES,
     },
     (input) =>

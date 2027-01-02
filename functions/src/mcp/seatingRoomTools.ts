@@ -1,5 +1,4 @@
-import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { CallToolResult, McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { ToolError, reserveWrite, type ToolContext } from './activity';
 import {
@@ -92,7 +91,7 @@ export function registerSeatingRoomTools(
       title: 'List saved classroom rooms',
       description:
         "Lists the rooms saved to the teacher's Seating Chart: each room's id, name, size and seat count. Use get_seating_room to see one. Student names are never included.",
-      inputSchema: {},
+      inputSchema: z.object({}),
       annotations: READ_ONLY,
     },
     () =>
@@ -120,7 +119,7 @@ export function registerSeatingRoomTools(
       title: 'Get a saved classroom room',
       description:
         'Returns one saved room as a room_plan (every piece in feet, ready to change and send back to save_seating_room with the same room_id) and a floor plan picture with each piece numbered in list order and its chairs.',
-      inputSchema: { room_id: z.string().min(1).max(128) },
+      inputSchema: z.object({ room_id: z.string().min(1).max(128) }),
       annotations: READ_ONLY,
     },
     async ({ room_id }) => {
@@ -156,7 +155,7 @@ export function registerSeatingRoomTools(
     {
       title: 'Save a classroom room',
       description: `Saves a classroom room to the teacher's Seating Chart, so it shows under Saved rooms on every board. A new Seating Chart starts with the newest saved room. This is how to build a teacher's real room from a photo or a description: no board is needed. Send room_plan (read get_board_guide's seating-chart room_plan first) or room_layout. Pass room_id to replace a saved room. Returns a floor plan picture: compare it with the teacher's photo and fix what is off before you say it is done. Keeps up to ${MAX_SAVED_ROOMS} rooms. Never places students.`,
-      inputSchema: {
+      inputSchema: z.object({
         name: z
           .string()
           .trim()
@@ -179,7 +178,7 @@ export function registerSeatingRoomTools(
           .record(z.string(), z.unknown())
           .optional()
           .describe("A standard layout, as in get_board_guide's room_layout."),
-      },
+      }),
       annotations: CREATES,
     },
     async ({ name, room_id, room_plan, room_layout }) => {

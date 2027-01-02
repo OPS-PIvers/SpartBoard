@@ -1,5 +1,5 @@
 import * as admin from '../firebaseAdmin';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { STATUS_CACHE_MS } from './config';
@@ -654,10 +654,10 @@ export function registerLearningTools(
     {
       title: 'List Professional Learning modules and paths',
       description: `Lists the staff learning modules and paths this person can edit, newest first, up to ${MAX_LIST}. Also returns the district's positions and tags.`,
-      inputSchema: {
+      inputSchema: z.object({
         search: z.string().max(100).optional(),
         kind: z.enum(['module', 'path']).optional(),
-      },
+      }),
       annotations: READ_ONLY,
     },
     ({ search, kind }) =>
@@ -697,7 +697,7 @@ export function registerLearningTools(
     {
       title: 'Get a Professional Learning module',
       description: 'Returns a staff learning module with its Parts.',
-      inputSchema: { module_id: z.string().min(1).max(200) },
+      inputSchema: z.object({ module_id: z.string().min(1).max(200) }),
       annotations: READ_ONLY,
     },
     ({ module_id }) =>
@@ -716,7 +716,7 @@ export function registerLearningTools(
       title: 'Get a Professional Learning path',
       description:
         'Returns a learning path as steps: each module and where staff go after it.',
-      inputSchema: { path_id: z.string().min(1).max(200) },
+      inputSchema: z.object({ path_id: z.string().min(1).max(200) }),
       annotations: READ_ONLY,
     },
     ({ path_id }) =>
@@ -734,7 +734,7 @@ export function registerLearningTools(
     {
       title: 'Create a Professional Learning module',
       description: `Creates a draft staff learning module made of Parts. ${CHECK} ${NO_FREE_RESPONSE}`,
-      inputSchema: moduleSchema,
+      inputSchema: z.object(moduleSchema),
       annotations: CREATES,
     },
     (input) =>
@@ -755,7 +755,10 @@ export function registerLearningTools(
       title: 'Edit a Professional Learning module',
       description:
         'Replaces a draft module with the content sent. Send every Part to keep, with its id. Published modules are edited in Spartboard.',
-      inputSchema: { module_id: z.string().min(1).max(200), ...moduleSchema },
+      inputSchema: z.object({
+        module_id: z.string().min(1).max(200),
+        ...moduleSchema,
+      }),
       annotations: OVERWRITES,
     },
     ({ module_id, ...input }) =>
@@ -787,7 +790,7 @@ export function registerLearningTools(
     {
       title: 'Create a Professional Learning path',
       description: `Creates a draft learning path that joins modules, with optional splits by score, position or building level. ${CHECK}`,
-      inputSchema: pathSchema,
+      inputSchema: z.object(pathSchema),
       annotations: CREATES,
     },
     (input) =>
@@ -813,7 +816,10 @@ export function registerLearningTools(
       title: 'Edit a Professional Learning path',
       description:
         'Replaces a draft path with the steps sent. Published paths are edited in Spartboard.',
-      inputSchema: { path_id: z.string().min(1).max(200), ...pathSchema },
+      inputSchema: z.object({
+        path_id: z.string().min(1).max(200),
+        ...pathSchema,
+      }),
       annotations: OVERWRITES,
     },
     ({ path_id, ...input }) =>

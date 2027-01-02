@@ -1,5 +1,5 @@
 import * as admin from '../firebaseAdmin';
-import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { MEETING_AI_FEATURE_ID, PAGE_SIZE } from './config';
 import {
@@ -221,7 +221,9 @@ export function registerMeetingTools(
     {
       description:
         "Lists recent recorded meetings in the teacher's groups (PLCs), newest first, with each one's note and whether it has a transcript or notes waiting for review. Pass group_id to see one group.",
-      inputSchema: { group_id: z.string().min(1).max(200).optional() },
+      inputSchema: z.object({
+        group_id: z.string().min(1).max(200).optional(),
+      }),
       annotations: READ_ONLY,
     },
     async ({ group_id }) =>
@@ -295,10 +297,10 @@ export function registerMeetingTools(
     {
       description:
         "Reads a recorded meeting's transcript as timed lines labelled Speaker 1, Speaker 2 and so on. Speakers are not named in the transcript.",
-      inputSchema: {
+      inputSchema: z.object({
         group_id: z.string().min(1).max(200),
         recording_id: z.string().min(1).max(200),
-      },
+      }),
       annotations: READ_ONLY,
     },
     async ({ group_id, recording_id }) =>
@@ -340,7 +342,7 @@ export function registerMeetingTools(
     {
       description:
         'Saves meeting notes for a recording as a draft that a group editor reviews in Spartboard before inserting it into the note. Never edits the note itself. Refused when a draft is already waiting for review. Read the transcript first; write short plain bullets, and give action item owners only when the meeting named them.',
-      inputSchema: draftInput,
+      inputSchema: z.object(draftInput),
       annotations: CREATES,
     },
     async (args) =>
