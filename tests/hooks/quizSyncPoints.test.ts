@@ -50,10 +50,12 @@ vi.mock('firebase/firestore', async (importOriginal) => {
     const op = (value as { op?: string; items?: unknown[] } | null)?.op;
     return op === 'union'
       ? [
-          ...new Set([
-            ...(Array.isArray(old) ? (old as unknown[]) : []),
-            ...(value as { items: unknown[] }).items,
-          ]),
+          ...new Map(
+            [
+              ...(Array.isArray(old) ? (old as unknown[]) : []),
+              ...(value as { items: unknown[] }).items,
+            ].map((item) => [JSON.stringify(item), item])
+          ).values(),
         ]
       : value;
   };
@@ -242,6 +244,7 @@ const assignment = () =>
   store.get(ASSIGNMENT) as {
     sync: { syncedVersion: number };
     pendingSyncVersion?: number;
+    pendingSyncFrom?: unknown[];
     syncedPoints?: Record<string, { from: number[]; to: number }>;
   };
 
@@ -675,6 +678,37 @@ describe('syncing a quiz whose question points changed', () => {
         expect(store.get(`${SESSION}/responses/s1/attempts/1`)).toEqual(copy);
       }
     );
+
+    it('finishes a second sync of another question that failed partway', async () => {
+      assignedOutOf(1);
+      respond('s1', grade(), published(4, 5));
+      await sync();
+      expect(totalOf('s1')).toEqual([8.5, 11, 77]);
+      failOnce.add(`${SESSION}/responses/s1`);
+      const second = [essay(10), { ...pick, points: 6 }];
+      await expect(syncTo(3, second)).rejects.toThrow('offline');
+      expect(totalOf('s1')).toEqual([8.5, 11, 77]);
+      expect(assignment().pendingSyncFrom).toEqual([{ w1: 10, m1: 1 }]);
+      await sync();
+      expect(totalOf('s1')).toEqual([13.5, 16, 84]);
+      expect(assignment().sync.syncedVersion).toBe(3);
+      expect(assignment().pendingSyncFrom).toBeUndefined();
+      expect(assignment().pendingSyncVersion).toBeUndefined();
+    });
+
+    it('remembers a removed question on a retry and on later syncs', async () => {
+      respond('s1', grade(), { ...published(4, 5), completedAttempts: 2 });
+      const copy = { n: 1, closed: true, grading: { w1: grade() } };
+      store.set(`${SESSION}/responses/s1/attempts/1`, copy);
+      failOnce.add(`${SESSION}/responses/s1`);
+      await expect(syncTo(2, [essay(10)])).rejects.toThrow('offline');
+      await sync();
+      await syncTo(3, [essay(8)]);
+      expect(totalOf('s1')).toEqual([4, 5, 80]);
+      expect(gradeOf('s1')).toMatchObject({ pointsAwarded: 6 });
+      expect(recompute).not.toHaveBeenCalled();
+      expect(store.get(`${SESSION}/responses/s1/attempts/1`)).toEqual(copy);
+    });
 
     it('moves no published score twice when the points change again before a retry', async () => {
       respond('s1', grade(), published(4, 5));

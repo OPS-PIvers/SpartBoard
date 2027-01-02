@@ -4902,6 +4902,7 @@ export interface QuizAssignment
   sync?: QuizAssignmentSyncLinkage;
   syncedPoints?: SyncedPointsById;
   pendingSyncVersion?: number;
+  pendingSyncFrom?: Array<Record<string, number>>;
   mode?: AssignmentMode;
   mediaResponseEnabled?: boolean;
   scoreVisibility?: QuizScoreVisibility;

@@ -74,8 +74,20 @@ interface PointsPlan {
   points: SyncedPointsById;
   previous: Record<string, number>;
   moved: boolean;
-  removed: boolean;
 }
+
+const removedPoints = (
+  served: ServedQuestions,
+  ...recorded: SyncedPointsById[]
+): SyncedPointsById =>
+  Object.fromEntries(
+    [...served]
+      .filter(([id]) => !recorded.some((points) => Object.hasOwn(points, id)))
+      .map(([id, shown]) => {
+        const to = servedPoints(shown.points);
+        return [id, { from: [to], to }];
+      })
+  );
 
 export function planSyncedPoints(
   served: ServedQuestions,
@@ -112,15 +124,10 @@ export function planSyncedPoints(
         : {}),
     };
   }
-  const assigned = [
-    ...served.keys(),
-    ...Object.keys(known).filter((id) => !known[id].added),
-  ];
   return {
-    points,
+    points: { ...removedPoints(served, points, known), ...points },
     previous,
     moved,
-    removed: assigned.some((id) => !Object.hasOwn(points, id)),
   };
 }
 
@@ -128,12 +135,17 @@ function recordSyncedPoints(
   batch: WriteBatch,
   assignmentRef: DocumentReference,
   points: SyncedPointsById,
-  pendingSyncVersion: number | null
+  pending: { version: number; previous: Record<string, number> } | null
 ): void {
   batch.set(
     assignmentRef,
     {
-      ...(pendingSyncVersion === null ? {} : { pendingSyncVersion }),
+      ...(pending
+        ? {
+            pendingSyncVersion: pending.version,
+            pendingSyncFrom: arrayUnion(pending.previous),
+          }
+        : {}),
       syncedPoints: Object.fromEntries(
         Object.entries(points).map(([id, { from, ...rest }]) => [
           id,
@@ -232,49 +244,37 @@ async function anyAttemptMatches(
   return found.includes(true);
 }
 
-function quizzesBeforeSync(
+const withPointsOf = (
   quiz: QuizData,
-  synced: SyncedPointsById,
-  previous: Record<string, number>
-): QuizData[] {
-  const steps = Math.max(
-    0,
-    ...Object.values(synced).map(({ from }) => from.length)
-  );
-  const withPoints = (pointsOf: (id: string) => number | undefined) => ({
-    ...quiz,
-    questions: quiz.questions.map((q) => ({
-      ...q,
-      points: pointsOf(q.id) ?? q.points,
-    })),
-  });
-  return [
-    withPoints((id) => previous[id]),
-    ...Array.from({ length: steps }, (_, step) =>
-      withPoints((id) => {
-        const from = synced[id]?.from ?? [];
-        return from[Math.min(step, from.length - 1)];
-      })
-    ),
-  ];
-}
+  points: Record<string, number>
+): QuizData => ({
+  ...quiz,
+  questions: quiz.questions.map((q) => ({
+    ...q,
+    points: points[q.id] ?? q.points,
+  })),
+});
 
 async function finishSyncedPoints(opts: {
   assignmentRef: DocumentReference;
   sessionId: string;
   quiz: QuizData;
   sync: QuizAssignmentSyncLinkage;
-  plan: PointsPlan;
+  moved: boolean;
 }): Promise<void> {
-  const { assignmentRef, sessionId, sync } = opts;
-  const { moved, previous, removed } = opts.plan;
-  const synced = readSyncedPoints(
-    (await getDoc(assignmentRef)).data()?.syncedPoints
-  );
+  const { assignmentRef, sessionId, sync, moved } = opts;
+  const stored = (await getDoc(assignmentRef)).data() as
+    QuizAssignment | undefined;
+  const synced = readSyncedPoints(stored?.syncedPoints);
+  const earlierPoints = stored?.pendingSyncFrom ?? [];
   const quiz = {
     ...opts.quiz,
     questions: opts.quiz.questions.filter((q) => !synced[q.id]?.added),
   };
+  const shownIds = new Set(opts.quiz.questions.map((q) => q.id));
+  const removed = Object.keys(synced).some(
+    (id) => !synced[id].added && !shownIds.has(id)
+  );
   const sameQuestions =
     !removed && quiz.questions.length === opts.quiz.questions.length;
   const regrade = syncedPointsRescorer(synced);
@@ -282,7 +282,7 @@ async function finishSyncedPoints(opts: {
   const unsafeToRescore = unscalableGrades(
     synced,
     quiz.questions,
-    (id) => !Object.hasOwn(previous, id)
+    (id) => !earlierPoints.every((was) => Object.hasOwn(was, id))
   );
   const responses = await rescoreResponseGrades({
     sessionId,
@@ -292,7 +292,7 @@ async function finishSyncedPoints(opts: {
       regrade(grading).length > 0 || (moved && typeof score === 'number'),
     pointsOnly: {
       keepsScore: ({ grading }) => removed || unscalable(grading),
-      earlier: quizzesBeforeSync(quiz, synced, previous),
+      earlier: earlierPoints.map((was) => withPointsOf(quiz, was)),
     },
   });
   const retaken = retakenKeys(responses);
@@ -320,7 +320,11 @@ async function finishSyncedPoints(opts: {
     const current = (await tx.get(assignmentRef)).data() as
       QuizAssignment | undefined;
     if (current?.pendingSyncVersion !== sync.syncedVersion) return;
-    tx.update(assignmentRef, { sync, pendingSyncVersion: deleteField() });
+    tx.update(assignmentRef, {
+      sync,
+      pendingSyncVersion: deleteField(),
+      pendingSyncFrom: deleteField(),
+    });
   });
 }
 
@@ -338,17 +342,21 @@ export function startPointsSync(
 ): { sync: QuizAssignmentSyncLinkage; finish: () => Promise<void> } {
   const { sessionId, assignment, previous, version, served, content } = opts;
   const sync = { groupId: previous.groupId, syncedVersion: version };
-  const plan = planSyncedPoints(
-    served,
-    content.questions,
-    assignment.syncedPoints
-  );
-  const { points } = plan;
-  const rescales = Object.values(points).some(
-    (p) => replacedPoints(p).length > 0
-  );
+  const {
+    points,
+    previous: was,
+    moved,
+  } = planSyncedPoints(served, content.questions, assignment.syncedPoints);
+  const resumes = assignment.pendingSyncVersion !== undefined;
+  const rescales =
+    resumes || Object.values(points).some((p) => replacedPoints(p).length > 0);
   if (content.questions.length > 0)
-    recordSyncedPoints(batch, assignmentRef, points, rescales ? version : null);
+    recordSyncedPoints(
+      batch,
+      assignmentRef,
+      points,
+      rescales ? { version, previous: was } : null
+    );
   if (!rescales) return { sync, finish: () => Promise.resolve() };
   return {
     sync: previous,
@@ -363,10 +371,7 @@ export function startPointsSync(
           updatedAt: Date.now(),
         },
         sync,
-        plan: {
-          ...plan,
-          moved: plan.moved || assignment.pendingSyncVersion !== undefined,
-        },
+        moved: moved || resumes,
       }),
   };
 }
