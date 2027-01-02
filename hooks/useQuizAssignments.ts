@@ -88,6 +88,7 @@ import {
   QUIZ_READ_ALOUD_DOC,
   type QuizSessionContent,
 } from '@/utils/quizSessionContent';
+import * as syncPoints from '@/hooks/quizAssignments/syncPoints';
 import * as modifiedLevels from '@/hooks/quizAssignments/modifiedLevelWrites';
 import {
   normalizeQuizQuestions,
@@ -2076,7 +2077,18 @@ export const useQuizAssignments = (
         }
       }
       const now = Date.now();
-      const responsesToTag = responsesSnap.docs;
+      const syncedPoints = await syncPoints.pointsOfSync(
+        canonical.version,
+        now,
+        canonicalQuestions,
+        previousById,
+        assignment.syncedPoints,
+        scoreKeyRef(userId, assignmentId)
+      );
+      const responsesToTag =
+        assignment.syncedPoints?.version === canonical.version
+          ? []
+          : responsesSnap.docs;
 
       const MAX_BATCH_WRITES = 400;
 
@@ -2101,10 +2113,7 @@ export const useQuizAssignments = (
           Object.keys(syncedFibAnswers).length > 0
             ? syncedFibAnswers
             : deleteField(),
-        sync: {
-          groupId: assignment.sync.groupId,
-          syncedVersion: canonical.version,
-        },
+        syncedPoints,
         mediaResponseEnabled:
           syncHasRecording || stickyMediaMarker ? true : deleteField(),
         updatedAt: now,
@@ -2198,9 +2207,7 @@ export const useQuizAssignments = (
         MAX_BATCH_WRITES - (inContent ? 4 : 3)
       );
       for (let i = 0; i < firstChunkSize; i++) {
-        firstBatch.update(responsesToTag[i].ref, {
-          preSyncVersion: tagValue,
-        });
+        firstBatch.update(responsesToTag[i].ref, { preSyncVersion: tagValue });
       }
       await firstBatch.commit();
       if (syncReadAloud)
@@ -2221,17 +2228,20 @@ export const useQuizAssignments = (
         const chunk = responsesToTag.slice(cursor, cursor + MAX_BATCH_WRITES);
         const chunkBatch = writeBatch(db);
         for (const d of chunk) {
-          chunkBatch.update(d.ref, {
-            preSyncVersion: tagValue,
-          });
+          chunkBatch.update(d.ref, { preSyncVersion: tagValue });
         }
         await chunkBatch.commit();
       }
+      await syncPoints.finishSync(assignmentRef, syncedPoints, {
+        groupId: assignment.sync.groupId,
+        scoreVisibility: rawSessionData?.scoreVisibility,
+      });
 
       return {
         updated: true,
         version: canonical.version,
         taggedResponseCount: responsesToTag.length,
+        syncedPoints,
       };
     },
     [

@@ -16,7 +16,12 @@ export type PasteResult =
   | { action: 'import-library-share'; link: LibraryShareLink }
   | { action: 'import-notebook'; shareId: string };
 
-export function detectWidgetType(text: string): PasteResult | null {
+const PASTED_NOTE_FONT_SIZE = 18;
+
+export function detectWidgetType(
+  text: string,
+  autoTextSize = false
+): PasteResult | null {
   if (!text) return null;
   const trimmed = text.trim();
   if (!trimmed) return null;
@@ -28,7 +33,7 @@ export function detectWidgetType(text: string): PasteResult | null {
     tryParseMiniApp(trimmed) ??
     tryParseUrlBasedWidgets(trimmed) ??
     tryParseChecklist(trimmed) ??
-    createDefaultTextWidget(trimmed)
+    createDefaultTextWidget(trimmed, autoTextSize)
   );
 }
 
@@ -203,7 +208,10 @@ export function buildChecklistFromLines(lines: string[]): PasteResult {
   };
 }
 
-export function createDefaultTextWidget(text: string): PasteResult {
+export function createDefaultTextWidget(
+  text: string,
+  autoTextSize = false
+): PasteResult {
   return {
     action: 'create-widget',
     type: 'text',
@@ -214,7 +222,7 @@ export function createDefaultTextWidget(text: string): PasteResult {
         .replace(/>/g, '&gt;')
         .replace(/\n/g, '<br/>'),
       bgColor: '#fef3c7',
-      fontSize: 18,
+      ...(autoTextSize ? {} : { fontSize: PASTED_NOTE_FONT_SIZE }),
     } as WidgetConfig,
   };
 }

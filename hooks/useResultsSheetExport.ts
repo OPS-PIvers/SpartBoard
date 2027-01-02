@@ -28,7 +28,7 @@ export function useResultsSheetExport(
     const token = await ensureGoogleScope('drive.file', { interactive: true });
     if (!token) {
       setExportError(
-        'Google Drive access is required to export. Please sign out and sign in again.'
+        'Google Drive access is required to export. Sign out and sign in again.'
       );
       return;
     }
@@ -39,7 +39,7 @@ export function useResultsSheetExport(
     } catch (err) {
       logError(logTag, err);
       setExportError(
-        err instanceof Error ? err.message : 'Export failed. Please try again.'
+        err instanceof Error ? err.message : 'Export failed. Try again.'
       );
     } finally {
       setExporting(false);

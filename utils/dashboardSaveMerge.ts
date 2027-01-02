@@ -1,4 +1,4 @@
-import type { Dashboard, WidgetData } from '@/types';
+import type { Dashboard, WidgetConnection, WidgetData } from '@/types';
 import {
   LAYOUT_FIELDS,
   STYLE_FIELDS,
@@ -118,6 +118,49 @@ export const mergeWidget = (
   ...withLaterUse(local, server),
 });
 
+const mergeConnections = (
+  local: readonly WidgetConnection[],
+  server: readonly WidgetConnection[],
+  base: readonly WidgetConnection[]
+): WidgetConnection[] => {
+  const serverById = new Map(server.map((c) => [c.id, c]));
+  const baseById = new Map(base.map((c) => [c.id, c]));
+  const localIds = new Set(local.map((c) => c.id));
+  const kept = local.flatMap((mine) => {
+    const theirs = serverById.get(mine.id);
+    const before = baseById.get(mine.id);
+    if (!theirs) return before ? [] : [mine];
+    return [before && sameValue(mine, before) ? theirs : mine];
+  });
+  return [
+    ...kept,
+    ...server.filter((c) => !localIds.has(c.id) && !baseById.has(c.id)),
+  ];
+};
+
+function mergeDashboardFields(
+  merged: Dashboard,
+  local: Dashboard,
+  server: Dashboard,
+  baseline: SaveBaseline
+): void {
+  const writable = merged as unknown as Record<string, unknown>;
+  for (const field of DASHBOARD_FIELDS) {
+    const base = baseline.dashboardFields[field];
+    if (base === undefined) continue;
+    if (serializeDashboardField(local[field]) === base) {
+      writable[field] = server[field];
+    } else if (field === 'connections') {
+      const before = JSON.parse(base) as WidgetConnection[] | null;
+      writable[field] = mergeConnections(
+        local.connections ?? [],
+        server.connections ?? [],
+        before ?? []
+      );
+    }
+  }
+}
+
 export function mergeDashboardForSave(
   local: Dashboard,
   server: Dashboard,
@@ -160,14 +203,6 @@ export function mergeDashboardForSave(
         : server.settings,
   };
 
-  const writable = merged as unknown as Record<string, unknown>;
-  for (const field of DASHBOARD_FIELDS) {
-    const base = baseline.dashboardFields[field];
-    if (base === undefined) continue;
-    if (serializeDashboardField(local[field]) === base) {
-      writable[field] = server[field];
-    }
-  }
-
+  mergeDashboardFields(merged, local, server, baseline);
   return merged;
 }

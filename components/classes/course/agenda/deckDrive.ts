@@ -51,12 +51,12 @@ function reasonsOf(body: string): string[] {
 
 export function deckErrorFor(status: number, body: string): Error {
   if (status === 401) {
-    return authError('Google Drive access expired. Please sign in again.');
+    return authError('Google Drive access expired. Sign in again.');
   }
   const reasons = reasonsOf(body);
   if (status === 403) {
     if (reasons.some((r) => AUTH_REASONS.has(r))) {
-      return authError('Google Drive access expired. Please sign in again.');
+      return authError('Google Drive access expired. Sign in again.');
     }
     if (reasons.some((r) => /rateLimitExceeded/i.test(r))) {
       return new Error('Drive is busy (rate limit).');

@@ -154,7 +154,7 @@ export class GoogleDriveService {
 
     if (!response.ok) {
       if (response.status === 401 || response.status === 403) {
-        throw authError('Google Drive access expired. Please sign in again.');
+        throw authError('Google Drive access expired. Sign in again.');
       }
       throw new Error(
         `Failed to list Drive files: ${response.statusText} (${response.status})`
@@ -537,7 +537,7 @@ export class GoogleDriveService {
           );
         }
         if (response.status === 401 || response.status === 403) {
-          throw authError('Google Drive access expired. Please sign in again.');
+          throw authError('Google Drive access expired. Sign in again.');
         }
         const body = await response.text();
         throw new Error(
@@ -576,7 +576,7 @@ export class GoogleDriveService {
     );
     if (!response.ok) {
       if (response.status === 401) {
-        throw authError('Google Drive access expired. Please sign in again.');
+        throw authError('Google Drive access expired. Sign in again.');
       }
       const body = await response.text();
       throw new Error(
@@ -592,7 +592,7 @@ export class GoogleDriveService {
     );
     if (!response.ok) {
       if (response.status === 401) {
-        throw authError('Google Drive access expired. Please sign in again.');
+        throw authError('Google Drive access expired. Sign in again.');
       }
       throw new Error(`Failed to read ${fileId}: ${response.status}`);
     }
@@ -622,7 +622,7 @@ export class GoogleDriveService {
     );
     if (!response.ok) {
       if (response.status === 401 || response.status === 403) {
-        throw authError('Google Drive access expired. Please sign in again.');
+        throw authError('Google Drive access expired. Sign in again.');
       }
       const body = await response.text();
       throw new Error(
@@ -658,7 +658,7 @@ export class GoogleDriveService {
         );
       }
       if (response.status === 401 || response.status === 403) {
-        throw authError('Google Drive access expired. Please sign in again.');
+        throw authError('Google Drive access expired. Sign in again.');
       }
       const body = await response.text();
       throw new Error(
@@ -678,7 +678,7 @@ export class GoogleDriveService {
     if (response.status === 404) return null;
     if (!response.ok) {
       if (response.status === 401 || response.status === 403) {
-        throw authError('Google Drive access expired. Please sign in again.');
+        throw authError('Google Drive access expired. Sign in again.');
       }
       const body = await response.text();
       throw new Error(
@@ -695,7 +695,7 @@ export class GoogleDriveService {
     );
     if (!response.ok) {
       if (response.status === 401 || response.status === 403) {
-        throw authError('Google Drive access expired. Please sign in again.');
+        throw authError('Google Drive access expired. Sign in again.');
       }
       throw new Error(`Failed to read the Drive account: ${response.status}`);
     }
@@ -713,7 +713,7 @@ export class GoogleDriveService {
     if (response.status === 404) return null;
     if (!response.ok) {
       if (response.status === 401 || response.status === 403) {
-        throw authError('Google Drive access expired. Please sign in again.');
+        throw authError('Google Drive access expired. Sign in again.');
       }
       throw new Error(
         `Failed to read Drive file ${fileId}: ${response.status}`
@@ -882,7 +882,7 @@ export class GoogleDriveService {
     });
     if (!response.ok) {
       if (response.status === 401 || response.status === 403)
-        throw authError('Google Drive access expired. Please sign in again.');
+        throw authError('Google Drive access expired. Sign in again.');
       throw new Error(`Failed to list Drive files (${response.status})`);
     }
     const data = (await response.json()) as {

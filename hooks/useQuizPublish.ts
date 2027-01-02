@@ -17,6 +17,7 @@ import { functions } from '@/config/firebase';
 import { getClassroomAttachments } from '@/utils/classroomAttachments';
 import { hasValidMaxPoints } from '@/utils/runClassroomGradePush';
 import { runPublishGradePush } from '@/utils/publishGradePush';
+import type { KeyFixAssignment } from '@/utils/quizAssignBankDraw';
 import { logError } from '@/utils/logError';
 import i18n from '@/i18n/index';
 import {
@@ -34,10 +35,7 @@ interface UseQuizPublishArgs {
   updateAppSettings: AuthContextType['updateAppSettings'];
   loadAnswerKeyQuizQuietly: (
     meta: QuizMetadata,
-    assignment: Pick<
-      QuizAssignment,
-      'resolvedDriveFileId' | 'frozenDriveFileId'
-    >
+    assignment: KeyFixAssignment
   ) => Promise<QuizData | null>;
   deactivateAssignment: UseQuizAssignmentsResult['deactivateAssignment'];
   publishAssignmentScores: UseQuizAssignmentsResult['publishAssignmentScores'];

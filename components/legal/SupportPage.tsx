@@ -24,7 +24,7 @@ export const SupportPage: React.FC = () => (
     </LegalP>
 
     <LegalH2>What to include</LegalH2>
-    <LegalP>To help us resolve your issue quickly, please include:</LegalP>
+    <LegalP>To help us resolve your issue quickly, include:</LegalP>
     <LegalList
       items={[
         'A description of what you were trying to do and what happened.',

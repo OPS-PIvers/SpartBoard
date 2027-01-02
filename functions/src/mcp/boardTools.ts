@@ -11,7 +11,12 @@ import type { ToolContext } from './activity';
 import { PAGE_SIZE, publicOrigin } from './config';
 import { BOARD_TEMPLATES } from '../shared/boardLayout/boardTemplates';
 import { SNAP_ZONE_LAYOUTS } from '../shared/boardLayout/snapZones';
-import { loadWidgetAccessContext, canUseWidget } from './boardConfig';
+import {
+  canArrangeBoards,
+  canAutoSizeNotes,
+  canUseWidget,
+  loadWidgetAccessContext,
+} from './boardConfig';
 import {
   LIBRARY_ITEM_KEYS,
   MAX_BOARDS_SCANNED,
@@ -52,6 +57,14 @@ import {
   type EditResult,
 } from './boardWrite';
 import { finiteOrZero } from '../utils/guards';
+import {
+  MAX_CONNECTION_STEPS,
+  connectionsOut,
+  offeredActions,
+  offeredFollows,
+} from './boardConnections';
+import { DEFAULT_BOARD_BACKGROUND } from '../shared/backgrounds';
+import { templateMainZone } from '../shared/boardLayout/boardTemplates';
 
 const MAX_GUIDE_WIDGETS = 8;
 
@@ -124,6 +137,56 @@ const GUIDE_STEPS = [
   'To straighten a board the teacher arranged by hand, use tidy_board: it moves and resizes widgets onto snap zones and changes nothing else.',
 ];
 
+const ARRANGED_STEPS = [
+  GUIDE_STEPS[0],
+  'State a short plan in a sentence or two: each widget, what it holds and which one matters most. Then build it.',
+  GUIDE_STEPS[2],
+  'Leave zone_id out. Spartboard gives every widget a place and a size that suits it. Set most_important: true on the one widget students look at most, if there is one.',
+  'The teacher\'s words win. If they ask for a widget along an edge ("timer across the top"), set across. Use zone_id only when they name another exact spot.',
+  'Pick few widgets: only what the activity needs. The templates below suggest widgets for common activities, not places.',
+  'If a call says widgets would be too small to read, tell the teacher which ones before you build, and offer a second board or leaving one out. Send crowded_ok: true only if they want the crowded board.',
+  'After every change look at the returned picture, where notes show their real text, and fix each layout_check line you can before you answer. If a line comes from something the teacher asked for, leave it and say so in one line.',
+  'Read get_board before changing an existing board. A widget you add goes in open space, or the others shrink to make room and keep their relative places. Locked and pinned widgets never move.',
+  'To lay a whole board out again, use arrange with most_important_widget_id, not apply_template.',
+  'To straighten a board the teacher arranged by hand, use tidy_board: it keeps who is left, right, above and below, lines up the edges and gives each widget a good size.',
+];
+
+const NOTE_WRITING =
+  'Write a note to be read from the back of the room: a bold heading and two to five short steps, about 40 words at most, for example <h3>Partner debate</h3><ol><li>Read the claim.</li><li>Find two pieces of evidence.</li></ol>. Put longer text on a second note or a linked document.';
+
+const LOOKS_NOTE =
+  "Background and note colors go together. Use one of `looks` unless the teacher asks for other colors: its background_id for the board and its note_color as each Text widget's bgColor.";
+
+const CONNECT_NOTE =
+  'When widgets on a board work together, offer once, in one line, to connect them, for example "Want the timer to start each time a name is picked?". Connect them with edit_board only after the teacher says yes. connect_steps runs actions in order; follow keeps one widget matching another. The teacher can change or remove a connection on the board.';
+
+const connectionsGuide = (types: readonly string[]) =>
+  types.flatMap((type) => {
+    const actions = offeredActions(type);
+    const follows = offeredFollows(type).filter((t) => types.includes(t));
+    const hasActions = Object.keys(actions).length > 0;
+    if (!hasActions && follows.length === 0) return [];
+    return [
+      {
+        type,
+        ...(hasActions ? { actions } : {}),
+        ...(follows.length > 0 ? { can_follow: follows } : {}),
+      },
+    ];
+  });
+
+export const BOARD_LOOKS = [
+  {
+    look: 'Bright',
+    background_id: DEFAULT_BOARD_BACKGROUND,
+    note_color: '#fef9c3',
+  },
+  { look: 'Deep blue', background_id: 'bg-sky-900', note_color: '#dbeafe' },
+  { look: 'Green', background_id: 'bg-emerald-950', note_color: '#dcfce7' },
+  { look: 'Purple', background_id: 'bg-purple-950', note_color: '#f3e8ff' },
+  { look: 'Plain', background_id: 'bg-white', note_color: '#f3f4f6' },
+];
+
 const NOTES = [
   'Embedded Google Docs, Slides, Sheets and Drive files only show for viewers who can open the file; remind the teacher to share it with view access.',
   "Class-based widgets (stations, name picker, seating chart, attendance) use the board's class. Never write student names; if no class is set, tell the teacher to pick one on the board.",
@@ -131,6 +194,9 @@ const NOTES = [
   'If get_board says the board may be on screen in class, check with the teacher before changes students would see.',
   'About 20 widgets per board at most.',
 ];
+
+const AUTO_TEXT_NOTE =
+  'A note\'s text size: leave out fontSize and textSizePreset unless the teacher asks for a size, and a new note fills its box. To make an older note fill its box, set textSizePreset to "auto".';
 
 const CHAINING = [
   'Quiz board: create_quiz, then put a Quiz widget with that quiz id on the board and a timer. Add a QR code only with a link the teacher gives you; the teacher assigns the quiz in Spartboard.',
@@ -236,22 +302,37 @@ export async function buildBoardGuide(
         : {}),
     };
   }
+  const arranging = await canArrangeBoards(access);
+  const notes = [
+    ...NOTES,
+    ...((await canAutoSizeNotes(access)) ? [AUTO_TEXT_NOTE] : []),
+    ...(arranging ? [NOTE_WRITING, LOOKS_NOTE, CONNECT_NOTE] : []),
+  ];
   return {
-    steps: GUIDE_STEPS,
+    steps: arranging ? ARRANGED_STEPS : GUIDE_STEPS,
     ask_the_teacher_only_for: TEACHER_QUESTIONS,
-    notes: NOTES,
+    notes,
     chaining_examples: CHAINING,
     screen: screenOut(screen),
     templates: BOARD_TEMPLATES.map((t) => ({
       template_id: t.id,
       name: t.name,
       when_to_use: t.whenToUse,
-      zones: t.slots.map((s) => ({
-        zone_id: s.zoneId,
+      [arranging ? 'suggested_widgets' : 'zones']: t.slots.map((s) => ({
+        ...(arranging
+          ? s.zoneId === templateMainZone(t)
+            ? { most_important: true }
+            : {}
+          : { zone_id: s.zoneId }),
         role: s.role,
-        suggested_widgets: s.suggestedWidgets.filter((w) => usableSet.has(w)),
+        [arranging ? 'any_of' : 'suggested_widgets']: s.suggestedWidgets.filter(
+          (w) => usableSet.has(w)
+        ),
       })),
     })),
+    ...(arranging
+      ? { looks: BOARD_LOOKS, connections: connectionsGuide(usable) }
+      : {}),
     snap_layouts: [
       { layout_id: 'full', zones: ['full'] },
       ...SNAP_ZONE_LAYOUTS.map((l) => ({
@@ -329,13 +410,38 @@ const libraryInput = z
   );
 const widgetSpec = z.object({
   type: z.string().min(1).max(64).describe('Widget type from get_board_guide.'),
-  zone_id: zoneInput,
+  zone_id: zoneInput
+    .optional()
+    .describe(
+      'An exact spot, e.g. "left". Needed unless get_board_guide says Spartboard gives widgets their places.'
+    ),
+  most_important: z
+    .boolean()
+    .optional()
+    .describe(
+      'True for the one widget students look at most; it gets more room.'
+    ),
+  across: z
+    .enum(['top', 'bottom', 'left', 'right'])
+    .optional()
+    .describe(
+      'Only when the teacher asks for this widget along that whole edge.'
+    ),
   layout_id: layoutInput,
   title: titleInput.optional().describe('Title shown on the widget.'),
   settings: settingsInput,
   library_item_id: libraryInput,
 });
 const widgetId = z.string().min(1).max(128);
+const connectionAction = z.object({
+  widget_id: widgetId,
+  action: z
+    .string()
+    .max(40)
+    .optional()
+    .describe("One of the widget's actions in get_board_guide connections."),
+});
+
 const opInput = z.discriminatedUnion('op', [
   widgetSpec.extend({ op: z.literal('add_widget') }),
   z.object({
@@ -352,6 +458,60 @@ const opInput = z.discriminatedUnion('op', [
     layout_id: layoutInput,
   }),
   z.object({ op: z.literal('remove_widget'), widget_id: widgetId }),
+  z.object({
+    op: z.literal('arrange'),
+    most_important_widget_id: widgetId
+      .optional()
+      .describe('This widget gets more room.'),
+  }),
+  z.object({
+    op: z.literal('connect_steps'),
+    steps: z
+      .array(
+        connectionAction.extend({
+          at_the_same_time: z.array(connectionAction).max(6).optional(),
+          then: z
+            .enum(['when_finished', 'right_away', 'next_button'])
+            .optional()
+            .describe(
+              'What starts the next step. Default when_finished: a timer ends, or the action is done.'
+            ),
+          wait_seconds: z
+            .number()
+            .int()
+            .min(1)
+            .max(3600)
+            .optional()
+            .describe(
+              'Seconds to wait before the next step, counted after then.'
+            ),
+        })
+      )
+      .min(1)
+      .max(MAX_CONNECTION_STEPS),
+    repeat: z
+      .enum(['once', 'until_done'])
+      .optional()
+      .describe(
+        'Steps repeat only if one of them waits: for something to finish, such as a timer, for wait_seconds, or for next_button. Otherwise they run once. until_done repeats until the names of a randomizer set to shuffle, or the items of a checklist, run out. With neither, it repeats until the teacher presses Stop.'
+      ),
+    repeat_count: z
+      .number()
+      .int()
+      .min(2)
+      .max(50)
+      .optional()
+      .describe('How many times to run the steps, if one of them waits.'),
+  }),
+  z.object({
+    op: z.literal('follow'),
+    leader_widget_id: widgetId,
+    follower_widget_id: widgetId,
+  }),
+  z.object({
+    op: z.literal('remove_connection'),
+    connection_id: z.string().min(1).max(128),
+  }),
   z.object({
     op: z.literal('apply_template'),
     template_id: z.string().min(1).max(64),
@@ -374,6 +534,16 @@ const opInput = z.discriminatedUnion('op', [
   }),
 ]);
 
+const crowdedInput = z
+  .boolean()
+  .optional()
+  .describe(
+    'True only after the teacher was told which widgets will be too small to read and still wants them all on one board.'
+  );
+
+const checksFit = async (ctx: ToolContext): Promise<boolean> =>
+  canArrangeBoards(await loadWidgetAccessContext(ctx.db, ctx.uid, ctx.email));
+
 type Picture = {
   png: Buffer;
   rooms: Buffer[];
@@ -382,9 +552,10 @@ type Picture = {
 
 function pictureOf(
   board: Record<string, unknown> & { id: string },
-  shape: BoardScreen
+  shape: BoardScreen,
+  checkFit: boolean
 ): Picture {
-  const picture = describeBoard(board, shape);
+  const picture = describeBoard(board, shape, checkFit);
   return {
     png: picture.wireframe.png,
     rooms: picture.rooms,
@@ -396,6 +567,7 @@ function pictureOf(
       ...(picture.widgets_not_listed > 0
         ? { widgets_not_listed: picture.widgets_not_listed }
         : {}),
+      ...connectionsOut(board),
       layout_check: picture.layout_check,
       where_to_find_it: where(boardName(board)),
     },
@@ -416,8 +588,12 @@ function withImages(result: CallToolResult, pngs: Buffer[]): CallToolResult {
   };
 }
 
-export function editResultOf(edit: EditResult, shape: BoardScreen): Picture {
-  const { png, rooms, result } = pictureOf(edit.board, shape);
+export function editResultOf(
+  edit: EditResult,
+  shape: BoardScreen,
+  checkFit = false
+): Picture {
+  const { png, rooms, result } = pictureOf(edit.board, shape, checkFit);
   const inUse = inUseNote(edit.before);
   return {
     png,
@@ -552,7 +728,7 @@ export function registerBoardTools(server: McpServer, ctx: ToolContext): void {
         const shape = await resolveBoardScreen(ctx, screen);
         const collections = await loadCollections(db, uid);
         await loadWidgetSchemas();
-        const picture = describeBoard(board, shape);
+        const picture = describeBoard(board, shape, await checksFit(ctx));
         png = picture.wireframe.png;
         rooms = picture.rooms;
         const inUse = inUseNote(board);
@@ -578,6 +754,7 @@ export function registerBoardTools(server: McpServer, ctx: ToolContext): void {
           ...(picture.widgets_not_listed > 0
             ? { widgets_not_listed: picture.widgets_not_listed }
             : {}),
+          ...connectionsOut(board),
           layout_check: picture.layout_check,
           where_to_find_it: where(boardName(board)),
         };
@@ -615,7 +792,7 @@ export function registerBoardTools(server: McpServer, ctx: ToolContext): void {
     'create_board',
     {
       title: 'Create boards',
-      description: `Creates up to ${MAX_BOARDS_PER_CALL} new boards at the top of the teacher's Boards list, each with up to ${MAX_WIDGETS_PER_BOARD} widgets placed on template or snap-layout zones and set up with real settings and library items. Read get_board_guide first and agree a short plan with the teacher. Returns each board's wireframe picture and layout check.`,
+      description: `Creates up to ${MAX_BOARDS_PER_CALL} new boards at the top of the teacher's Boards list, each with up to ${MAX_WIDGETS_PER_BOARD} widgets, placed as get_board_guide says and set up with real settings and library items. Read get_board_guide first and agree a short plan with the teacher. Returns each board's wireframe picture and layout check.`,
       inputSchema: {
         boards: z
           .array(
@@ -627,7 +804,7 @@ export function registerBoardTools(server: McpServer, ctx: ToolContext): void {
                 .max(64)
                 .optional()
                 .describe(
-                  'Template from get_board_guide; widget zone_ids are its zones.'
+                  'Template from get_board_guide, when widgets use its zone_ids.'
                 ),
               collection_id: z
                 .string()
@@ -649,16 +826,18 @@ export function registerBoardTools(server: McpServer, ctx: ToolContext): void {
           .min(1)
           .max(MAX_BOARDS_PER_CALL),
         screen: screenInput,
+        crowded_ok: crowdedInput,
       },
       annotations: CREATES,
     },
-    async ({ boards, screen }) => {
+    async ({ boards, screen, crowded_ok }) => {
       const pngs: Buffer[] = [];
       const result = await run('create_board', ctx, async () => {
         const shape = await resolveBoardScreen(ctx, screen);
-        const created = await createBoards(ctx, boards, shape);
+        const checkFit = await checksFit(ctx);
+        const created = await createBoards(ctx, boards, shape, crowded_ok);
         const out = created.boards.map((board) => {
-          const picture = pictureOf(board, shape);
+          const picture = pictureOf(board, shape, checkFit);
           pngs.push(picture.png, ...picture.rooms);
           return picture.result;
         });
@@ -676,21 +855,23 @@ export function registerBoardTools(server: McpServer, ctx: ToolContext): void {
     'edit_board',
     {
       title: 'Edit a board',
-      description: `Changes one of the teacher's boards with up to ${MAX_OPS_PER_CALL} changes applied together: add_widget, update_widget (settings, title or library item), move_widget (to a zone), remove_widget, apply_template (move widgets onto a template's zones), rename and set_background. If any change is refused nothing is saved. Read get_board first for widget ids. The previous version is kept for 30 days; restore_revision undoes it. Never deletes a board.`,
+      description: `Changes one of the teacher's boards with up to ${MAX_OPS_PER_CALL} changes applied together: add_widget, update_widget (settings, title or library item), move_widget (to a zone), remove_widget, arrange (place and size every widget again, if get_board_guide says Spartboard gives widgets their places), connect_steps, follow and remove_connection (make widgets work together, only after the teacher says yes), apply_template (move widgets onto a template's zones), rename and set_background. If any change is refused nothing is saved. Read get_board first for widget ids. The previous version is kept for 30 days; restore_revision undoes it. Never deletes a board.`,
       inputSchema: {
         board_id: z.string().min(1).max(128),
         changes: z.array(opInput).min(1).max(MAX_OPS_PER_CALL),
         screen: screenInput,
+        crowded_ok: crowdedInput,
       },
       annotations: OVERWRITES,
     },
-    async ({ board_id, changes, screen }) => {
+    async ({ board_id, changes, screen, crowded_ok }) => {
       const pngs: Buffer[] = [];
       const result = await run('edit_board', ctx, async () => {
         assertBoardId(board_id);
         const shape = await resolveBoardScreen(ctx, screen);
-        const edit = await editBoard(ctx, board_id, changes, shape);
-        const picture = editResultOf(edit, shape);
+        const checkFit = await checksFit(ctx);
+        const edit = await editBoard(ctx, board_id, changes, shape, crowded_ok);
+        const picture = editResultOf(edit, shape, checkFit);
         pngs.push(picture.png, ...picture.rooms);
         return picture.result;
       });
@@ -703,7 +884,7 @@ export function registerBoardTools(server: McpServer, ctx: ToolContext): void {
     {
       title: 'Tidy a board',
       description:
-        "Snaps a board's widgets onto the best-fitting snap layout, or the nearest free snap zones, for the teacher's screen. Only positions and sizes change: settings and content stay exactly as they are, and locked, pinned or minimized widgets stay put. Returns the new wireframe picture and layout check. The previous version is kept for 30 days; restore_revision undoes it.",
+        "Straightens a board for the teacher's screen: widgets line up, stop overlapping and stay roughly where they were. Only positions and sizes change: settings and content stay exactly as they are, and locked, pinned or minimized widgets stay put. Returns the new wireframe picture and layout check. The previous version is kept for 30 days; restore_revision undoes it.",
       inputSchema: {
         board_id: z.string().min(1).max(128),
         screen: screenInput,
@@ -715,8 +896,9 @@ export function registerBoardTools(server: McpServer, ctx: ToolContext): void {
       const result = await run('tidy_board', ctx, async () => {
         assertBoardId(board_id);
         const shape = await resolveBoardScreen(ctx, screen);
+        const checkFit = await checksFit(ctx);
         const edit = await tidyBoard(ctx, board_id, shape);
-        const picture = editResultOf(edit, shape);
+        const picture = editResultOf(edit, shape, checkFit);
         png = picture.png;
         return picture.result;
       });

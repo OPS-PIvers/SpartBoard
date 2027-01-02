@@ -1079,7 +1079,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         setError(
           code === 'permission-denied'
             ? "You don't have access to this quiz session."
-            : 'Lost connection to the quiz. Please refresh.'
+            : 'Lost connection to the quiz. Refresh the page.'
         );
       }
     );
@@ -1120,7 +1120,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         setError(
           code === 'permission-denied'
             ? 'Lost permission to read your answers. Ask your teacher.'
-            : 'Lost connection to the quiz. Please refresh.'
+            : 'Lost connection to the quiz. Refresh the page.'
         );
       }
     );
@@ -1287,7 +1287,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         const msg =
           err instanceof Error
             ? err.message
-            : 'Could not look up quiz. Please check the code and try again.';
+            : 'Could not look up quiz. Check the code and try again.';
         setError(msg);
         throw err;
       }

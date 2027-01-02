@@ -193,3 +193,108 @@ describe('quiz modified wording docs', () => {
     await assertSucceeds(deleteDoc(level(staff(TEACHER), OPEN, 2)));
   });
 });
+
+describe('quiz modified wording for admins, substitutes and ended quizzes', () => {
+  const ENDED = 'session-mod-ended';
+  const SUBBED = 'session-mod-subbed';
+  const SUB = 'sub-mod';
+  const LATE_SUB = 'sub-mod-expired';
+  const HAND_MADE = 'mod-site-admin@orono.k12.mn.us';
+  const DOMAIN = 'mod-domain-admin@orono.k12.mn.us';
+
+  const admin = (email: string) =>
+    testEnv
+      .authenticatedContext(`uid-${email}`, {
+        email,
+        email_verified: true,
+        firebase: { sign_in_provider: 'google.com' },
+      })
+      .firestore();
+
+  beforeAll(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'admins', HAND_MADE), { email: HAND_MADE });
+      await setDoc(doc(db, 'admins', DOMAIN), {
+        source: 'organizationMembersSync',
+        orgId: 'orono',
+        roleId: 'domain_admin',
+      });
+      const base = {
+        teacherUid: TEACHER,
+        classIds: [CLASS],
+        modifiedHidden: true,
+        questionsInContent: true,
+        periodAccess: period('closed'),
+      };
+      const sessions: [string, Record<string, unknown>][] = [
+        [ENDED, { status: 'ended' }],
+        [
+          SUBBED,
+          {
+            status: 'active',
+            subMonitorUids: [SUB],
+            subMonitorUntil: Date.now() + 3_600_000,
+          },
+        ],
+        [
+          `${SUBBED}-past`,
+          {
+            status: 'active',
+            subMonitorUids: [LATE_SUB],
+            subMonitorUntil: Date.now() - 1000,
+          },
+        ],
+      ];
+      for (const [id, extra] of sessions) {
+        const session = doc(db, 'quiz_sessions', id);
+        await setDoc(session, { ...base, ...extra, assignmentId: id });
+        for (const n of [1, 2])
+          await setDoc(doc(session, 'modified', `level${n}`), {
+            questions: [],
+          });
+      }
+      const ended = doc(db, 'quiz_sessions', ENDED);
+      for (const uid of [LEVEL1, LEVEL2, PLAIN]) {
+        await setDoc(doc(ended, 'responses', uid), {
+          studentUid: uid,
+          classId: CLASS,
+          status: 'completed',
+          answers: [],
+        });
+        await setDoc(doc(ended, 'seats', uid), { responseKey: uid });
+      }
+      for (const [uid, modificationLevel] of [
+        [LEVEL1, 1],
+        [LEVEL2, 2],
+      ] as const)
+        await setDoc(doc(db, 'student_assignments', uid, 'items', ENDED), {
+          sessionId: ENDED,
+          kind: 'quiz',
+          teacherUid: TEACHER,
+          override: { modifiedQuestions: true, modificationLevel },
+        });
+    });
+  });
+
+  it.each([1, 2] as const)(
+    'lets a site admin and a substitute read level %i before the class opens',
+    async (n) => {
+      for (const db of [admin(HAND_MADE), admin(DOMAIN), staff(SUB)])
+        await assertSucceeds(getDoc(level(db, SUBBED, n)));
+    }
+  );
+
+  it('refuses a substitute whose monitoring has ended', async () => {
+    await assertFails(getDoc(level(staff(LATE_SUB), `${SUBBED}-past`, 1)));
+  });
+
+  it('gives a student only their own level after the quiz ends', async () => {
+    await assertSucceeds(getDoc(level(student(LEVEL1), ENDED, 1)));
+    await assertFails(getDoc(level(student(LEVEL1), ENDED, 2)));
+    await assertSucceeds(getDoc(level(student(LEVEL2), ENDED, 1)));
+    await assertSucceeds(getDoc(level(student(LEVEL2), ENDED, 2)));
+    await assertFails(getDoc(level(student(PLAIN), ENDED, 1)));
+    await assertFails(getDoc(level(student(PLAIN), ENDED, 2)));
+  });
+});

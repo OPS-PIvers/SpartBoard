@@ -38,7 +38,7 @@ export async function listTeacherCourses(
         (fetchErr.name === 'TimeoutError' || fetchErr.name === 'AbortError')
       ) {
         throw new Error(
-          'Timed out loading your Google Classroom courses. Please try again.',
+          'Timed out loading your Google Classroom courses. Try again.',
           { cause: fetchErr }
         );
       }

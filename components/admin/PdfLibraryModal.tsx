@@ -176,7 +176,7 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.type !== 'application/pdf') {
-      showMessage('error', 'Please upload a PDF file.');
+      showMessage('error', 'Upload a PDF file.');
       if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
@@ -194,11 +194,11 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
 
   const handleSave = async () => {
     if (!editTitle.trim()) {
-      showMessage('error', 'Please enter a title');
+      showMessage('error', 'Enter a title');
       return;
     }
     if (!editFile && !editExistingUrl) {
-      showMessage('error', 'Please upload a PDF file');
+      showMessage('error', 'Upload a PDF file');
       return;
     }
 

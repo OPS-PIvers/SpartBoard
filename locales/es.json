@@ -76,6 +76,7 @@
       "cloud": "Nube",
       "drive": "Drive",
       "openMenu": "Abrir Menú",
+      "showToolbar": "Mostrar barra de herramientas",
       "closeMenu": "Cerrar Menú",
       "lastUpdated": "Última actualización: {{date}}",
       "buildId": "Versión {{version}} (compilación {{build}})",

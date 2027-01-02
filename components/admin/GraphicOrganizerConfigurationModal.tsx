@@ -116,7 +116,7 @@ export const GraphicOrganizerConfigurationModal: React.FC<
   const handleSave = () => {
     if (editingTemplateId) {
       addToast(
-        'Please save or cancel your active template draft before applying.',
+        'Save or cancel your active template draft before applying.',
         'info'
       );
       return;

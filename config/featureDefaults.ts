@@ -1,5 +1,6 @@
 import type React from 'react';
 import {
+  ALargeSmall,
   Italic,
   CircleDot,
   KeyRound,
@@ -8,6 +9,7 @@ import {
   ClipboardList,
   MonitorPlay,
   Camera,
+  PanelLeftClose,
   PenLine,
   BarChart,
   BellRing,
@@ -2230,12 +2232,46 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'toolbar-auto-fade': {
+    label: 'Fading board toolbar',
+    icon: PanelLeftClose,
+    description:
+      'The top left toolbar fades when a widget is under it. Tap or hover the tab on the edge to bring it back.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'widget-links': {
     label: 'Links in To-Dos and Text',
     icon: Link2,
     description:
       'Teachers link words in To-Dos tasks and Text notes. A link opens a web page, a widget or an item from their library.',
     previewWidgets: ['checklist', 'text'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'board-arranging': {
+    label: 'Board arranging',
+    icon: LayoutDashboard,
+    description:
+      'Spartboard picks the place and size of each widget on boards made by Claude or Magic Layout, so nothing is stretched or too small to read.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'note-auto-text': {
+    label: 'Auto text size on notes',
+    icon: ALargeSmall,
+    description:
+      'New Text notes size their words to fit the box. Picking a size in settings turns it off. Notes already on boards keep their size.',
+    previewWidgets: ['text', 'blooms-taxonomy', 'instructionalRoutines'],
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',

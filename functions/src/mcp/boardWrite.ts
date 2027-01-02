@@ -17,6 +17,8 @@ import {
 } from '../shared/backgrounds';
 import {
   buildWidgetConfig,
+  canArrangeBoards,
+  canAutoSizeNotes,
   canUseWidget,
   loadWidgetAccessContext,
   reconcile,
@@ -37,6 +39,21 @@ import {
   type ScreenShape,
 } from '../shared/boardLayout/geometry';
 import { tidy } from '../shared/boardLayout/tidy';
+import type { BoardEdge } from '../shared/boardLayout/arrange';
+import {
+  MOST_ARRANGED,
+  settle,
+  tidyArranged,
+  type NewPlace,
+} from './boardArrange';
+import {
+  ConnectionProblem,
+  applyConnectionOp,
+  connectionsOf,
+  withCurrentRuns,
+  withoutRuns,
+  type ConnectionOp,
+} from './boardConnections';
 import {
   LIBRARY_ITEM_KEYS,
   assertBoardId,
@@ -66,6 +83,7 @@ import {
   expandRoomLayout,
   pruneSeats,
 } from './seatingRoom';
+import { AUTO_TEXT_SIZE } from '../shared/noteAutoText';
 import { WIDGET_CONFIG_RUNTIME } from './widgetConfigRuntime.gen';
 import {
   checkWidgetSettings,
@@ -78,7 +96,7 @@ import { isRecord, finiteOrZero } from '../utils/guards';
 type Doc = Record<string, unknown>;
 
 export const MAX_BOARDS_PER_CALL = 5;
-export const MAX_WIDGETS_PER_BOARD = 20;
+export const MAX_WIDGETS_PER_BOARD = MOST_ARRANGED;
 export const MAX_OPS_PER_CALL = 30;
 export const MAX_BOARD_NAME = 100;
 export const MAX_WIDGET_TITLE = 80;
@@ -152,7 +170,9 @@ export const NOTE_ASSIGN =
 
 export interface WidgetSpec {
   type: string;
-  zone_id: string;
+  zone_id?: string;
+  most_important?: boolean;
+  across?: BoardEdge;
   layout_id?: string;
   title?: string;
   settings?: Doc;
@@ -175,6 +195,8 @@ export type BoardOp =
       layout_id?: string;
     }
   | { op: 'remove_widget'; widget_id: string }
+  | { op: 'arrange'; most_important_widget_id?: string }
+  | ConnectionOp
   | {
       op: 'apply_template';
       template_id: string;
@@ -198,6 +220,7 @@ interface WriteSession {
   ctx: ToolContext;
   access: WidgetAccessContext;
   screen: ScreenShape;
+  crowdedOk: boolean;
   library: Map<string, Promise<Doc | null>>;
   slimCopies?: Promise<boolean>;
   notes: Set<string>;
@@ -214,17 +237,110 @@ const PICK_KINDS: Readonly<Record<string, string>> = {
 
 async function openSession(
   ctx: ToolContext,
-  screen: ScreenShape
+  screen: ScreenShape,
+  crowdedOk: boolean
 ): Promise<WriteSession> {
   await loadWidgetSchemas();
   return {
     ctx,
     access: await loadWidgetAccessContext(ctx.db, ctx.uid, ctx.email),
     screen,
+    crowdedOk,
     library: new Map(),
     notes: new Set(),
     picks: new Set(),
   };
+}
+
+async function connect(
+  session: WriteSession,
+  connections: readonly Doc[],
+  op: ConnectionOp,
+  widgets: readonly Doc[]
+): Promise<{ connections: Doc[]; change: string }> {
+  if (!(await canArrangeBoards(session.access)))
+    throw new OpProblem('connecting widgets is done in Spartboard');
+  try {
+    return applyConnectionOp(connections, op, widgets);
+  } catch (err) {
+    if (err instanceof ConnectionProblem) throw new OpProblem(err.message);
+    throw err;
+  }
+}
+
+const connectionsPatch = (next: Doc, stored: Doc): { connections?: Doc[] } => {
+  const connections = connectionsOf(next);
+  return JSON.stringify(connections) === JSON.stringify(connectionsOf(stored))
+    ? {}
+    : { connections };
+};
+
+const PLACEHOLDER: SnapZone = { id: 'arranged', x: 0, y: 0, w: 1, h: 1 };
+
+async function zoneFor(
+  session: WriteSession,
+  spec: WidgetSpec,
+  layout: string | null
+): Promise<SnapZone | null> {
+  if (spec.zone_id) return resolveZone(spec.layout_id, spec.zone_id, layout);
+  if (!(await canArrangeBoards(session.access)))
+    throw new OpProblem(
+      'give this widget a zone_id from a template or snap layout in get_board_guide'
+    );
+  return null;
+}
+
+interface ArrangePlan {
+  added: Map<string, NewPlace>;
+  byHand: Set<string>;
+  everything: boolean;
+  mainId?: string;
+}
+
+function arrangeWidgets(
+  session: WriteSession,
+  widgets: Doc[],
+  plan: ArrangePlan
+): Doc[] {
+  if (plan.added.size === 0 && !plan.everything) return widgets;
+  const result = settle({
+    ...plan,
+    widgets: widgets.map(layoutWidget),
+    screen: session.screen,
+  });
+  if (result.noRoom)
+    throw new OpProblem(
+      widgets.some((w, i) => isFixed(layoutWidget(w, i)))
+        ? 'locked and pinned widgets leave no room for the others. Ask the teacher to unlock or unpin one in Spartboard'
+        : 'the widgets placed on zones leave no room for the others. Leave out zone_id, or use a smaller zone'
+    );
+  const labels = (ids: readonly string[]) =>
+    widgets
+      .filter((w) => ids.includes(str(w.id)))
+      .map(widgetLabel)
+      .join(', ');
+  const small = labels(
+    result.small.filter((id) => !result.stretched.includes(id))
+  );
+  if (small && plan.added.size > 0 && !session.crowdedOk)
+    throw new OpProblem(
+      `this is too much for one screen: ${small} would be too small to read from the back of the room. Tell the teacher, and offer a second board or leaving out the least important widget. If they want it anyway, send crowded_ok: true`
+    );
+  if (small)
+    session.notes.add(
+      `Too small to read from the back of the room: ${small}. Tell the teacher.`
+    );
+  if (result.stretched.length > 0)
+    session.notes.add(
+      `${labels(result.stretched)} went across the edge as asked. Look at the picture, and if it looks small or stretched, tell the teacher in one line.`
+    );
+  return widgets.map((w) => {
+    const rect = result.rects[str(w.id)];
+    if (!rect) return w;
+    const placed = geometry(rect);
+    if (plan.added.has(str(w.id))) return { ...w, ...placed };
+    return sameGeometry(w, rect) ? w : bumped(w, placed);
+  });
 }
 
 function resolveZone(
@@ -575,6 +691,18 @@ function topDefaults(type: string): Doc {
   return out;
 }
 
+async function assertAutoTextAllowed(
+  session: WriteSession,
+  type: string,
+  settings: Doc | undefined
+): Promise<void> {
+  if (type !== 'text' || settings?.textSizePreset !== AUTO_TEXT_SIZE) return;
+  if (!(await canAutoSizeNotes(session.access)))
+    throw new OpProblem(
+      'Auto text size is not on for this teacher; leave `textSizePreset` out or pick a size'
+    );
+}
+
 async function buildNewWidget(
   session: WriteSession,
   spec: WidgetSpec,
@@ -585,10 +713,15 @@ async function buildNewWidget(
   if (!access.ok) throw new OpProblem(access.message);
   const settings = expanded(spec.type, spec.settings);
   guardSettings(spec.type, settings);
+  await assertAutoTextAllowed(session, spec.type, settings);
   const built = buildWidgetConfig(
     spec.type,
     withHidden(spec.type, settings, {}, session.notes),
-    widgetConfigSources(session.access, spec.type)
+    {
+      ...widgetConfigSources(session.access, spec.type),
+      autoNoteText:
+        spec.type === 'text' && (await canAutoSizeNotes(session.access)),
+    }
   );
   if (!built.ok) throw new OpProblem(built.errors.join('; '));
   const config: Doc = {
@@ -624,6 +757,14 @@ function noteEmbed(session: WriteSession, config: Doc): void {
   }
 }
 
+const SAME_GEOMETRY = 1e-6;
+const GEOMETRY_KEYS = ['xProp', 'yProp', 'wProp', 'hProp'] as const;
+
+const sameGeometry = (widget: Doc, rect: PlacedRect): boolean =>
+  GEOMETRY_KEYS.every(
+    (key) => Math.abs(finiteOrZero(widget[key]) - rect[key]) < SAME_GEOMETRY
+  );
+
 const maxZ = (widgets: Doc[]): number =>
   widgets.reduce((max, w) => Math.max(max, finiteOrZero(w.z)), 0);
 
@@ -648,8 +789,14 @@ async function applyOps(
   let widgets = boardWidgets(board).map((w) => ({ ...w }));
   let name = str(board.name);
   let background = str(board.background);
+  let connections = connectionsOf(board);
   let layout: string | null = null;
   const touched = new Set<string>();
+  const plan: ArrangePlan = {
+    added: new Map(),
+    byHand: new Set(),
+    everything: false,
+  };
   const changes: string[] = [];
   const problems: string[] = [];
   let added = 0;
@@ -682,6 +829,7 @@ async function applyOps(
       );
   };
   const move = (i: number, zone: SnapZone) => {
+    plan.byHand.add(str(widgets[i].id));
     widgets[i] = bumped(widgets[i], {
       ...geometry(placeInZone(zone, session.screen)),
       minimized: false,
@@ -693,13 +841,19 @@ async function applyOps(
     try {
       switch (op.op) {
         case 'add_widget': {
-          const zone = resolveZone(op.layout_id, op.zone_id, layout);
+          const zone = await zoneFor(session, op, layout);
           const widget = await buildNewWidget(
             session,
             op,
-            placeInZone(zone, session.screen),
+            placeInZone(zone ?? PLACEHOLDER, session.screen),
             maxZ(widgets) + 1
           );
+          if (zone) plan.byHand.add(str(widget.id));
+          else
+            plan.added.set(str(widget.id), {
+              main: op.most_important === true,
+              across: op.across,
+            });
           widgets = [...widgets, widget];
           touched.add(str(widget.id));
           added += 1;
@@ -718,6 +872,8 @@ async function applyOps(
           const settings = expanded(type, op.settings);
           if (settings) {
             guardSettings(type, settings);
+            if (current.textSizePreset !== AUTO_TEXT_SIZE)
+              await assertAutoTextAllowed(session, type, settings);
             if (
               type === 'scoreboard' &&
               'teams' in settings &&
@@ -798,6 +954,16 @@ async function applyOps(
           widgets = widgets.filter((_, at) => at !== i);
           break;
         }
+        case 'arrange': {
+          if (!(await canArrangeBoards(session.access)))
+            throw new OpProblem('use tidy_board instead');
+          const main = op.most_important_widget_id;
+          if (main) find(main);
+          plan.everything = true;
+          plan.mainId = main;
+          changes.push('Arranged the board.');
+          break;
+        }
         case 'apply_template': {
           const template = BOARD_TEMPLATES.find((t) => t.id === op.template_id);
           if (!template)
@@ -814,7 +980,7 @@ async function applyOps(
               result.issues
                 .map((issue) =>
                   issue.problem === 'unknown-zone'
-                    ? `"${issue.zoneId}" is not a zone of ${template.id}`
+                    ? `"${issue.zoneId}" is not a zone of ${template.id}; its zones are ${template.zones.map((z) => z.id).join(', ')}`
                     : `zone "${issue.zoneId}" is used twice`
                 )
                 .join('; ')
@@ -823,6 +989,7 @@ async function applyOps(
             const i = find(placement.widget_id);
             once(placement.widget_id);
             assertMovable(widgets[i]);
+            plan.byHand.add(placement.widget_id);
             widgets[i] = bumped(widgets[i], {
               ...geometry(placement.rect),
               minimized: false,
@@ -833,6 +1000,14 @@ async function applyOps(
           changes.push(
             `Laid the board out as "${template.name}"${result.emptyZones.length > 0 ? `; empty zones: ${result.emptyZones.join(', ')}` : ''}.`
           );
+          break;
+        }
+        case 'connect_steps':
+        case 'follow':
+        case 'remove_connection': {
+          const result = await connect(session, connections, op, widgets);
+          connections = result.connections;
+          changes.push(result.change);
           break;
         }
         case 'rename': {
@@ -858,13 +1033,32 @@ async function applyOps(
     }
   }
 
+  if (problems.length === 0 && widgets.length <= MAX_WIDGETS_PER_BOARD)
+    try {
+      widgets = arrangeWidgets(session, widgets, plan);
+    } catch (err) {
+      if (!(err instanceof OpProblem)) throw err;
+      problems.push(`${err.message[0].toUpperCase()}${err.message.slice(1)}.`);
+    }
+  if (added === 0 && plan.everything && widgets.length > MAX_WIDGETS_PER_BOARD)
+    problems.push(
+      `Spartboard arranges ${MAX_WIDGETS_PER_BOARD} widgets at most, and this board has ${widgets.length}. Use tidy_board, or ask the teacher which to remove.`
+    );
   if (added > 0 && widgets.length > MAX_WIDGETS_PER_BOARD)
     problems.push(
       `A board holds ${MAX_WIDGETS_PER_BOARD} widgets at most; this would make ${widgets.length}.`
     );
   if (problems.length > 0) throw problemError(problems);
   return {
-    board: { ...board, name, background, widgets: withoutUndefined(widgets) },
+    board: {
+      ...board,
+      name,
+      background,
+      widgets: withoutUndefined(widgets),
+      ...(connections.length > 0 || board.connections !== undefined
+        ? { connections }
+        : {}),
+    },
     changes,
   };
 }
@@ -1073,6 +1267,7 @@ async function commitBoardAttempts(
               JSON.stringify(board[key]) !== JSON.stringify(stored[key])
           ).map((key) => [key, board[key]])
         ),
+        ...connectionsPatch(board, stored),
         widgets: board.widgets,
         updatedAt: now,
         ...stamp,
@@ -1097,6 +1292,10 @@ async function commitBoardAttempts(
               shared.share.data.widgets
             )
           : [],
+        ...connectionsPatch(
+          { connections: withoutRuns(connectionsOf(board)) },
+          { connections: withoutRuns(connectionsOf(before)) }
+        ),
       },
       now
     );
@@ -1146,11 +1345,12 @@ export async function editBoard(
   ctx: ToolContext,
   boardId: string,
   ops: readonly BoardOp[],
-  screen: ScreenShape
+  screen: ScreenShape,
+  crowdedOk = false
 ): Promise<EditResult> {
   assertBoardId(boardId);
   if (ops.length === 0) throw new ToolError('Give at least one change.');
-  const session = await openSession(ctx, screen);
+  const session = await openSession(ctx, screen, crowdedOk);
   return commitBoardChange(
     ctx,
     boardId,
@@ -1167,8 +1367,12 @@ export async function editBoard(
   );
 }
 
-const SAME_GEOMETRY = 1e-6;
-const GEOMETRY_KEYS = ['xProp', 'yProp', 'wProp', 'hProp'] as const;
+const tidiedTo = (arranging: boolean, layoutId: string | null): string => {
+  if (arranging) return 'so the edges line up and each one has a good size';
+  return layoutId
+    ? `onto the "${layoutId}" snap layout`
+    : 'onto the nearest snap zones';
+};
 
 export async function tidyBoard(
   ctx: ToolContext,
@@ -1176,6 +1380,9 @@ export async function tidyBoard(
   screen: ScreenShape
 ): Promise<EditResult> {
   assertBoardId(boardId);
+  const arranging = await canArrangeBoards(
+    await loadWidgetAccessContext(ctx.db, ctx.uid, ctx.email)
+  );
   return commitBoardChange(
     ctx,
     boardId,
@@ -1184,17 +1391,16 @@ export async function tidyBoard(
     (before) => {
       const widgets = boardWidgets(before);
       const layout = widgets.map(layoutWidget);
-      const result = tidy(layout, screen);
+      const result = arranging
+        ? tidyArranged(layout, screen)
+        : { ...tidy(layout, screen), arranged: false };
       let moved = 0;
       const next = widgets.map((widget, i) => {
         const placed = result.widgets[i];
         if (
           isFixed(layout[i]) ||
           isOffCanvas(layout[i]) ||
-          GEOMETRY_KEYS.every(
-            (key) =>
-              Math.abs(finiteOrZero(widget[key]) - placed[key]) < SAME_GEOMETRY
-          )
+          sameGeometry(widget, placed)
         )
           return widget;
         moved += 1;
@@ -1226,7 +1432,7 @@ export async function tidyBoard(
       return Promise.resolve({
         board: { ...before, widgets: withoutUndefined(next) },
         changes: [
-          `Moved ${moved} widget${moved === 1 ? '' : 's'} onto ${result.layoutId ? `the "${result.layoutId}" snap layout` : 'the nearest snap zones'}.`,
+          `Moved ${moved} widget${moved === 1 ? '' : 's'} ${tidiedTo(result.arranged, result.layoutId)}.`,
         ],
         notes,
       });
@@ -1250,12 +1456,13 @@ export interface CreateResult {
 export async function createBoards(
   ctx: ToolContext,
   inputs: readonly NewBoardInput[],
-  screen: ScreenShape
+  screen: ScreenShape,
+  crowdedOk = false
 ): Promise<CreateResult> {
   if (inputs.length === 0) throw new ToolError('Give at least one board.');
   if (inputs.length > MAX_BOARDS_PER_CALL)
     throw new ToolError(`Make at most ${MAX_BOARDS_PER_CALL} boards per call.`);
-  const session = await openSession(ctx, screen);
+  const session = await openSession(ctx, screen, crowdedOk);
   const problems: string[] = [];
   const collectionIds = [
     ...new Set(
@@ -1434,6 +1641,10 @@ export async function restoreBoard(
           name: boardName(saved),
           background: str(saved.background) || DEFAULT_BOARD_BACKGROUND,
           widgets,
+          connections: withCurrentRuns(
+            connectionsOf(saved),
+            connectionsOf(before)
+          ),
         },
         changes: ['Restored the board to the saved version.'],
         notes,

@@ -23,6 +23,7 @@ import type {
   AssignmentTargetingFields,
   QuizContent,
 } from '@/types';
+import type { SyncedPoints } from '@/functions/src/shared/syncedPoints';
 import type { WorkKind } from '@/functions/src/shared/gradebookCore';
 import type { PeriodAccessWindowEdits } from '@/utils/assignAvailability';
 import type { LoadBankContentsForQuiz } from '@/utils/quizShareContent';
@@ -173,6 +174,7 @@ export interface UseQuizAssignmentsResult {
     updated: boolean;
     version: number;
     taggedResponseCount: number;
+    syncedPoints?: SyncedPoints;
   }>;
   publishAssignmentScores: (
     assignmentId: string,

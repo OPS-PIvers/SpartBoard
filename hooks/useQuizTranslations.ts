@@ -109,7 +109,7 @@ export function useQuizTranslations(
     }
     if (!googleAccessToken)
       throw new Error(
-        'Not connected to Google Drive. Please sign in again to grant access.'
+        'Not connected to Google Drive. Sign in again to grant access.'
       );
     return new QuizDriveService(googleAccessToken, refreshGoogleToken);
   }, [googleAccessToken, refreshGoogleToken, userId]);

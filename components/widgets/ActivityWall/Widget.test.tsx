@@ -582,7 +582,7 @@ describe('ActivityWallWidget', () => {
     await userEvent.click(copy);
     await waitFor(() => expect(writeText).toHaveBeenCalled());
     expect(mockAddToast).toHaveBeenLastCalledWith(
-      'Could not copy link. Please copy manually.',
+      'Could not copy link. Copy it manually.',
       'error'
     );
     const field = await screen.findByLabelText('Student link URL');

@@ -161,7 +161,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
       }
     } catch (error) {
       console.error('Magic Design failed:', error);
-      showError('Failed to generate routine. Please try again.');
+      showError('Failed to generate routine. Try again.');
     } finally {
       setIsGenerating(false);
     }

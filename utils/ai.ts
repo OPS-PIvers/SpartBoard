@@ -14,7 +14,11 @@ import {
   MiniAppAnswerKey,
 } from '@/types';
 import { TOOLS } from '@/config/tools';
-import { getBoardTemplate } from '@/functions/src/shared/boardLayout/boardTemplates';
+import { arrange } from '@/functions/src/shared/boardLayout/arrange';
+import {
+  getBoardTemplate,
+  templateMainZone,
+} from '@/functions/src/shared/boardLayout/boardTemplates';
 import {
   applyTemplate,
   type ScreenShape,
@@ -279,6 +283,7 @@ export async function generatePoll(topic: string): Promise<GeneratedPoll> {
 export interface TemplateLayoutOptions {
   screen: ScreenShape;
   canUseWidget?: (type: WidgetType) => boolean;
+  arranged?: boolean;
 }
 
 export function placeTemplateLayout(
@@ -309,6 +314,19 @@ export function placeTemplateLayout(
     return [{ zoneId, type, config: safeConfig }];
   });
   const { placements } = applyTemplate(template, fills, options.screen);
+  if (options.arranged) {
+    const mainZone = templateMainZone(template);
+    const { rects } = arrange(
+      placements.map(({ zoneId, type }) => ({
+        id: zoneId,
+        type,
+        main: zoneId === mainZone,
+      })),
+      { screen: options.screen }
+    );
+    for (const placement of placements)
+      placement.rect = rects[placement.zoneId];
+  }
   return placements.map(({ type, config, rect }) => ({
     type,
     config,
@@ -362,7 +380,7 @@ export async function generateDashboardLayout(
     const placed = placeTemplateLayout(data, templates);
     if (placed.length === 0) {
       throw new Error(
-        "AI couldn't generate any widgets for this description. Please try a more specific lesson plan."
+        "AI couldn't generate any widgets for this description. Try a more specific lesson plan."
       );
     }
     return placed;
@@ -374,7 +392,7 @@ export async function generateDashboardLayout(
 
   if (data.widgets.length === 0) {
     throw new Error(
-      "AI couldn't generate any widgets for this description. Please try a more specific lesson plan."
+      "AI couldn't generate any widgets for this description. Try a more specific lesson plan."
     );
   }
 

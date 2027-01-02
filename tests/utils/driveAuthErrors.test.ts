@@ -26,7 +26,7 @@ describe('driveAuthErrors', () => {
     it('matches the explicit "Google Drive access expired" message', () => {
       expect(
         isDriveAuthError(
-          new Error('Google Drive access expired. Please sign in again.')
+          new Error('Google Drive access expired. Sign in again.')
         )
       ).toBe(true);
     });
@@ -234,9 +234,7 @@ describe('driveAuthErrors', () => {
     it('returns a DriveAuthError and reports it through the auth surface', () => {
       const handler = vi.fn();
       setDriveAuthErrorHandler(handler);
-      const err = authError(
-        'Google Drive access expired. Please sign in again.'
-      );
+      const err = authError('Google Drive access expired. Sign in again.');
       expect(err).toBeInstanceOf(DriveAuthError);
       expect(err).toBeInstanceOf(Error);
       expect(err.message).toContain('access expired');
@@ -244,9 +242,7 @@ describe('driveAuthErrors', () => {
     });
 
     it('still constructs a DriveAuthError when no handler is registered', () => {
-      const err = authError(
-        'Google Drive access expired. Please sign in again.'
-      );
+      const err = authError('Google Drive access expired. Sign in again.');
       expect(err).toBeInstanceOf(DriveAuthError);
     });
   });

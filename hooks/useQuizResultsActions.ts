@@ -99,13 +99,20 @@ export const useQuizResultsActions = ({
     rubric,
     before,
     frozenCopies: { load, save: saveDriveSnapshot },
-    loadGradingQuiz: (a) =>
-      loadAssignmentAnswerKeyQuiz(
+    loadGradingQuiz: async (a) => {
+      const quiz = await loadAssignmentAnswerKeyQuiz(
         meta.driveFileId,
         assignmentFrozenFileId(a),
         { loadQuizData: load, loadBankContentsForQuiz },
         keyFixOptionsFor(a)
-      ),
+      );
+      return a.syncedPoints
+        ? {
+            ...quiz,
+            questions: applyRubricEdit(quiz.questions, rubric).questions,
+          }
+        : quiz;
+    },
   });
 
   const rubricPeerKeys = async (

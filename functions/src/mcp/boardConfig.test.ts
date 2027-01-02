@@ -4,6 +4,7 @@ import {
   buildWidgetConfig,
   canUseWidget,
   loadWidgetAccessContext,
+  reconcile,
   widgetConfigSources,
   type WidgetAccessContext,
 } from './boardConfig';
@@ -511,5 +512,53 @@ describe('loadWidgetAccessContext', () => {
       [`organizations/orono/members/${EMAIL}`]: { status: 'deactivated' },
     });
     expect(ctx.isAdmin).toBe(false);
+  });
+});
+
+describe('auto text size on notes', () => {
+  const build = (settings: Record<string, unknown>, autoNoteText = true) => {
+    const built = buildWidgetConfig('text', settings, { autoNoteText });
+    if (!built.ok) throw new Error(built.errors.join());
+    return built.config;
+  };
+
+  it('starts a new note on Auto', () => {
+    expect(build({ content: 'Hi' })).toMatchObject({
+      content: 'Hi',
+      textSizePreset: 'auto',
+    });
+  });
+
+  it('fills the box even when the building or teacher saved a size', () => {
+    const built = buildWidgetConfig(
+      'text',
+      { content: 'Hi' },
+      {
+        autoNoteText: true,
+        buildingDefaults: { fontSize: 32 },
+        savedAppearance: { fontSize: 18, textSizePreset: 'small' },
+      }
+    );
+    expect(built).toMatchObject({ config: { textSizePreset: 'auto' } });
+  });
+
+  it('keeps a size the teacher asked for', () => {
+    expect(build({ content: 'Hi', fontSize: 48 }).textSizePreset).toBe(
+      undefined
+    );
+  });
+
+  it('leaves notes at the usual size while the feature is off', () => {
+    expect(build({ content: 'Hi' }, false).textSizePreset).toBe(undefined);
+  });
+
+  it('turns Auto off when an edit sets a font size', () => {
+    expect(
+      reconcile(
+        'text',
+        { fontSize: 48 },
+        { fontSize: 48, textSizePreset: 'auto' }
+      )
+    ).toEqual({ fontSize: 48, textSizePreset: 'medium' });
   });
 });

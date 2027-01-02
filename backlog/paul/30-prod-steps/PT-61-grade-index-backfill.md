@@ -1,2 +1,2 @@
-- [ ] **PT-61 🤖 Grade index backfill** (F19, 347 sessions). Once the Gradebook score index switch is on:
+- [ ] **PT-61 🤖 Grade index backfill** (F19). On Jan 1 2027 a prod dry run counted 417 quiz sessions; the other activity types were not counted. The Gradebook score index switch was off, so an apply would only wait in the queue. Run this after PT-435 turns the switch on. It also covers the ungraded recording fix (#8417, was PT-663): rows built now leave an ungraded recording out instead of scoring it 0.
   > Run the grade index backfill on prod: dry run, then apply after I say go.

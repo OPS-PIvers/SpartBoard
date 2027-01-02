@@ -98,9 +98,7 @@ export const MiniAppStudentApp: React.FC = () => {
   }
 
   if (authFailed) {
-    return (
-      <ErrorScreen message="Unable to connect. Please refresh and try again." />
-    );
+    return <ErrorScreen message="Unable to connect. Refresh and try again." />;
   }
 
   return <SessionLoader />;
@@ -140,7 +138,7 @@ const SessionLoader: React.FC = () => {
 
   if (isInvalidId) {
     return (
-      <ErrorScreen message="Invalid activity link. Please ask your teacher for the correct URL." />
+      <ErrorScreen message="Invalid activity link. Ask your teacher for the correct URL." />
     );
   }
 
@@ -150,7 +148,7 @@ const SessionLoader: React.FC = () => {
 
   if (load.kind === 'notFound') {
     return (
-      <ErrorScreen message="Activity not found. Please check the link and try again." />
+      <ErrorScreen message="Activity not found. Check the link and try again." />
     );
   }
 
@@ -286,7 +284,7 @@ const PeriodGatedAppViewer: React.FC<{ session: MiniAppSession }> = ({
         logError('MiniAppStudentApp.seat', err, { sessionId: session.id });
         setSeat({
           kind: 'error',
-          message: "Couldn't join your class. Please refresh and try again.",
+          message: "Couldn't join your class. Refresh and try again.",
         });
       }
     },

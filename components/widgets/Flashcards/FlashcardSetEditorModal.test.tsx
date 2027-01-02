@@ -215,7 +215,7 @@ describe('FlashcardSetEditorModal', () => {
     showConfirm.mockResolvedValueOnce(false);
     clickClose();
     await waitFor(() => expect(showConfirm).toHaveBeenCalledTimes(1));
-    await screen.findByText('Could not save your changes. Please try again.');
+    await screen.findByText('Could not save your changes. Try again.');
     expect(onClose).not.toHaveBeenCalled();
     clickClose();
     await waitFor(() => expect(onClose).toHaveBeenCalled());

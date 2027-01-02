@@ -6,6 +6,8 @@ export type GlobalFeature =
   | 'substitute-sharing'
   | 'sharp-video-backgrounds'
   | 'magic-layout'
+  | 'note-auto-text'
+  | 'board-arranging'
   | 'smart-paste'
   | 'smart-poll'
   | 'screen-recording'
@@ -262,4 +264,5 @@ export type GlobalFeature =
   | 'quiz-skip-students'
   | 'flashcard-matching'
   | 'library-copy-links'
-  | 'starter-board';
+  | 'starter-board'
+  | 'toolbar-auto-fade';

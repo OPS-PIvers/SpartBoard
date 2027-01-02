@@ -193,7 +193,7 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
             (fetchErr.name === 'TimeoutError' || fetchErr.name === 'AbortError')
           ) {
             throw new Error(
-              'Timed out loading your Google Classroom courses. Please try again.',
+              'Timed out loading your Google Classroom courses. Try again.',
               { cause: fetchErr }
             );
           }

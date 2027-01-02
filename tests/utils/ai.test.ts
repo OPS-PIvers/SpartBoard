@@ -3,6 +3,7 @@
 /* eslint-disable @typescript-eslint/require-await */
 /* eslint-disable @typescript-eslint/no-unsafe-call */
 
+import { widgetSize } from '@/functions/src/shared/boardLayout/widgetSizes';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { httpsCallable } from 'firebase/functions';
 import {
@@ -331,6 +332,18 @@ describe('generateDashboardLayout with board templates', () => {
     expect(result[1].config).toEqual({ question: 'Test?' });
   });
 
+  it('arranges by widget size when board arranging is on', async () => {
+    const result = await generateDashboardLayout('Review', {
+      screen,
+      arranged: true,
+    });
+    const [clock, poll] = result.map((w) => w.placement);
+    if (!clock || !poll) throw new Error('Both widgets need a place');
+    expect(clock.aspectRatio).toBeLessThan(widgetSize('clock').widest * 1.05);
+    expect(poll.aspectRatio).toBeLessThan(widgetSize('poll').widest * 1.05);
+    expect(poll.wProp * poll.hProp).toBeGreaterThan(clock.wProp * clock.hProp);
+  });
+
   it('drops widgets the teacher cannot use', async () => {
     const result = await generateDashboardLayout('Review', {
       screen,
@@ -397,7 +410,7 @@ describe('generateDashboardLayout', () => {
 
   it('throws error when no widgets generated', async () => {
     await expect(generateDashboardLayout('no-widgets')).rejects.toThrow(
-      "AI couldn't generate any widgets for this description. Please try a more specific lesson plan."
+      "AI couldn't generate any widgets for this description. Try a more specific lesson plan."
     );
   });
 

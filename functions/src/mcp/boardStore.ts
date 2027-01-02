@@ -4,6 +4,8 @@ import {
   SNAP_ZONE_LAYOUTS,
   type SnapZoneLayout,
 } from '../shared/boardLayout/snapZones';
+import { fitProblems } from './boardFit';
+import { layoutNote } from './noteText';
 import { analyze } from '../shared/boardLayout/analyze';
 import {
   chromeBands,
@@ -434,7 +436,11 @@ export interface BoardPicture {
 
 const MAX_ROOM_PICTURES = 2;
 
-export function describeBoard(board: Doc, screen: ScreenShape): BoardPicture {
+export function describeBoard(
+  board: Doc,
+  screen: ScreenShape,
+  checkFit = false
+): BoardPicture {
   const raw = boardWidgets(board);
   const layout = raw.map(layoutWidget);
   const labels = new Map<string, string>();
@@ -471,7 +477,24 @@ export function describeBoard(board: Doc, screen: ScreenShape): BoardPicture {
     screen
   );
   const name = (id: string) => labels.get(id) ?? id;
-  const check: string[] = [];
+  const shown = layout.flatMap((w, i) => {
+    const rect = isOffCanvas(w) ? null : widgetRect(w, screen);
+    return rect
+      ? [
+          {
+            rect,
+            type: str(raw[i].type),
+            label: widgetLabel(raw[i]),
+            config: raw[i].config,
+          },
+        ]
+      : [];
+  });
+  const check: string[] = checkFit
+    ? shown
+        .slice(0, MAX_WIDGETS_CHECKED)
+        .flatMap((widget) => fitProblems(widget, screen))
+    : [];
   for (const o of overlaps) check.push(`${name(o.a)} overlaps ${name(o.b)}.`);
   for (const c of chromeCollisions) {
     if (c.kind === 'off-screen')
@@ -507,11 +530,11 @@ export function describeBoard(board: Doc, screen: ScreenShape): BoardPicture {
   const wireframe = renderBoardWireframe({
     name: boardName(board),
     screen,
-    rects: layout.flatMap((w, i) => {
-      if (isOffCanvas(w)) return [];
-      const rect = widgetRect(w, screen);
-      return rect ? [{ ...rect, label: widgetLabel(raw[i]) }] : [];
-    }),
+    rects: shown.map(({ rect, type, label, config }) => ({
+      ...rect,
+      label,
+      note: checkFit && type === 'text' ? layoutNote(config, rect) : null,
+    })),
     bands: chromeBands(screen).map((band) => ({
       ...band,
       label: BAND_LABELS[band.id] ?? band.id,

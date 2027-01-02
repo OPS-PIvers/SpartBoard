@@ -4508,7 +4508,7 @@ describe('generateGuidedLearning', () => {
     const images = Array.from({ length: 11 }, () => VALID_IMAGE);
 
     await expect(handler({ images }, { auth: ADMIN_AUTH })).rejects.toThrow(
-      'Too many images — please limit to 10 per request.'
+      'Too many images. Limit to 10 per request.'
     );
     expect(generateContentMock).not.toHaveBeenCalled();
   });

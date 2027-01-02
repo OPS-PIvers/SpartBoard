@@ -189,7 +189,7 @@ export const CatalystConfigurationModal: React.FC<
 
   const handleImageChange = (file: File, isRoutine: boolean) => {
     if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-      showMessage('error', 'Please select a PNG, JPEG, or WebP image.');
+      showMessage('error', 'Select a PNG, JPEG, or WebP image.');
       return null;
     }
     if (file.size > MAX_IMAGE_SIZE_BYTES) {
@@ -279,7 +279,7 @@ export const CatalystConfigurationModal: React.FC<
 
   const handleSaveRoutine = () => {
     if (!routineEditor.title.trim()) {
-      showMessage('error', 'Please enter a routine title.');
+      showMessage('error', 'Enter a routine title.');
       return;
     }
     setSaving(true);

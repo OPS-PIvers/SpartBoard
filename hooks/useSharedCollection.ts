@@ -352,7 +352,7 @@ async function commitBoardBatches({
     const outcome =
       scope === 'updateSubShare'
         ? 'Your sub still has the share, with some boards not yet updated — try again.'
-        : 'The share has been cancelled — please try again.';
+        : 'The share has been cancelled. Try again.';
     throw new Error(
       `Failed to upload all boards (${boardsCommitted.toString()} of ${boards.length.toString()} committed). ${outcome} (${cause})`,
       { cause: err }

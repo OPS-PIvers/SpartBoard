@@ -113,4 +113,63 @@ describe('TextSizePreset field', () => {
     );
     expect(screen.getByRole('slider')).toBeDisabled();
   });
+
+  describe('on a Text note', () => {
+    const renderNote = (config: Record<string, unknown>, flagOn: boolean) => {
+      const updateConfig = vi.fn();
+      const note = { ...widget, type: 'text' } as const;
+      render(
+        <FieldRenderer
+          field={field}
+          widget={note}
+          ctx={{
+            ...makeCtx(config),
+            widget: { ...makeCtx(config).widget, type: 'text' },
+            canAccessFeature: () => flagOn,
+          }}
+          updateConfig={updateConfig}
+        />
+      );
+      return updateConfig;
+    };
+
+    it('offers Auto and saves it', () => {
+      const updateConfig = renderNote({ textSizePreset: 'medium' }, true);
+      fireEvent.change(screen.getByRole('slider'), { target: { value: '0' } });
+      expect(updateConfig).toHaveBeenCalledWith({ textSizePreset: 'auto' });
+    });
+
+    it('shows an older note as Medium', () => {
+      renderNote({}, true);
+      expect(screen.getByRole('slider')).toHaveAttribute(
+        'aria-valuetext',
+        'Medium'
+      );
+    });
+
+    it('hides Auto when the feature is off', () => {
+      renderNote({}, false);
+      expect(screen.queryByText('Auto')).not.toBeInTheDocument();
+    });
+
+    it('still shows Auto on a note that already uses it', () => {
+      renderNote({ textSizePreset: 'auto' }, false);
+      expect(screen.getByRole('slider')).toHaveAttribute(
+        'aria-valuetext',
+        'Auto'
+      );
+    });
+  });
+
+  it('never offers Auto on other widgets', () => {
+    render(
+      <FieldRenderer
+        field={field}
+        widget={widget}
+        ctx={makeCtx({})}
+        updateConfig={vi.fn()}
+      />
+    );
+    expect(screen.queryByText('Auto')).not.toBeInTheDocument();
+  });
 });

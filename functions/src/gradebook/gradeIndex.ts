@@ -58,6 +58,7 @@ import {
   sessionRowId,
   type SessionRowDeps,
 } from './gradeSessionRow';
+import { syncedPointsOf } from '../shared/syncedPoints';
 import { asRecord, nonEmptyStringsIn } from '../utils/guards';
 
 type Firestore = admin.firestore.Firestore;
@@ -100,6 +101,7 @@ export interface SessionContext {
     docId?: string
   ) => RowScore | null;
   quiz?: QuizContext;
+  pointsSynced?: boolean;
 }
 
 const writingMaxPoints = (session: Doc): number | null =>
@@ -177,6 +179,7 @@ async function readSessionContext(
       score: (_uid, response, docId) =>
         scoreQuizResponse(s, response, ctx, docId),
       quiz: ctx,
+      pointsSynced: !!syncedPointsOf(assignment),
     };
   }
 

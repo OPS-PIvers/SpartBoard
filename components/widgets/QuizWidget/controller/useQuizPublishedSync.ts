@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { QuizConfig, QuizMetadata, QuizData } from '@/types';
 import { logError } from '@/utils/logError';
+import { stableStringify } from '@/utils/stableStringify';
 import { refreshScoreOnSubmitKey } from '@/hooks/quizAssignments/refreshScoreKey';
 import {
   quizPublishedSource,
@@ -38,6 +39,7 @@ export const useQuizPublishedSync = ({
   const syncUid = user?.uid;
   const syncedVisibility = syncedAssignment?.scoreVisibility;
   const syncedPublishedAt = syncedAssignment?.scorePublishedAt;
+  const syncedPointsKey = stableStringify(syncedAssignment?.syncedPoints);
   const syncedContentAt = quizzes.find(
     (q) => q.id === syncedAssignment?.quizId
   )?.updatedAt;
@@ -46,8 +48,9 @@ export const useQuizPublishedSync = ({
       visibility: syncedVisibility,
       publishedAt: syncedPublishedAt,
       contentAt: syncedContentAt,
+      points: syncedPointsKey,
     }),
-    [syncedVisibility, syncedPublishedAt, syncedContentAt]
+    [syncedVisibility, syncedPublishedAt, syncedContentAt, syncedPointsKey]
   );
   usePublishedScoreSync({
     assignmentId:
@@ -62,47 +65,55 @@ export const useQuizPublishedSync = ({
       if (!syncUid || !syncedAssignment) return null;
       const quizData = await loadKeyQuizFor(syncedAssignment);
       if (!quizData) return null;
-      await refreshScoreOnSubmitKey(
+      const syncedAt = syncedAssignment.syncedPoints?.at;
+      if (syncedAt === undefined || (syncedContentAt ?? 0) > syncedAt)
+        await refreshScoreOnSubmitKey(
+          syncUid,
+          syncedAssignment.id,
+          quizData
+        ).catch((err: unknown) =>
+          logError('QuizWidget.publishedSync.key', err, {
+            assignmentId: syncedAssignment.id,
+          })
+        );
+      return quizPublishedSource(
         syncUid,
         syncedAssignment.id,
-        quizData
-      ).catch((err: unknown) =>
-        logError('QuizWidget.publishedSync.key', err, {
-          assignmentId: syncedAssignment.id,
-        })
+        quizData,
+        syncedAssignment
       );
-      return quizPublishedSource(syncUid, syncedAssignment.id, quizData);
     },
     version: publishedSyncVersion,
   });
 
-  const syncPublishedAssignmentsOf = (quizId: string) => {
+  const refreshScores = async (a: QuizAssignment, refreshKey: boolean) => {
     const uid = user?.uid;
-    if (!uid) return;
-    const published = assignments.filter(
-      (a) =>
-        a.quizId === quizId &&
-        !!a.scoreVisibility &&
-        a.scoreVisibility !== 'none'
-    );
+    if (!uid || !a.scoreVisibility || a.scoreVisibility === 'none') return;
+    try {
+      const quizData = await loadKeyQuizFor(a);
+      if (quizData)
+        await syncPublishedQuizScores({
+          userId: uid,
+          assignmentId: a.id,
+          quizData,
+          loadedFor: a,
+          refreshKey,
+        });
+    } catch (err) {
+      logError('QuizWidget.refreshPublishedScores', err, {
+        assignmentId: a.id,
+      });
+    }
+  };
+
+  const syncPublishedAssignmentsOf = (quizId: string) => {
     void (async () => {
-      for (const a of published) {
-        try {
-          const quizData = await loadKeyQuizFor(a);
-          if (quizData)
-            await syncPublishedQuizScores({
-              userId: uid,
-              assignmentId: a.id,
-              quizData,
-            });
-        } catch (err) {
-          logError('QuizWidget.syncPublishedAfterEdit', err, {
-            assignmentId: a.id,
-          });
-        }
-      }
+      for (const a of assignments)
+        if (a.quizId === quizId) await refreshScores(a, true);
     })();
   };
 
-  return { syncPublishedAssignmentsOf };
+  const refreshPublishedScores = (a: QuizAssignment) => refreshScores(a, false);
+
+  return { syncPublishedAssignmentsOf, refreshPublishedScores };
 };

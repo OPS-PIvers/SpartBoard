@@ -50,6 +50,7 @@ import {
   servesModifiedVersion,
   withModifiedParts,
 } from '@/functions/src/shared/quizModifiedLevelDocs';
+import { syncedPointsOf } from '@/functions/src/shared/syncedPoints';
 import { SCORE_ON_SUBMIT_KEY_DOC } from '@/utils/quizScoreOnSubmit';
 import { assignmentFrozenFileId } from '@/utils/quizAssignBankDraw';
 import {
@@ -224,11 +225,14 @@ export async function refreshAssignmentRubric(opts: {
       SCORE_ON_SUBMIT_KEY_DOC
     );
     const inContent = session.questionsInContent === true;
-    const [contentSnap, keySnap, modifiedDocs] = await Promise.all([
-      inContent ? tx.get(contentRef) : Promise.resolve(null),
-      tx.get(keyRef),
-      readModifiedLevels(sessionRef, session, (ref) => tx.get(ref)),
-    ]);
+    const assignmentRef = assignmentRefFor(session, opts.sessionId);
+    const [contentSnap, keySnap, assignmentSnap, modifiedDocs] =
+      await Promise.all([
+        inContent ? tx.get(contentRef) : Promise.resolve(null),
+        tx.get(keyRef),
+        tx.get(assignmentRef),
+        readModifiedLevels(sessionRef, session, (ref) => tx.get(ref)),
+      ]);
     const served = withModifiedParts(
       (inContent
         ? (contentSnap?.data()?.publicQuestions as
@@ -242,12 +246,17 @@ export async function refreshAssignmentRubric(opts: {
     );
     if (questions.every((q, i) => q === served[i])) return;
     writeServedQuestions(tx, { session, sessionRef, contentRef }, questions);
+    const total = rubricTotalPoints(opts.rubric);
+    const synced = syncedPointsOf(assignmentSnap.data());
+    for (const id of repointedIds)
+      if (synced && Object.hasOwn(synced.points, id))
+        tx.update(
+          assignmentRef,
+          new FieldPath('syncedPoints', 'points', id),
+          total
+        );
     if (!keySnap.exists()) return;
-    const key = repointScoreKey(
-      keySnap.data()?.questions,
-      repointedIds,
-      rubricTotalPoints(opts.rubric)
-    );
+    const key = repointScoreKey(keySnap.data()?.questions, repointedIds, total);
     if (key.changed) tx.update(keyRef, { questions: key.questions });
   });
 }

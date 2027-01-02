@@ -77,7 +77,7 @@ describe('GoogleDriveService', () => {
       } as Response);
 
       await expect(service.listFiles()).rejects.toThrow(
-        'Google Drive access expired. Please sign in again.'
+        'Google Drive access expired. Sign in again.'
       );
     });
   });

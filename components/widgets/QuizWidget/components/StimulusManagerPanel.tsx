@@ -262,9 +262,7 @@ function useStimulusIntake(state: StimulusListState) {
         interactive: true,
       });
       if (!token) {
-        throw new Error(
-          'Google Drive access is required. Please sign in again.'
-        );
+        throw new Error('Google Drive access is required. Sign in again.');
       }
       picked = await openPicker({ mode: 'stimuli', token });
     } catch (err) {

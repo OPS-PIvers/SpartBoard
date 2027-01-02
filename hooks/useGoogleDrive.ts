@@ -60,7 +60,7 @@ export const useGoogleDrive = () => {
   const uploadBackgroundToDrive = useCallback(
     async (file: File): Promise<string> => {
       if (!driveService) {
-        throw new Error('Google Drive is not connected. Please sign in again.');
+        throw new Error('Google Drive is not connected. Sign in again.');
       }
 
       const image = await compressImage(file, {
@@ -102,7 +102,7 @@ export const useGoogleDrive = () => {
   const saveDrawingToDrive = useCallback(
     async (blob: Blob, fileName: string): Promise<string> => {
       if (!driveService) {
-        throw new Error('Google Drive is not connected. Please sign in again.');
+        throw new Error('Google Drive is not connected. Sign in again.');
       }
 
       const driveFile = await uploadDriveAsset(driveService, {

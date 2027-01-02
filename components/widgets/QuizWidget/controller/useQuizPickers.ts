@@ -26,7 +26,7 @@ export const useQuizPickers = ({
   const pickSheet = useCallback(async (): Promise<{ url: string } | null> => {
     const token = await ensureGoogleScope('drive.file', { interactive: true });
     if (!token) {
-      throw new Error('Google Drive access is required. Please sign in again.');
+      throw new Error('Google Drive access is required. Sign in again.');
     }
     const picked = await openPicker({ mode: 'sheets', token });
     if (!picked) return null;
@@ -39,7 +39,7 @@ export const useQuizPickers = ({
   const pickScanFromDrive = useCallback(async (): Promise<File | null> => {
     const token = await ensureGoogleScope('drive.file', { interactive: true });
     if (!token) {
-      throw new Error('Google Drive access is required. Please sign in again.');
+      throw new Error('Google Drive access is required. Sign in again.');
     }
     const picked = await openPicker({ mode: 'scans', token });
     if (!picked) return null;
@@ -57,7 +57,7 @@ export const useQuizPickers = ({
   } | null> => {
     const token = await ensureGoogleScope('drive.file', { interactive: true });
     if (!token) {
-      throw new Error('Google Drive access is required. Please sign in again.');
+      throw new Error('Google Drive access is required. Sign in again.');
     }
     const picked = await openPicker({ mode: 'documents', token });
     if (!picked) return null;

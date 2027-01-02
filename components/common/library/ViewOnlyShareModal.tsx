@@ -126,8 +126,8 @@ export const ViewOnlyShareModal: React.FC<ViewOnlyShareModalProps> = ({
                 role="status"
                 className="text-xs text-brand-red-primary text-center -mt-1"
               >
-                Couldn&apos;t copy automatically — please select and copy the
-                link above.
+                Couldn&apos;t copy automatically. Select and copy the link
+                above.
               </p>
             )}
             <a

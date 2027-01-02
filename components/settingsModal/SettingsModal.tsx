@@ -11,7 +11,6 @@ import {
   Shapes,
   SlidersHorizontal,
   UserCircle,
-  X,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useGlobalStyleEditor } from '@/hooks/useGlobalStyleEditor';
@@ -26,6 +25,7 @@ import { ConnectedAppsSection } from './sections/ConnectedAppsSection';
 import { PreviewsSection } from './sections/PreviewsSection';
 import { usePreviewOptIns } from '@/hooks/usePreviewOptIns';
 import { Modal } from '@/components/common/Modal';
+import { ModalHeader } from '@/components/common/ModalHeader';
 import { EditorTabs } from '@/components/common/EditorTabs';
 import { tourAttr } from '@/config/tourAnchors';
 import { IconButton } from '@/components/common/IconButton';
@@ -175,24 +175,30 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       className="md:h-[85vh] md:max-h-[680px] bg-white md:rounded-2xl shadow-2xl overflow-hidden"
     >
       <div className="flex h-full min-h-0 flex-col">
-        {/* Header */}
-        <div className="h-14 md:h-16 px-4 flex items-center justify-between border-b border-slate-200 shrink-0 bg-white">
-          <div className="flex items-center gap-2 overflow-hidden min-w-0">
-            {!showMobileMenu && (
-              <IconButton
-                icon={<ChevronLeft className="w-6 h-6" />}
-                label={t('sidebar.header.back', { defaultValue: 'Back' })}
-                variant="muted"
-                shape="square"
-                className="md:hidden shrink-0 -ml-2"
-                {...tourAttr('profile.mobile-back')}
-                onClick={() => setShowMobileMenu(true)}
-              />
-            )}
-            <Settings className="w-4 h-4 text-slate-400 shrink-0 hidden md:block" />
+        <ModalHeader
+          className="min-h-14 md:min-h-16 rounded-none! px-4! md:px-6!"
+          leading={
+            <>
+              {!showMobileMenu && (
+                <IconButton
+                  icon={<ChevronLeft className="w-6 h-6" />}
+                  label={t('sidebar.header.back', { defaultValue: 'Back' })}
+                  variant="on-dark"
+                  shape="square"
+                  className="md:hidden shrink-0 -ml-2"
+                  {...tourAttr('profile.mobile-back')}
+                  onClick={() => setShowMobileMenu(true)}
+                />
+              )}
+              <div className="hidden md:flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/15">
+                <Settings className="h-5 w-5" />
+              </div>
+            </>
+          }
+          title={
             <h2
               id="settings-modal-title"
-              className="text-lg font-bold text-slate-800 truncate"
+              className="text-lg font-black leading-snug text-white break-words"
             >
               <span className="md:hidden">{mobileTitle}</span>
               <span className="hidden md:inline">
@@ -201,20 +207,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 })}
               </span>
             </h2>
-          </div>
-
-          <IconButton
-            icon={<X className="w-6 h-6 md:w-5 md:h-5" />}
-            label={t('sidebar.header.closeMenu', {
-              defaultValue: 'Close settings',
-            })}
-            variant="muted"
-            shape="square"
-            className="md:p-1.5 shrink-0 -mr-2 md:mr-0"
-            {...tourAttr('profile.close')}
-            onClick={onClose}
-          />
-        </div>
+          }
+          closeLabel={t('sidebar.header.closeMenu', {
+            defaultValue: 'Close settings',
+          })}
+          closeAttrs={tourAttr('profile.close')}
+          onClose={onClose}
+        />
 
         {/* Body — light rail (md+) + content panel */}
         <div className="flex-1 flex overflow-hidden">

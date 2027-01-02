@@ -341,7 +341,7 @@ export const ActivityWallStudentApp: React.FC = () => {
       if (sheet?.kind === 'edit' && sheet.post.id === id) closeSheet();
     } catch (deleteError) {
       console.error('[ActivityWallStudentApp] Delete failed:', deleteError);
-      setNotice('Could not delete that post. Please try again.');
+      setNotice('Could not delete that post. Try again.');
     }
   };
 
@@ -394,8 +394,8 @@ export const ActivityWallStudentApp: React.FC = () => {
         );
         setSheetError(
           sheet.kind === 'edit'
-            ? 'Could not save your changes. Please try again.'
-            : 'Could not post. Please check your connection and try again.'
+            ? 'Could not save your changes. Try again.'
+            : 'Could not post. Check your connection and try again.'
         );
       }
     } finally {

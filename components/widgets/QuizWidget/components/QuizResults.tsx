@@ -1757,7 +1757,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
     if (!token) {
       setExportError({
         kind: 'generic',
-        message: 'Google access token not available. Please sign in again.',
+        message: 'Google access token not available. Sign in again.',
       });
       return;
     }
@@ -1875,10 +1875,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
       interactive: true,
     });
     if (!token) {
-      addToast(
-        'Google access token not available. Please sign in again.',
-        'error'
-      );
+      addToast('Google access token not available. Sign in again.', 'error');
       return;
     }
     setExporting(true);
@@ -1955,7 +1952,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
     if (!token) {
       setExportError({
         kind: 'generic',
-        message: 'Google access token not available. Please sign in again.',
+        message: 'Google access token not available. Sign in again.',
       });
       return;
     }
@@ -4965,7 +4962,7 @@ const StudentsScreen: React.FC<{
                             err
                           );
                           addToast(
-                            `Failed to delete ${displayName}’s submission. Please try again.`,
+                            `Failed to delete ${displayName}’s submission. Try again.`,
                             'error'
                           );
                         })

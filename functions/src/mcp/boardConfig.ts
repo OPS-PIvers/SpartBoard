@@ -15,6 +15,7 @@ import {
   loadWidgetSchemas,
 } from './widgetConfigValidator';
 import { isRecord } from '../utils/guards';
+import { AUTO_TEXT_SIZE, newNoteUsesAutoText } from '../shared/noteAutoText';
 
 type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
@@ -30,6 +31,7 @@ export interface WidgetAccessContext {
   materialsPreferences?: Doc;
   timeToolStartSeconds?: number;
   cache?: {
+    previews?: Map<string, Promise<boolean>>;
     tier?: Promise<string>;
     beta?: Map<string, Promise<boolean>>;
     pkg?: Promise<DistrictPackage | null>;
@@ -173,11 +175,34 @@ export async function canUseWidget(
   return { ok: true };
 }
 
+async function previewOn(
+  ctx: WidgetAccessContext,
+  feature: 'note-auto-text' | 'board-arranging'
+): Promise<boolean> {
+  const { isGlobalFeatureGranted } = await import('../featureGrant');
+  const previews = ((ctx.cache ??= {}).previews ??= new Map<
+    string,
+    Promise<boolean>
+  >());
+  const known = previews.get(feature);
+  if (known) return known;
+  const granted = isGlobalFeatureGranted(ctx.db, feature, ctx.email, ctx.uid);
+  previews.set(feature, granted);
+  return granted;
+}
+
+export const canAutoSizeNotes = (ctx: WidgetAccessContext) =>
+  previewOn(ctx, 'note-auto-text');
+
+export const canArrangeBoards = (ctx: WidgetAccessContext) =>
+  previewOn(ctx, 'board-arranging');
+
 export interface WidgetConfigSources {
   buildingDefaults?: Doc;
   savedAppearance?: Doc;
   materialsPreferences?: Doc;
   timerStartSeconds?: number;
+  autoNoteText?: boolean;
 }
 
 export function widgetConfigSources(
@@ -210,7 +235,20 @@ export function widgetConfigSources(
 export type BuiltWidgetConfig =
   { ok: true; config: Doc } | { ok: false; errors: string[] };
 
+const fixedNoteSize = (claude: Doc, config: Doc): Doc =>
+  'fontSize' in claude &&
+  !('textSizePreset' in claude) &&
+  config.textSizePreset === AUTO_TEXT_SIZE
+    ? { ...config, textSizePreset: 'medium' }
+    : config;
+
+const noteTextLayer = (claude: Doc, sources: WidgetConfigSources): Doc =>
+  sources.autoNoteText && newNoteUsesAutoText(undefined, claude)
+    ? { ...claude, textSizePreset: AUTO_TEXT_SIZE }
+    : claude;
+
 export function reconcile(type: string, claude: Doc, config: Doc): Doc {
+  if (type === 'text') return fixedNoteSize(claude, config);
   if (type !== 'time-tool') return config;
   const touchesTimer = 'duration' in claude || 'mode' in claude;
   if (!touchesTimer || 'elapsedTime' in claude) return config;
@@ -248,7 +286,9 @@ export function buildWidgetConfig(
           ),
           ...checked.settings,
         }
-      : checked.settings
+      : type === 'text'
+        ? noteTextLayer(checked.settings, sources)
+        : checked.settings
   );
   return {
     ok: true,

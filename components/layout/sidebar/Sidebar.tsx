@@ -61,9 +61,7 @@ import {
 import { useWidgetNotesList } from '@/hooks/useWidgetWhatsNew';
 import { useFirstRun } from '@/hooks/useFirstRun';
 import { useAppVersion } from '@/hooks/useAppVersion';
-import { GlassCard } from '@/components/common/GlassCard';
 import { IconButton } from '@/components/common/IconButton';
-import { Z_INDEX } from '@/config/zIndex';
 import { LIBRARY_FROM_SIDEBAR } from '@/components/libraryPage/libraryRoute';
 import { PROFESSIONAL_LEARNING_PATH } from '@/config/professionalLearning';
 import {
@@ -101,6 +99,7 @@ import { TOUR_EDIT_EVENT } from '@/components/tours/editor/tourEditStore';
 import { STARTER_BOARD_PREVIEW_EVENT } from '@/utils/starterBoard';
 import { useTourFrameHold } from '@/components/tours/tourFrame';
 import { AdminSettingsSlot } from './AdminSettingsSlot';
+import { FadingToolbar, PinnedToolbar } from './FadingToolbar';
 import {
   preloadAdminSettings,
   usePreloadAdminSettings,
@@ -372,20 +371,15 @@ export const Sidebar: React.FC = () => {
     };
   }, []);
 
+  const BoardToolbar = canAccessFeature('toolbar-auto-fade')
+    ? FadingToolbar
+    : PinnedToolbar;
+
   return (
     <>
-      <GlassCard
+      <BoardToolbar
         globalStyle={activeDashboard?.globalStyle}
-        data-screenshot="exclude"
-        data-tour-obstacle=""
-        className="fixed flex items-center gap-2 p-2 rounded-full"
-        style={{
-          top: 'calc(1.5rem + env(safe-area-inset-top, 0px))',
-          left: 'calc(1.5rem + env(safe-area-inset-left, 0px))',
-          zIndex: annotationActive
-            ? Z_INDEX.annotationChromeLift
-            : Z_INDEX.dock,
-        }}
+        annotationActive={annotationActive}
       >
         <IconButton
           {...tourAttr('sidebar.open-menu')}
@@ -486,7 +480,7 @@ export const Sidebar: React.FC = () => {
           variant="brand-danger-ghost"
           size="md"
         />
-      </GlassCard>
+      </BoardToolbar>
 
       {showAdminSettings && (
         <AdminSettingsSlot

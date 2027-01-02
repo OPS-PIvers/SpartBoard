@@ -278,7 +278,7 @@ describe('useSortableReorder refused save', () => {
       await result.current.handleReorder(['b', 'a']);
     });
     expect(addToast).toHaveBeenCalledWith(
-      'Could not save the new order. Please try again.',
+      'Could not save the new order. Try again.',
       'error',
       undefined,
       { replaceKey: 'library-reorder' }

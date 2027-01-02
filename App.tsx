@@ -448,8 +448,8 @@ const ConfigurationRequired = () => (
         Configuration Required
       </h1>
       <p className="text-slate-600 mb-6">
-        The application is missing Firebase configuration credentials. Please
-        check your environment variables or <code>.env</code> file.
+        The application is missing Firebase configuration credentials. Check
+        your environment variables or <code>.env</code> file.
       </p>
       <div className="bg-slate-100 p-4 rounded-lg text-left overflow-x-auto">
         <code className="text-sm text-slate-700">

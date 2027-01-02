@@ -22,6 +22,8 @@ import {
   needsBlockNormalization,
   normalizeEditorBlocks,
 } from '@/utils/contentEditableBlocks';
+import { AUTO_TEXT_SIZE } from '@/functions/src/shared/noteAutoText';
+import { useAutoTextSize } from './useAutoTextSize';
 import { toggleList } from '@/utils/contentEditableLists';
 import { installDragSelectEnhancer } from '@/utils/contentEditableDragSelect';
 import { LazyLinkDialog } from '@/components/common/links/LazyLinkDialog';
@@ -65,13 +67,21 @@ export const TextWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     textSizePreset,
   } = config;
 
-  const resolvedFontSize = Math.round(
-    fontSize * resolveTextPresetMultiplier(textSizePreset, 1)
-  );
+  const isAutoSize = textSizePreset === AUTO_TEXT_SIZE;
 
   const fontClass = getFontClass(fontFamily, globalStyle.fontFamily);
 
   const editorRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const autoFontSize = useAutoTextSize(
+    isAutoSize,
+    editorRef,
+    scrollRef,
+    fontClass
+  );
+  const resolvedFontSize = isAutoSize
+    ? autoFontSize
+    : Math.round(fontSize * resolveTextPresetMultiplier(textSizePreset, 1));
   const containerRef = useRef<HTMLDivElement>(null);
   const toolbarPortalRef = useRef<HTMLDivElement>(null);
   const isEditingRef = useRef(false);
@@ -362,7 +372,10 @@ export const TextWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
               className="absolute inset-0 pointer-events-none opacity-20"
               style={{ backgroundColor: bgColor }}
             />
-            <div className="relative z-content flex-1 min-h-0 w-full overflow-y-auto custom-scrollbar select-text">
+            <div
+              ref={scrollRef}
+              className="relative z-content flex-1 min-h-0 w-full overflow-y-auto custom-scrollbar select-text"
+            >
               <div
                 className="flex min-h-full w-full flex-col"
                 style={{
@@ -378,10 +391,15 @@ export const TextWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                   ref={editorRef}
                   className={`rich-text-content ${linksOn ? 'rich-text-links' : ''} w-full outline-hidden empty:before:content-[attr(data-placeholder)] empty:before:text-slate-400/60 empty:before:pointer-events-none`}
                   style={{
-                    padding: 'min(16px, 3.5cqmin)',
+                    padding: isAutoSize
+                      ? 'min(40px, 3.5cqmin)'
+                      : 'min(16px, 3.5cqmin)',
                     color: fontColor,
-                    fontSize: `calc(min(${resolvedFontSize}px, ${resolvedFontSize * 0.5}cqmin) * var(--widget-text-scale, 1))`,
-                    lineHeight: 1.5,
+                    fontSize: isAutoSize
+                      ? `${autoFontSize}px`
+                      : `calc(min(${resolvedFontSize}px, ${resolvedFontSize * 0.5}cqmin) * var(--widget-text-scale, 1))`,
+                    lineHeight: isAutoSize ? 1.35 : 1.5,
+                    overflowWrap: isAutoSize ? 'break-word' : undefined,
                   }}
                   data-placeholder={PLACEHOLDER_TEXT}
                   contentEditable={!isActiveBoardReadOnly}

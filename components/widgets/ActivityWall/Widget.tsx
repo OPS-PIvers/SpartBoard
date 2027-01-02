@@ -542,7 +542,7 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
         setComposerError(
           err instanceof PostSubmitError
             ? err.message
-            : 'Could not save the post. Please try again.'
+            : 'Could not save the post. Try again.'
         );
       } finally {
         setComposerBusy(false);
@@ -564,7 +564,7 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
     if (await copyText(studentUrl)) {
       addToast('Student link copied!', 'success');
     } else {
-      addToast('Could not copy link. Please copy manually.', 'error');
+      addToast('Could not copy link. Copy it manually.', 'error');
       setShareOpen(true);
     }
   }, [addToast, studentUrl]);

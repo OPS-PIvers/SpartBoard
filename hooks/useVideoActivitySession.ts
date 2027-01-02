@@ -667,7 +667,7 @@ export const useVideoActivitySessionStudent =
           let currentUser = auth.currentUser;
           if (!currentUser) {
             setJoinStatus('error');
-            setError('Authentication required. Please refresh and try again.');
+            setError('Authentication required. Refresh and try again.');
             return;
           }
 
@@ -699,7 +699,7 @@ export const useVideoActivitySessionStudent =
               !sessionData.allowedPins.includes(studentPin)
             ) {
               setJoinStatus('pin-rejected');
-              setError('Incorrect PIN. Please check with your teacher.');
+              setError('Incorrect PIN. Check with your teacher.');
               return;
             }
           }
@@ -828,7 +828,7 @@ export const useVideoActivitySessionStudent =
           ) {
             setJoinStatus('error');
             setError(
-              'Your PIN is in an unsupported format. Please check the PIN your teacher gave you.'
+              'Your PIN is in an unsupported format. Check the PIN your teacher gave you.'
             );
             return;
           }
@@ -1100,7 +1100,7 @@ export const useVideoActivitySessionStudent =
           if (err instanceof AttemptLimitReachedError) {
             setError(err.message);
           } else {
-            setError('Failed to join the session. Please try again.');
+            setError('Failed to join the session. Try again.');
           }
         }
       },

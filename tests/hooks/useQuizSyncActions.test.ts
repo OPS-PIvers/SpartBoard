@@ -15,6 +15,7 @@ describe('useQuizSyncActions (PLC sync from the Quiz library)', () => {
   const detachSyncedQuiz = vi.fn();
   const previewSyncRemovals = vi.fn();
   const syncAssignmentToLatest = vi.fn();
+  const refreshPublishedScores = vi.fn();
   const render = (district = false) =>
     renderHook(() =>
       useQuizSyncActions({
@@ -26,6 +27,7 @@ describe('useQuizSyncActions (PLC sync from the Quiz library)', () => {
         detachSyncedQuiz,
         previewSyncRemovals,
         syncAssignmentToLatest,
+        refreshPublishedScores,
       })
     ).result.current;
 

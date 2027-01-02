@@ -8,6 +8,13 @@ export interface WireframeScreen {
 
 export type WireframeRectKind = 'widget' | 'slot';
 
+export interface WireframeNote {
+  size: number;
+  lines: readonly { text: string; scale: number }[];
+  height: number;
+  padding: number;
+}
+
 export interface WireframeRect {
   label: string;
   x: number;
@@ -15,6 +22,7 @@ export interface WireframeRect {
   w: number;
   h: number;
   kind?: WireframeRectKind;
+  note?: WireframeNote | null;
 }
 
 export interface WireframeBand {
@@ -64,6 +72,7 @@ const WIDGET_BORDER: Rgb = [29, 78, 216];
 const SLOT_FILL: Rgb = [241, 245, 249];
 const SLOT_BORDER: Rgb = [100, 116, 139];
 const TEXT: Rgb = [15, 23, 42];
+const NOTE_TEXT: Rgb = [71, 85, 105];
 const LABEL_BG: Rgb = [255, 255, 255];
 const HATCH: Rgb = [220, 38, 38];
 
@@ -377,6 +386,53 @@ export class Canvas {
     }
   }
 
+  noteText(note: WireframeNote, b: Box, scale: number, c: Rgb) {
+    const font = getFonts().title;
+    const em = (font.ascent + font.descent) / 1.21;
+    const x = b.x0 + note.padding * scale;
+    let top =
+      b.y0 +
+      Math.max(0, (b.y1 - b.y0 - note.height * scale) / 2) +
+      note.padding * scale;
+    for (const line of note.lines) {
+      const px = note.size * line.scale * scale;
+      const zoom = px / em;
+      if (top + px > b.y1) return;
+      this.zoomedText(line.text, font, [x, top + font.ascent * zoom], zoom, c);
+      top += px * 1.35;
+    }
+  }
+
+  private zoomedText(
+    text: string,
+    font: Font,
+    [x, baseline]: Point,
+    zoom: number,
+    c: Rgb
+  ) {
+    let pen = x;
+    for (const ch of normalizeText(text, font)) {
+      const g = font.glyphs.get(ch);
+      if (!g) continue;
+      const w = Math.ceil(g.w * zoom);
+      const h = Math.ceil(g.h * zoom);
+      for (let dy = 0; dy < h; dy++)
+        for (let dx = 0; dx < w; dx++) {
+          const gx = Math.min(g.w - 1, Math.floor(dx / zoom));
+          const gy = Math.min(g.h - 1, Math.floor(dy / zoom));
+          const a = g.alpha[gy * g.w + gx];
+          if (a)
+            this.set(
+              Math.round(pen + g.x * zoom) + dx,
+              Math.round(baseline + g.y * zoom) + dy,
+              c,
+              a
+            );
+        }
+      pen += g.advance * zoom;
+    }
+  }
+
   label(
     text: string,
     which: 'label' | 'title',
@@ -482,6 +538,7 @@ interface ScreenItem {
   h: number;
   label: string;
   kind: WireframeRectKind;
+  note: WireframeNote | null;
 }
 
 const hatchOverlaps = (canvas: Canvas, rects: Box[], bands: Box[]) => {
@@ -550,6 +607,7 @@ export const renderBoardWireframe = (input: WireframeInput): WireframeImage => {
         h,
         label: typeof r.label === 'string' ? r.label : '',
         kind: r.kind === 'slot' ? 'slot' : 'widget',
+        note: r.note ?? null,
       });
     }
     return {
@@ -611,6 +669,7 @@ export const renderBoardWireframe = (input: WireframeInput): WireframeImage => {
     const slot = r.kind === 'slot';
     canvas.fill(r.box, slot ? SLOT_FILL : WIDGET_FILL);
     canvas.stroke(r.box, slot ? SLOT_BORDER : WIDGET_BORDER, 2, slot ? 8 : 0);
+    if (r.note) canvas.noteText(r.note, r.box, scale, NOTE_TEXT);
   }
 
   const screenBox = (r: ScreenItem): Box => ({

@@ -64,7 +64,7 @@ export interface QuizImportAdapterDeps {
 }
 
 const DRIVE_ACCESS_ERROR =
-  'Google Drive access is required. Please sign in again and try again.';
+  'Google Drive access is required. Sign in again and try again.';
 
 const PLACEHOLDER_TITLE = '__quiz_import__';
 
