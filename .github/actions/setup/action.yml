@@ -37,7 +37,7 @@ runs:
         version: ${{ steps.pnpm-version.outputs.version }}
 
     - name: Setup Node.js
-      uses: actions/setup-node@v6
+      uses: actions/setup-node@v7
       with:
         node-version: ${{ inputs.node-version }}
         cache: ${{ inputs.cache }}
@@ -52,7 +52,7 @@ runs:
 
     - name: Cache background-removal model files
       if: inputs.model-files == 'true'
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: node_modules/.cache/imgly-bg
         key: imgly-bg-${{ hashFiles('config/imglyBackgroundRemovalResources.json') }}
