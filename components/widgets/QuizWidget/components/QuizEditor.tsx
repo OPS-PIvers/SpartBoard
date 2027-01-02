@@ -385,8 +385,11 @@ export const QuizEditorContextPane = React.memo(function QuizEditorContextPane({
                               key: 'teacher-scored',
                               label: 'Teacher scored question',
                               icon: ClipboardPen,
-                              onClick: () =>
-                                insertQuestions([teacherScoredQuestion()], []),
+                              onClick: () => {
+                                const added = teacherScoredQuestion();
+                                insertQuestions([added], []);
+                                setSelectedId(added.id);
+                              },
                               anchor: tourTypeAttr(
                                 'quiz-editor.add-teacher-scored',
                                 'quiz'
@@ -704,7 +707,7 @@ const QuestionRow = React.memo(function QuestionRow({
         className={`transition-opacity ${
           isChecked
             ? 'opacity-100'
-            : 'opacity-0 group-hover:opacity-100 max-sm:opacity-100'
+            : 'opacity-0 group-hover:opacity-100 touch:opacity-100'
         }`}
       />
       {/* An imported question shows the number the test printed, so the list matches the paper. */}
@@ -776,7 +779,7 @@ const QuestionRow = React.memo(function QuestionRow({
         variant="brand-hover"
         size="xs"
         shape="tight"
-        className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-sm:ml-auto max-sm:opacity-100"
+        className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 touch:opacity-100 max-sm:ml-auto"
         onClick={(e) => {
           e.stopPropagation();
           onDuplicate(question.id);
@@ -793,7 +796,7 @@ const QuestionRow = React.memo(function QuestionRow({
         variant="danger-hover"
         size="xs"
         shape="tight"
-        className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-sm:opacity-100"
+        className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 touch:opacity-100"
         onClick={(e) => {
           e.stopPropagation();
           onDelete(question.id);

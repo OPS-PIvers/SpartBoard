@@ -7,7 +7,7 @@ import type { QuizData } from '@/types';
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({
     user: { uid: 'uid-test', displayName: 'Test Teacher' },
-    canAccessFeature: () => false,
+    canAccessFeature: (id: string) => id === 'quiz-teacher-scored-items',
     canAccessQuizMediaResponse: () => false,
   }),
 }));
@@ -56,5 +56,14 @@ describe('Quiz editor on a phone', () => {
     expect(listColumn().className).toContain('max-sm:hidden');
     fireEvent.click(back() as HTMLElement);
     expect(listColumn().className).not.toContain('max-sm:hidden');
+  });
+
+  it('opens a new teacher scored question', () => {
+    render(
+      <QuizEditorModal isOpen quiz={quiz} onClose={vi.fn()} onSave={vi.fn()} />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'More ways to add' }));
+    fireEvent.click(screen.getByText('Teacher scored question'));
+    expect(listColumn().className).toContain('max-sm:hidden');
   });
 });

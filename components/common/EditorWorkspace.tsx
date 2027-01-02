@@ -2,6 +2,11 @@ import React from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { tourTypeAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
 import { Button } from '@/components/common/Button';
+
+const STACKED_PAGE_CLASSES =
+  'max-md:grid-cols-[minmax(0,1fr)]! max-md:auto-rows-max max-md:overflow-y-auto';
+const LIST_DETAIL_PAGE_CLASSES =
+  'max-md:grid-cols-[minmax(0,1fr)]! sm:max-md:auto-rows-max sm:max-md:overflow-y-auto max-sm:grid-rows-[minmax(0,1fr)]';
 import {
   EditorModalShell,
   type EditorAutosaveConfig,
@@ -56,6 +61,9 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
 }) => {
   const ctxFr = Math.max(1, Math.min(99, contextRatio));
   const detailFr = 100 - ctxFr;
+  const pageClasses = phoneDetail
+    ? LIST_DETAIL_PAGE_CLASSES
+    : STACKED_PAGE_CLASSES;
 
   return (
     <EditorModalShell
@@ -64,7 +72,7 @@ export const EditorWorkspace: React.FC<EditorWorkspaceProps> = ({
       bodyClassName="p-0! overflow-hidden! relative"
     >
       <div
-        className={`grid h-full w-full max-sm:grid-cols-[minmax(0,1fr)]! ${phoneDetail ? '' : 'max-sm:auto-rows-max max-sm:content-start max-sm:overflow-y-auto'} ${shellProps.asPage ? 'max-md:grid-cols-[minmax(0,1fr)]! max-md:auto-rows-max max-md:overflow-y-auto' : ''}`}
+        className={`grid h-full w-full max-sm:grid-cols-[minmax(0,1fr)]! ${phoneDetail ? '' : 'max-sm:auto-rows-max max-sm:content-start max-sm:overflow-y-auto'} ${shellProps.asPage ? pageClasses : ''}`}
         style={{
           gridTemplateColumns: `minmax(0, ${ctxFr}fr) minmax(0, ${detailFr}fr)`,
         }}
