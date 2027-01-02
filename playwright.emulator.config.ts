@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 56330;
+const PORT = 5330;
 
 const shard = /^(\d+)\/(\d+)$/.exec(process.env.E2E_SHARD ?? '');
 if (process.env.E2E_SHARD && !shard) {

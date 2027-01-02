@@ -255,6 +255,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
 
       - name: Setup Node.js and pnpm
         uses: ./.github/actions/setup
@@ -270,6 +272,13 @@ jobs:
         run: NODE_OPTIONS=--max-old-space-size=7168 pnpm run lint:app --shard=${{ matrix.shard }}/4
       - if: matrix.check == 'lint-app-fast'
         run: pnpm run lint:fast
+      # oxlint misses some needless type assertions that the full lint on dev-* then fails on, so the changed
+      # files get the full lint here too. HEAD^1 is the base side of the merge commit.
+      - if: matrix.check == 'lint-app-fast' && !cancelled()
+        run: |
+          set -o pipefail
+          git diff --name-only --diff-filter=d HEAD^1 HEAD -- '*.ts' '*.tsx' \
+            | NODE_OPTIONS=--max-old-space-size=7168 xargs -d '\n' -r -n 400 node scripts/lintApp.mjs --files
       - if: startsWith(matrix.check, 'type-check')
         run: pnpm run type-check:all
       # Content-keyed Prettier cache: unchanged files skip formatting checks.

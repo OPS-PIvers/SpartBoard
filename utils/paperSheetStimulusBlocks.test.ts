@@ -11,7 +11,7 @@ import { paperPrintWords } from './paperPrintWords';
 
 const NO_FILES = { images: {}, pages: {} };
 const measure: BlockMeasure = (html) =>
-  html.replace(/<[^>]+>/g, '').length / 10;
+  html.split(/<[^>]+>/).join('').length / 10;
 const stim = (over: Partial<QuizStimulus> & { id: string }): QuizStimulus => ({
   type: 'text',
   url: '',
